@@ -49,6 +49,9 @@ Any implementation can propose a change of semantics, for the others to adopt by
 5. **Together.** The proposal and the four implementation pull requests merge together, and the standard's version
    goes up. Until then every `main` keeps matching the previous standard.
 
+   *Later, not yet:* for adapton-lean to agree to a change, its pull request will also redo its theorems about
+   from-scratch consistency for the new semantics, as well as reproduce the proposed standard.
+
 A proposal that the others cannot or should not follow is closed, with the reasons in its pull request; the proposer's
 implementation pull request is then revised to conform, as in situation 1.
 
