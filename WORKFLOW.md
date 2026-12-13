@@ -30,7 +30,7 @@ that implementation's `main`:
    compares the result with the standard. (adapton-lean's check is still to do; see the table below.)
 2. A pull request whose history differs fails that check. The report names the first differing item in each of the
    three parts, with the items around it.
-3. The changed implementation conforms again before its pull request merges. The standard does not move.
+3. The changed implementation agrees again before its pull request merges. The standard does not move.
 
 A scheduled nightly run here, against all four `main` branches, catches anything merged around the check.
 
@@ -53,7 +53,7 @@ Any implementation can propose a change of semantics, for the others to adopt by
    from-scratch consistency for the new semantics, as well as reproduce the proposed standard.
 
 A proposal that the others cannot or should not follow is closed, with the reasons in its pull request; the proposer's
-implementation pull request is then revised to conform, as in situation 1.
+implementation pull request is then revised to agree, as in situation 1.
 
 ## Adding an experiment
 

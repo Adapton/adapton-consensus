@@ -42,7 +42,7 @@ and reports in the run's summary (and the `consensus` artifact, with the four hi
 ## How consensus is kept
 
 [`WORKFLOW.md`](WORKFLOW.md): no implementation is canonical; the agreed history is the standard. A change that makes
-one implementation drift is caught by its own CI and conformed; a new semantics is proposed here, by any of the four,
+one implementation drift is caught by its own CI and made to agree again; a new semantics is proposed here, by any of the four,
 and adopted only when all four reproduce it. It also says which of these pieces are in place and which are still to
 build.
 

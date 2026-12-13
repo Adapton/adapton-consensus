@@ -126,8 +126,8 @@ def against_standard(ex, d, standard_dir):
         diffs = {p: first_diff(got[p], std[p]) for p in ("events", "nodes", "edges")}
         good = outs_ok and all(k is None for k in diffs.values())
         ok &= good
-        summary[m] = "conforms" if good else {"outputs_right": outs_ok, **{p: (None if k is None else k) for p, k in diffs.items()}}
-        report.append(f"- **{m}: {'conforms' if good else 'DOES NOT CONFORM'}**" + ("" if outs_ok else "; its outputs are WRONG")
+        summary[m] = "agrees" if good else {"outputs_right": outs_ok, **{p: (None if k is None else k) for p, k in diffs.items()}}
+        report.append(f"- **{m}: {'agrees' if good else 'DOES NOT AGREE'}**" + ("" if outs_ok else "; its outputs are WRONG")
                       + "".join(f"; {p} differ first at item {k} ({len(got[p]):,} items, the standard {len(std[p]):,})" for p, k in diffs.items() if k is not None))
         for p, k in diffs.items():
             if k is not None:

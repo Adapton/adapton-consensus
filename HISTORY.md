@@ -11,7 +11,7 @@ graphical engine in history mode does it. A small core calculus has Adapton's pr
 derivation tree, a tree of rule instances, and the history is read off that tree. The experiment is written in the
 calculus (`AdaptonLean/MergeSort.lean`), following adapton-ml's port effect for effect.
 
-**On the laptop, with adapton-ml:** both conform to the standard, and they agree with each other on all three parts,
+**On the laptop, with adapton-ml:** both agree with the standard, and with each other on all three parts,
 statuses included. That is 21,536 events, 2,772 node versions and 10,957 edges, with every output right, on Lean's
 first full run. The run's derivation has 4.1 million rule instances. Its graphical part (puts, pokes, signals, forces,
 repairs, evaluations) is 6,479 of them.
@@ -23,7 +23,7 @@ repairs, evaluations) is 6,479 of them.
 - adapton-rs `c5726d657f`: 0.1.5, on crates.io;
 - adapton-ml `7deca73521`: `adapton` 0.1.0, submitted to opam as ocaml/opam-repository#31464.
 
-**The standard, version 1** (`standard/`), is entry 3's agreed history. Each implementation's CI now has a `consensus` job that checks its own pull requests against it, and no implementation's CI builds another implementation (WORKFLOW.md). On the three merged `main` branches, each conforms, and all three agree.
+**The standard, version 1** (`standard/`), is entry 3's agreed history. Each implementation's CI now has a `consensus` job that checks its own pull requests against it, and no implementation's CI builds another implementation (WORKFLOW.md). On the three merged `main` branches, each agrees with the standard, and all three agree.
 
 **adapton-ml's library is now `adapton`.** Matthew's call: no `_ml` suffix; 8 of opam's 4,777 packages have one. The rename was the first use of `consensus-ref`: adapton-ml's pull request checked against a branch here whose OCaml driver linked the new name, and both merged together.
 
