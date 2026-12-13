@@ -6,7 +6,7 @@ Each time the experiment is redone: the versions pinned, what was compared, and 
 
 **Pinned:** the same three as entry 4, and adapton-lean `0d3e95ba4a` (main).
 
-**adapton-lean is a formalization, not an implementation:** Adapton's graphical semantics in Lean 4, as Fumola's
+**adapton-lean is a formalization, and an equal member** (Matthew: it counts as an equal member of the consensus group, so a new semantics is adopted at four of four): Adapton's graphical semantics in Lean 4, as Fumola's
 graphical engine in history mode does it. A small core calculus has Adapton's primitives; its evaluator builds a
 derivation tree, a tree of rule instances, and the history is read off that tree. The experiment is written in the
 calculus (`AdaptonLean/MergeSort.lean`), following adapton-ml's port effect for effect.

@@ -8,7 +8,7 @@ what each logged:
 - [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library;
 - [adapton-lean](https://github.com/Adapton/adapton-lean), a formalization rather than an implementation: Adapton's
   graphical semantics in Lean 4, with a core calculus whose evaluator can be run to give concrete histories and reasoned
-  about in Lean. It joined in [HISTORY](HISTORY.md) entry 5.
+  about in Lean. It joined in [HISTORY](HISTORY.md) entry 5, as an equal member.
 
 Each keeps a **history** in its history mode: every event, every node version and every edge, in the order they
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
