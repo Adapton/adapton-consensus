@@ -36,6 +36,13 @@ more of them**; [CI](.github/workflows/consensus.yml) builds the three at their 
 and reports in the run's summary (and the `consensus` artifact, with the three histories and their outputs).
 [`HISTORY.md`](HISTORY.md) records each time the experiment is redone, and what happened.
 
+## How consensus is kept
+
+[`WORKFLOW.md`](WORKFLOW.md): no implementation is canonical; the agreed history is the standard. A change that makes
+one implementation drift is caught by its own CI and conformed; a new semantics is proposed here, by any of the three,
+and adopted only when all three reproduce it. It also says which of these pieces are in place and which are still to
+build.
+
 ## Running it here
 
 ```
