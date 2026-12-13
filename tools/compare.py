@@ -143,14 +143,18 @@ def ctx(items, i, w=3):
 
 def compare(ex, d):
     present = [m for m in IMPLS if os.path.exists(os.path.join(d, f"{m}.json"))]
-    parts, report, ok = {}, [], True
+    expected_impls = [m for m in IMPLS if os.path.exists(os.path.join(d, f"{m}.out"))]
+    missing = [m for m in expected_impls if m not in present]
+    parts, report, ok = {}, [], not missing
     for m in present:
         h = load_history(os.path.join(d, f"{m}.json"))
         parts[m] = {"events": [event(e) for e in h["events"]], "nodes": [node(n) for n in h["nodes"]],
                     "edges": h["edges"], "outs": outputs(os.path.join(d, f"{m}.out"))}
     want = expected(ex)
-    summary = {"experiment": ex["name"], "present": present, "outputs": {}, "pairs": {}}
+    summary = {"experiment": ex["name"], "present": present, "missing": missing, "outputs": {}, "pairs": {}}
     report.append(f"## {ex['name']}\n\n{ex.get('about', '')}\n")
+    for m in missing:
+        report.append(f"**{m} ran but logged no history: NO CONSENSUS.** See its output in the run's log.\n")
     report.append("| | " + " | ".join(present) + " |\n|---|" + "---|" * len(present))
     for part in ("events", "nodes", "edges"):
         report.append(f"| {part} | " + " | ".join(f"{len(parts[m][part]):,}" for m in present) + " |")
