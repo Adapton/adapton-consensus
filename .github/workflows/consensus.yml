@@ -1,0 +1,73 @@
+name: consensus
+# The three-way comparison: each implementation built at the commit versions.json pins, each experiment in
+# experiments.json run in all three (history mode), and their histories and outputs compared (tools/run.py,
+# tools/compare.py). The report is this run's summary and the `consensus` artifact, with the three histories.
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  consensus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.fumola_repo }}
+          ref: ${{ steps.pins.outputs.fumola_commit }}
+          path: impl/fumola
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_rs_repo }}
+          ref: ${{ steps.pins.outputs.adapton_rs_commit }}
+          path: impl/adapton-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            impl/fumola
+            drivers/rust
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: Fumola (fumola-eval)
+        working-directory: impl/fumola
+        run: cargo build --release -p fumola --bin fumola-eval
+      - name: adapton-rs (the Rust driver)
+        working-directory: drivers/rust
+        run: cargo build --release
+      - name: adapton-ml (the OCaml driver)
+        working-directory: drivers/ocaml
+        run: |
+          opam install -y dune
+          opam exec -- dune build ./consensus.exe
+      - name: Run and compare
+        run: >
+          python3 tools/run.py --out out --fumola impl/fumola --rust drivers/rust/target/release/consensus
+          --ocaml drivers/ocaml/_build/default/consensus.exe
+      - name: The report
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consensus
+          path: out

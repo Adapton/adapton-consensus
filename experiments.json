@@ -1,0 +1,32 @@
+[
+  {
+    "name": "mergesort",
+    "about": "report 92's lazy incremental merge sort (balanced chunked, the whole output demanded): 300 elements, chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept and repaired",
+    "n": 300,
+    "k": 3,
+    "sticky_above": 3,
+    "seed": 10,
+    "removals": [
+      190,
+      162,
+      203,
+      106,
+      50,
+      175,
+      24,
+      12,
+      86,
+      209,
+      45,
+      131,
+      174,
+      183,
+      142,
+      68,
+      259,
+      6,
+      296,
+      245
+    ]
+  }
+]

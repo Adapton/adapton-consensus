@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Run every experiment in each implementation that is given, then compare them (tools/compare.py).
+
+  python3 tools/run.py --fumola impl/fumola --rust drivers/rust/target/release/consensus \\
+      --ocaml drivers/ocaml/_build/default/consensus.exe --out out
+
+  --fumola DIR   a Fumola checkout with target/release/fumola-eval built (the program runs from its root, every
+                 .fumola file under fumola/ imported)
+  --rust BIN     the Rust driver (drivers/rust), built against adapton-rs
+  --ocaml BIN    the OCaml driver (drivers/ocaml), built against adapton-ml
+
+Any of the three may be left out (a partial comparison of the others). Writes out/NAME/{fumola,rust,ocaml}.json (the
+histories), .out (their outputs), report.md and summary.json, and out/report.md and out/summary.json over all
+experiments. Exits 1 if any experiment disagrees or any output is wrong."""
+import argparse, glob, json, os, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import compare
+
+ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+ap.add_argument("--fumola"); ap.add_argument("--rust"); ap.add_argument("--ocaml")
+ap.add_argument("--only"); ap.add_argument("--out", default="out")
+ap.add_argument("--experiments", default=os.path.join(ROOT, "experiments.json"))
+a = ap.parse_args()
+EXS = [e for e in json.load(open(a.experiments)) if not a.only or e["name"] == a.only]
+
+
+def run(cmd, cwd=None, out=None, timeout=3600):
+    t = time.time()
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    if out: open(out, "w").write(r.stdout)
+    if r.returncode:
+        print(f"  failed ({r.returncode}): {' '.join(cmd[:3])} ...\n{r.stderr[-2000:]}\n{r.stdout[-2000:]}", flush=True)
+    return r, time.time() - t
+
+
+all_ok, reports, summaries = True, [], []
+for ex in EXS:
+    d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
+    if a.fumola:
+        prog = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True, check=True).stdout
+        open(os.path.join(d, "program.fumola"), "w").write(prog)
+        files = sorted(os.path.relpath(p, a.fumola) for p in glob.glob(os.path.join(a.fumola, "fumola", "**", "*.fumola"), recursive=True))
+        r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
+        lines = r.stdout.splitlines()
+        open(os.path.join(d, "fumola.out"), "w").write("\n".join(l for l in lines if l.startswith("OUT ")) + "\n")
+        hist = next((l[len("HISTORY "):] for l in lines if l.startswith("HISTORY ")), None)
+        # (the history is one debugPrint, so one line of output may hold its many lines: take everything from it on)
+        if hist is None:
+            i = r.stdout.find("HISTORY ")
+            hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
+        if hist is not None:
+            j = hist.rfind("\n}")
+            open(os.path.join(d, "fumola.json"), "w").write(hist[:j + 2] if j >= 0 else hist)
+        print(f"{ex['name']}: fumola {s:.1f} s" + ("" if hist else ", NO HISTORY"), flush=True)
+    if a.rust:
+        r, s = run([os.path.abspath(a.rust), a.experiments, ex["name"], os.path.join(d, "rust.json")], out=os.path.join(d, "rust.out"))
+        print(f"{ex['name']}: rust {s:.1f} s", flush=True)
+    if a.ocaml:
+        r, s = run([os.path.abspath(a.ocaml), ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
+                    ",".join(map(str, ex["removals"])), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
+        print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
+    ok, text, summary = compare.compare(ex, d)
+    open(os.path.join(d, "report.md"), "w").write(text + "\n")
+    json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
+    all_ok &= ok; reports.append(text); summaries.append(summary)
+
+versions = json.load(open(os.path.join(ROOT, "versions.json")))
+head = "# Consensus: " + ("**AGREE**" if all_ok else "**DISAGREE**") + "\n\n" + "\n".join(
+    f"- {k}: [`{v['commit'][:10]}`](https://github.com/{v['repository']}/commit/{v['commit']}) ({v.get('note', '')})" for k, v in versions.items()) + "\n"
+open(os.path.join(a.out, "report.md"), "w").write(head + "\n" + "\n".join(reports) + "\n")
+json.dump({"agree": all_ok, "versions": versions, "experiments": summaries}, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
+print(head)
+sys.exit(0 if all_ok else 1)

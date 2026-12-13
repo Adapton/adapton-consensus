@@ -1,0 +1,52 @@
+# adapton-consensus
+
+**Do the three implementations of Adapton agree?** This repository holds one experiment, run in all three, and the
+comparison of what each logged:
+
+- [Fumola](https://github.com/Adapton/fumola), a language whose execution model is Adapton's, in Rust;
+- [adapton-rs](https://github.com/Adapton/adapton-rs), Adapton as a Rust library;
+- [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library.
+
+Each keeps a **history** in its history mode: every event, every node version and every edge, in the order they
+happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
+at each put, poke, get, force, end of an evaluation and re-evaluation). Each writes it in the JSON of Fumola's
+`IntoJSON` (`{ "events": [...], "nodes": [...], "edges": [...] }`). **Agreement** means the same items, in the same
+order, with the same identities and shapes. Only how a language shows a value or a thunk's body is set aside: each
+has its own notion of functions and values.
+
+## The experiment
+
+[`experiments.json`](experiments.json) names it: report 92's lazy incremental merge sort (balanced chunked, the whole
+output demanded), 300 elements, chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept
+and repaired. Each implementation runs the same steps in the same order:
+
+| | Fumola | adapton-rs | adapton-ml |
+|---|---|---|---|
+| driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml`](drivers/ocaml/consensus.ml) |
+| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` |
+| the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` |
+
+Each run's outputs (the sorted output after each force) are checked too: equal across the three, and equal to a sort
+from scratch of the input as edited so far ([`tools/compare.py`](tools/compare.py) makes the input again).
+
+## Versions
+
+[`versions.json`](versions.json) pins each implementation to a commit. **Each version of this repository bumps one or
+more of them**; [CI](.github/workflows/consensus.yml) builds the three at their pins, runs the experiment, compares,
+and reports in the run's summary (and the `consensus` artifact, with the three histories and their outputs).
+[`HISTORY.md`](HISTORY.md) records each time the experiment is redone, and what happened.
+
+## Running it here
+
+```
+python3 tools/run.py --fumola ../fumola --rust drivers/rust/target/release/consensus \
+    --ocaml drivers/ocaml/_build/default/consensus.exe --out out
+```
+
+with `../fumola` a Fumola checkout with `target/release/fumola-eval` built, `drivers/rust` built with adapton-rs at
+`impl/adapton-rs`, and `drivers/ocaml` built with adapton-ml at `drivers/ocaml/vendor/adapton-ml`. Any of the three may
+be left out.
+
+## License
+
+Apache-2.0, as the three implementations.

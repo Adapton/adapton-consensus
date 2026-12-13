@@ -1,0 +1,6 @@
+; adapton-ml at the commit versions.json pins: CI checks it out at vendor/adapton-ml
+(vendored_dirs vendor)
+
+(executable
+ (name consensus)
+ (libraries adapton_ml))

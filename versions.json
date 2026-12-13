@@ -1,0 +1,17 @@
+{
+  "fumola": {
+    "repository": "Adapton/fumola",
+    "commit": "bff785e9adbd40c62d7f982817aedc092236b92b",
+    "note": "feat/history-pokes (Adapton/fumola#162)"
+  },
+  "adapton-rs": {
+    "repository": "Adapton/adapton-rs",
+    "commit": "6e3664a81ddb4b0a249f5561c0bf8ff9a756e7dd",
+    "note": "history-log (Adapton/adapton-rs#3), 0.1.5"
+  },
+  "adapton-ml": {
+    "repository": "Adapton/adapton-ml",
+    "commit": "035a7c8d115419afe8670aee2f204860ffa78dfb",
+    "note": "history-log (Adapton/adapton-ml#1)"
+  }
+}
