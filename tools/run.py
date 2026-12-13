@@ -21,6 +21,9 @@ import compare
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 ap.add_argument("--fumola"); ap.add_argument("--rust"); ap.add_argument("--ocaml")
 ap.add_argument("--only"); ap.add_argument("--out", default="out")
+ap.add_argument("--standard", nargs="?", const=os.path.join(ROOT, "standard"),
+                help="check each implementation given against the standard (default: this repository's standard/), as an "
+                     "implementation's own consensus check does, instead of only against the others")
 ap.add_argument("--experiments", default=os.path.join(ROOT, "experiments.json"))
 a = ap.parse_args()
 EXS = [e for e in json.load(open(a.experiments)) if not a.only or e["name"] == a.only]
@@ -62,6 +65,9 @@ for ex in EXS:
                     ",".join(map(str, ex["removals"])), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
         print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
     ok, text, summary = compare.compare(ex, d)
+    if a.standard:
+        sok, stext, ssum = compare.against_standard(ex, d, a.standard)
+        ok &= sok; text = stext + "\n" + text; summary["standard"] = ssum
     open(os.path.join(d, "report.md"), "w").write(text + "\n")
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     all_ok &= ok; reports.append(text); summaries.append(summary)

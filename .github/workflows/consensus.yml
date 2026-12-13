@@ -63,7 +63,7 @@ jobs:
           opam exec -- dune build ./consensus.exe
       - name: Run and compare
         run: >
-          python3 tools/run.py --out out --fumola impl/fumola --rust drivers/rust/target/release/consensus
+          python3 tools/run.py --standard --out out --fumola impl/fumola --rust drivers/rust/target/release/consensus
           --ocaml drivers/ocaml/_build/default/consensus.exe
       - name: The report
         if: always()

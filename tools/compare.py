@@ -111,6 +111,40 @@ def load_history(path):
         return json.loads(re.sub(r'"result": \[(\d+), .*?\]\}', r'"result": [\1, ""]}', text[i:]))
 
 
+def normalized(path):
+    """one history, normalized as the standard keeps it: the three parts as JSON values (lists), edge status left out"""
+    h = load_history(path)
+    lists = lambda xs: json.loads(json.dumps(xs))
+    return {"events": lists([event(e) for e in h["events"]]), "nodes": lists([node(n) for n in h["nodes"]]),
+            "edges": lists([edge(e, False) for e in h["edges"]])}
+
+
+def against_standard(ex, d, standard_dir):
+    """each implementation present in d against the standard for this experiment, and its outputs against a sort from
+    scratch: (ok, report text, summary)"""
+    path = os.path.join(standard_dir, f"{ex['name']}.json")
+    std = json.load(open(path))
+    want = expected(ex)
+    report, ok, summary = [f"### {ex['name']} against standard version {std['version']}\n"], True, {}
+    for m in IMPLS:
+        if not os.path.exists(os.path.join(d, f"{m}.out")): continue
+        if not os.path.exists(os.path.join(d, f"{m}.json")):
+            ok = False; summary[m] = "no history"
+            report.append(f"- **{m}: ran but logged no history.**"); continue
+        got = normalized(os.path.join(d, f"{m}.json"))
+        outs_ok = outputs(os.path.join(d, f"{m}.out")) == want
+        diffs = {p: first_diff(got[p], std[p]) for p in ("events", "nodes", "edges")}
+        good = outs_ok and all(k is None for k in diffs.values())
+        ok &= good
+        summary[m] = "conforms" if good else {"outputs_right": outs_ok, **{p: (None if k is None else k) for p, k in diffs.items()}}
+        report.append(f"- **{m}: {'conforms' if good else 'DOES NOT CONFORM'}**" + ("" if outs_ok else "; its outputs are WRONG")
+                      + "".join(f"; {p} differ first at item {k} ({len(got[p]):,} items, the standard {len(std[p]):,})" for p, k in diffs.items() if k is not None))
+        for p, k in diffs.items():
+            if k is not None:
+                report.append(f"\n  {m}, {p}:\n{ctx(got[p], k)}\n  the standard:\n{ctx(std[p], k)}\n")
+    return ok, "\n".join(report) + "\n", summary
+
+
 def outputs(path):
     return [json.loads(l[4:]) for l in open(path) if l.startswith("OUT ")]
 
