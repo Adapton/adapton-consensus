@@ -33,6 +33,8 @@ def name(s):
                 s = s[1:-1]
     s = re.sub(r"[`\s]", "", s)
     s = re.sub(r"^#(space|time|Symbol|Space|Time)\((.*)\)$", r"\2", s)
+    s = re.sub(r"#Nat\((\d+)\)", r"\1", s)
+    s = re.sub(r"#Text\(\\?\"?([^()\"\\]*)\\?\"?\)", r"\1", s)
     s = re.sub(r"#(Nat|Symbol|Text)\(", "(", s)
     s = s.replace('"', "")
     return {"Here": "Here", "#Here": "Here", "Now": "Now", "#Now": "Now", "(Here)": "Here", "(Now)": "Now"}.get(s, s)
@@ -43,35 +45,45 @@ def num(s):
     return int(m.group(0)) if m else None
 
 
+def mt(x):
+    """a meta-time: a number, or Fumola's natural as written ([5], or "5")"""
+    if isinstance(x, list):
+        return mt(x[0]) if x else None
+    return num(x)
+
+
 def node_id(n):
-    return (name(n[0]), name(n[1]), num(n[2]))
+    return (name(n[0]), name(n[1]), mt(n[2]))
 
 
 def meta_times(m):
-    return (m[0], m[1]) if isinstance(m, list) else (m, m)
+    """an edge's (begin, end): one meta-time when they are equal (5, or Fumola's [5]), else a pair ([3, 5], or [[3], [5]])"""
+    if isinstance(m, list) and len(m) == 2:
+        return (mt(m[0]), mt(m[1]))
+    return (mt(m), mt(m))
 
 
 # ---- the three parts, normalized
 
 def event(e):
     t = e.get("type")
-    out = [e.get("metaTime"), t]
+    out = [mt(e.get("metaTime")), t]
     if "nodeId" in e: out.append(node_id(e["nodeId"]))
     if "edgeId" in e: out.append(num(e["edgeId"]))
-    if t == "forceBegin": out.append(("hit", num(e["cacheHit"])) if "cacheHit" in e else ("miss",))
+    if t == "forceBegin": out.append(("hit", mt(e["cacheHit"])) if "cacheHit" in e else ("miss",))
     if "outcome" in e: out.append(e["outcome"])
     return tuple(out)
 
 
 def result_meta(r):
     if r is None: return None
-    if isinstance(r, list) and r: return num(r[0])
-    return num(r)
+    if isinstance(r, list) and r: return mt(r[0])
+    return mt(r)
 
 
 def node(n):
     x = n["node"]
-    out = [n.get("metaTime"), node_id(n["nodeId"]), x.get("type")]
+    out = [mt(n.get("metaTime")), node_id(n["nodeId"]), x.get("type")]
     if x.get("type") == "thunk":
         out += [tuple(num(t) for t in x.get("trace", [])), name(x.get("space")), result_meta(x.get("result"))]
     return tuple(out)
@@ -79,7 +91,7 @@ def node(n):
 
 def edge(e, with_status):
     x = e["edge"]
-    out = [e.get("metaTime"), num(e["edgeId"]), node_id(x["source"]), node_id(x["target"]), x["action"]["type"], meta_times(x["metaTimes"])]
+    out = [mt(e.get("metaTime")), num(e["edgeId"]), node_id(x["source"]), node_id(x["target"]), x["action"]["type"], meta_times(x["metaTimes"])]
     if with_status: out.append(x.get("status"))
     return tuple(out)
 

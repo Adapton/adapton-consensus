@@ -40,6 +40,8 @@ jobs:
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
           path: drivers/ocaml/vendor/adapton-ml
       - uses: dtolnay/rust-toolchain@stable
+      # (Fumola builds on nightly, as its own CI does: #![feature(negative_impls)])
+      - uses: dtolnay/rust-toolchain@nightly
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
@@ -50,10 +52,10 @@ jobs:
           ocaml-compiler: "5.2"
       - name: Fumola (fumola-eval)
         working-directory: impl/fumola
-        run: cargo build --release -p fumola --bin fumola-eval
+        run: cargo +nightly build --release -p fumola --bin fumola-eval
       - name: adapton-rs (the Rust driver)
         working-directory: drivers/rust
-        run: cargo build --release
+        run: cargo +stable build --release
       - name: adapton-ml (the OCaml driver)
         working-directory: drivers/ocaml
         run: |
