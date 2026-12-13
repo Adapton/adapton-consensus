@@ -1,5 +1,7 @@
 # Workflow: keeping the three implementations in consensus
 
+*(adapton-lean, a formalization, joined as a fourth point in HISTORY entry 5. Whether it counts toward "three of three" below, making it four of four, is still to be decided.)*
+
 This repository keeps [Fumola](https://github.com/Adapton/fumola), [adapton-rs](https://github.com/Adapton/adapton-rs)
 and [adapton-ml](https://github.com/Adapton/adapton-ml) in agreement: the same history (events, node versions, edges)
 for the same program, up to how each language shows values and thunk bodies. This document says how a change in one

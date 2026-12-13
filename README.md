@@ -1,11 +1,14 @@
 # adapton-consensus
 
-**Do the three implementations of Adapton agree?** This repository holds one experiment, run in all three, and the
-comparison of what each logged:
+**Do the implementations of Adapton agree?** This repository holds one experiment, run in each, and the comparison of
+what each logged:
 
 - [Fumola](https://github.com/Adapton/fumola), a language whose execution model is Adapton's, in Rust;
 - [adapton-rs](https://github.com/Adapton/adapton-rs), Adapton as a Rust library;
-- [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library.
+- [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library;
+- [adapton-lean](https://github.com/Adapton/adapton-lean), a formalization rather than an implementation: Adapton's
+  graphical semantics in Lean 4, with a core calculus whose evaluator can be run to give concrete histories and reasoned
+  about in Lean. It joined in [HISTORY](HISTORY.md) entry 5.
 
 Each keeps a **history** in its history mode: every event, every node version and every edge, in the order they
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
@@ -20,13 +23,13 @@ has its own notion of functions and values.
 output demanded), 300 elements, chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept
 and repaired. Each implementation runs the same steps in the same order:
 
-| | Fumola | adapton-rs | adapton-ml |
-|---|---|---|---|
-| driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml`](drivers/ocaml/consensus.ml) |
-| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` |
-| the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` |
+| | Fumola | adapton-rs | adapton-ml | adapton-lean |
+|---|---|---|---|---|
+| driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml`](drivers/ocaml/consensus.ml) | its own executable: `adapton-lean mergesort ...` |
+| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` | `AdaptonLean/MergeSort.lean`, in its core calculus |
+| the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` | `History.json`, read off the run's derivation |
 
-Each run's outputs (the sorted output after each force) are checked too: equal across the three, and equal to a sort
+Each run's outputs (the sorted output after each force) are checked too: equal across all of them, and equal to a sort
 from scratch of the input as edited so far ([`tools/compare.py`](tools/compare.py) makes the input again).
 
 ## Versions

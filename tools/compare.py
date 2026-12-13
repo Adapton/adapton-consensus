@@ -15,7 +15,7 @@ the input as edited so far (the input made again here, as randomInput makes it).
 """
 import json, os, re, sys
 
-IMPLS = ("fumola", "rust", "ocaml")
+IMPLS = ("fumola", "rust", "ocaml", "lean")
 
 
 # ---- identities, as each language writes them

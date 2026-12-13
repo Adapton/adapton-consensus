@@ -2,6 +2,20 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 5. 2026-12-13: a fourth point, adapton-lean
+
+**Pinned:** the same three as entry 4, and adapton-lean `0d3e95ba4a` (main).
+
+**adapton-lean is a formalization, not an implementation:** Adapton's graphical semantics in Lean 4, as Fumola's
+graphical engine in history mode does it. A small core calculus has Adapton's primitives; its evaluator builds a
+derivation tree, a tree of rule instances, and the history is read off that tree. The experiment is written in the
+calculus (`AdaptonLean/MergeSort.lean`), following adapton-ml's port effect for effect.
+
+**On the laptop, with adapton-ml:** both conform to the standard, and they agree with each other on all three parts,
+statuses included. That is 21,536 events, 2,772 node versions and 10,957 edges, with every output right, on Lean's
+first full run. The run's derivation has 4.1 million rule instances. Its graphical part (puts, pokes, signals, forces,
+repairs, evaluations) is 6,479 of them.
+
 ## 4. 2026-12-13: the three merged; the standard and the checks in place; Fumola writes valid JSON
 
 **Pinned, every one a `main`:**

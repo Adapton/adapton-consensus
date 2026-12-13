@@ -13,5 +13,10 @@
     "repository": "Adapton/adapton-ml",
     "commit": "7deca735214b8f6bc15875f448739fb8213c38fc",
     "note": "main, adapton 0.1.0 (Adapton/adapton-ml#1, #2); opam: ocaml/opam-repository#31464"
+  },
+  "adapton-lean": {
+    "repository": "Adapton/adapton-lean",
+    "commit": "0d3e95ba4a1227f990316625ccc1bb75926052ee",
+    "note": "main: Adapton's graphical semantics in Lean 4, the experiment written in its core calculus"
   }
 }
