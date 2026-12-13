@@ -6,12 +6,12 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "6e3664a81ddb4b0a249f5561c0bf8ff9a756e7dd",
+    "commit": "9613f79549dd28f3027a795b0454100ec54d0faa",
     "note": "history-log (Adapton/adapton-rs#3), 0.1.5"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "035a7c8d115419afe8670aee2f204860ffa78dfb",
+    "commit": "7a07d92659c3658ee23b3dda519bb2b7859f9fb8",
     "note": "history-log (Adapton/adapton-ml#1)"
   }
 }

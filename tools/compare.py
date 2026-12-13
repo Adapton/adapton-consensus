@@ -33,11 +33,12 @@ def name(s):
                 s = s[1:-1]
     s = re.sub(r"[`\s]", "", s)
     s = re.sub(r"^#(space|time|Symbol|Space|Time)\((.*)\)$", r"\2", s)
+    s = re.sub(r"^@adaptonSpace\((.*)\)$", r"\1", s)  # (Fumola: a thunk's space, @adaptonSpace (mergeSort))
     s = re.sub(r"#Nat\((\d+)\)", r"\1", s)
     s = re.sub(r"#Text\(\\?\"?([^()\"\\]*)\\?\"?\)", r"\1", s)
     s = re.sub(r"#(Nat|Symbol|Text)\(", "(", s)
     s = s.replace('"', "")
-    return {"Here": "Here", "#Here": "Here", "Now": "Now", "#Now": "Now", "(Here)": "Here", "(Now)": "Now"}.get(s, s)
+    return {"Here": "Here", "#Here": "Here", "@here": "Here", "Now": "Now", "#Now": "Now", "@now": "Now", "(Here)": "Here", "(Now)": "Now"}.get(s, s)
 
 
 def num(s):
@@ -98,6 +99,10 @@ def edge(e, with_status):
 
 def load_history(path):
     text = open(path).read()
+    if '\\"metaTime\\"' in text:
+        # (Fumola's string literals keep \" and \n as written, so its IntoJSON writes every key as \"key\": undone
+        # here; the values, from debug_show, are already quoted right)
+        text = re.sub(r'\\"([A-Za-z_]+)\\"', r'"\1"', text).replace("\\n", "\n")
     i = text.find("{")
     try:
         return json.loads(text[i:])

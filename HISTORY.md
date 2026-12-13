@@ -2,6 +2,31 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 2. 2026-12-13: Fumola in the comparison; agreement through item 3,644
+
+**Pinned:**
+- Fumola `bff785e9ad` (unchanged);
+- adapton-rs `9613f79549`;
+- adapton-ml `7a07d92659`.
+
+**Getting Fumola to log at all (runs 49119719026, 49120365129, 49121201968):**
+- **Run 1:** Fumola needs nightly Rust, and the workflow had set up stable.
+- **Run 2:** the program stopped at once: the print primitive is `prim "print"`, not `"debugPrint"`. That run then wrongly reported agreement on the two ports alone. The comparator now fails when an implementation runs but logs no history.
+- **Run 3:** Fumola ran (4.9 s) and logged 22,905 events, 3,074 node versions and 11,699 edges.
+  - **Outputs:** all three implementations' outputs are right, and identical.
+  - **Fumola's JSON is not valid JSON:** its string literals keep `\"` and `\n` as written, so `IntoJSON` writes each key as `\"key\"`. The comparator undoes this for now; it is a bug for Fumola to fix.
+
+**What run 3's histories showed, and what changed in the ports to follow Fumola** (checked by comparing with run 3's Fumola log):
+1. **The sticky level** lives in Fumola's cell `levelTree(stickyLevel)`, put once and read with `peek`. The ports kept it outside the graph.
+2. **Nil sentinels** are named with Fumola's quoted symbols, `` `(nilList) `` and `` `(nilChunks) ``. The ports now use text that prints the same.
+3. **Tags:** `levelTree.fumola`'s helper names are `` s-`tag `` (printed `s-tag`), a symbol form apart from a call `s(tag)`. Both ports now have a tag kind; `CL` and `CR` are calls in Fumola too.
+4. **The output tree's `orec1` thunk** forces the rest of the stream inside its body, as Fumola's `chunkTreeRec` does. The ports forced it in the caller.
+
+**The next difference (item 3,645, in the first repair): how a thunk is compared.**
+- Fumola compares a thunk's closure with its whole environment (`closed()` clones `active.env()`), every binding in scope. The ports compare only the arguments the body uses.
+- So when a cut's right side changes, Fumola's `CL` thunk is a new version even though its body never reads the right side, and it runs again. The ports reuse it.
+- This is a design decision, not a bug: it waits on Matthew.
+
 ## 1. 2026-12-13: the first comparison
 
 **Pinned:**
@@ -21,4 +46,4 @@ Each time the experiment is redone: the versions pinned, what was compared, and 
   - **The cause:** a thunk's allocation edge must count as a reader too. That edge is the one ticket 1048's fix marks.
   - **Fixed in all three.** Whether Fumola itself lost an element on that sequence is not yet checked; a second experiment can run it.
 
-**The three-way CI run:** pending (this commit).
+**The three-way CI run:** see entry 2.
