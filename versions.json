@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "bff785e9adbd40c62d7f982817aedc092236b92b",
-    "note": "feat/history-pokes (Adapton/fumola#162)"
+    "commit": "30f359f20f6517d236cd3178f013f069415028c9",
+    "note": "feat/history-pokes (Adapton/fumola#162): pokeNode, signaling counts a thunk's allocation, thunks capture what their body names"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
