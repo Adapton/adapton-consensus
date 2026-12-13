@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import compare
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-ap.add_argument("--fumola"); ap.add_argument("--rust"); ap.add_argument("--ocaml")
+ap.add_argument("--fumola"); ap.add_argument("--rust"); ap.add_argument("--ocaml"); ap.add_argument("--lean")
 ap.add_argument("--only"); ap.add_argument("--out", default="out")
 ap.add_argument("--standard", nargs="?", const=os.path.join(ROOT, "standard"),
                 help="check each implementation given against the standard (default: this repository's standard/), as an "
@@ -62,6 +62,12 @@ for ex in EXS:
         r, s = run([os.path.abspath(a.ocaml), ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
                     ",".join(map(str, ex["removals"])), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
         print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
+    if a.lean:
+        # (adapton-lean's executable takes the OCaml driver's arguments: its evaluator runs the experiment's program,
+        # written in its core calculus, AdaptonLean/MergeSort.lean)
+        r, s = run([os.path.abspath(a.lean), "mergesort", ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
+                    ",".join(map(str, ex["removals"])), os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
+        print(f"{ex['name']}: lean {s:.1f} s", flush=True)
     ok, text, summary = compare.compare(ex, d)
     if a.standard:
         sok, stext, ssum = compare.against_standard(ex, d, a.standard)

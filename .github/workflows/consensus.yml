@@ -39,6 +39,11 @@ jobs:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
           path: drivers/ocaml/vendor/adapton-ml
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_lean_repo }}
+          ref: ${{ steps.pins.outputs.adapton_lean_commit }}
+          path: impl/adapton-lean
       - uses: dtolnay/rust-toolchain@stable
       # (Fumola builds on nightly, as its own CI does: #![feature(negative_impls)])
       - uses: dtolnay/rust-toolchain@nightly
@@ -61,10 +66,16 @@ jobs:
         run: |
           opam install -y dune
           opam exec -- dune build ./consensus.exe
+      - name: adapton-lean (its executable; building it also checks its theorems)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: impl/adapton-lean
+          test: false
+          lint: false
       - name: Run and compare
         run: >
           python3 tools/run.py --standard --out out --fumola impl/fumola --rust drivers/rust/target/release/consensus
-          --ocaml drivers/ocaml/_build/default/consensus.exe
+          --ocaml drivers/ocaml/_build/default/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
       - name: The report
         if: always()
         run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
