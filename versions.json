@@ -11,7 +11,7 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "839746dba14c3c5cbb1f09224aa92c8efbc0108b",
-    "note": "history-log (Adapton/adapton-ml#1)"
+    "commit": "6982c2bc9263fba648cb9a46789df639d5a24ba4",
+    "note": "opam-0.1.0 (Adapton/adapton-ml#2): the library is adapton"
   }
 }

@@ -4,7 +4,6 @@
 
      consensus.exe NAME N K STICKY_ABOVE SEED p,q,... history.json     (tools/run.py reads experiments.json) *)
 
-open Adapton_ml
 open Adapton
 module Lt = Level_tree
 

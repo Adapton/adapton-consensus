@@ -3,4 +3,4 @@
 
 (executable
  (name consensus)
- (libraries adapton_ml))
+ (libraries adapton))
