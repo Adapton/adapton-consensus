@@ -99,17 +99,7 @@ def edge(e, with_status):
 
 def load_history(path):
     text = open(path).read()
-    if '\\"metaTime\\"' in text:
-        # (Fumola's string literals keep \" and \n as written, so its IntoJSON writes every key as \"key\": undone
-        # here; the values, from debug_show, are already quoted right)
-        text = re.sub(r'\\"([A-Za-z_]+)\\"', r'"\1"', text).replace("\\n", "\n")
-    i = text.find("{")
-    try:
-        return json.loads(text[i:])
-    except json.JSONDecodeError:
-        # (Fumola writes a thunk's result as debug_show [metaTime, text]: tolerate what JSON does not)
-        return json.loads(re.sub(r'"result": \[(\d+), .*?\]\}', r'"result": [\1, ""]}', text[i:]))
-
+    return json.loads(text[text.find("{"):])
 
 def normalized(path):
     """one history, normalized as the standard keeps it: the three parts as JSON values (lists), edge status left out"""

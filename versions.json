@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "9abe9c763bd5d3f228377302271dccdc0f2947e3",
-    "note": "main, with Adapton/fumola#162 merged"
+    "commit": "42a8aea704bb748b7dae69d2f1ab0cbe4624d1f3",
+    "note": "main, with Adapton/fumola#162 and #163 merged"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",

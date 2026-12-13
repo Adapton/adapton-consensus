@@ -2,6 +2,21 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 4. 2026-12-13: the three merged; the standard and the checks in place; Fumola writes valid JSON
+
+**Pinned, every one a `main`:**
+- Fumola `42a8aea704`: Adapton/fumola#162 and #163;
+- adapton-rs `c5726d657f`: 0.1.5, on crates.io;
+- adapton-ml `7deca73521`: `adapton` 0.1.0, submitted to opam as ocaml/opam-repository#31464.
+
+**The standard, version 1** (`standard/`), is entry 3's agreed history. Each implementation's CI now has a `consensus` job that checks its own pull requests against it, and no implementation's CI builds another implementation (WORKFLOW.md). On the three merged `main` branches, each conforms, and all three agree.
+
+**adapton-ml's library is now `adapton`.** Matthew's call: no `_ml` suffix; 8 of opam's 4,777 packages have one. The rename was the first use of `consensus-ref`: adapton-ml's pull request checked against a branch here whose OCaml driver linked the new name, and both merged together.
+
+**Fumola writes valid JSON** (Adapton/fumola#163). Its text and character literals now turn their escapes (`\n`, `\"`, `\u{...}`, ...) into the characters they stand for; before, `IntoJSON` wrote `\"key\"`. Two consequences here:
+- the comparator's workarounds are gone, and Fumola's history parses with plain `json.loads`;
+- the runner now takes Fumola's history across lines, since a real newline in it ends a line.
+
 ## 3. 2026-12-13: consensus
 
 **Run [49128370295](https://github.com/Adapton/adapton-consensus/actions/runs/49128370295): all three agree, item for item.**
