@@ -1,17 +1,17 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "b439f0c89becd8e80fb35ae43d3bf1ccbdcb6eaa",
-    "note": "feat/history-pokes (Adapton/fumola#162): pokeNode, signaling counts a thunk's allocation, thunks capture what their body names"
+    "commit": "9abe9c763bd5d3f228377302271dccdc0f2947e3",
+    "note": "main, with Adapton/fumola#162 merged"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "af5ce01b500aed035b314deb9812ecb4a578d0d8",
-    "note": "history-log (Adapton/adapton-rs#3), 0.1.5"
+    "commit": "c5726d657f0c5e7e7b9ef6c5aa235d269eb6ea81",
+    "note": "main, 0.1.5 (Adapton/adapton-rs#3), on crates.io"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "6982c2bc9263fba648cb9a46789df639d5a24ba4",
-    "note": "opam-0.1.0 (Adapton/adapton-ml#2): the library is adapton"
+    "commit": "7deca735214b8f6bc15875f448739fb8213c38fc",
+    "note": "main, adapton 0.1.0 (Adapton/adapton-ml#1, #2); opam: ocaml/opam-repository#31464"
   }
 }

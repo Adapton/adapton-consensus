@@ -68,11 +68,12 @@ was compared, and what happened.
 |---|---|
 | the experiments, the three drivers, the comparison, this repository's CI on every push | in place |
 | `versions.json` and `HISTORY.md` | in place |
-| the standard committed as a file, with a version number | to do |
-| the `consensus` check in each implementation repository, and its `consensus-ref` file | to do |
+| the standard committed as a file, with a version number (`standard/`, version 1) | in place |
+| the `consensus` check in each implementation repository, and its `consensus-ref` file | in place |
 | the count of implementations reproducing a proposed standard, on a pull request here | to do |
 | the nightly run against the three `main` branches | to do |
 | a second experiment: the 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
 
-Until the implementation-side checks exist, the same steps are run here by hand: pin the changed implementation in
-`versions.json`, run this repository's CI, and record the outcome in `HISTORY.md`.
+The `consensus-ref` file was first used for a change of driver rather than of semantics: when adapton-ml's library was
+renamed `adapton`, its pull request checked against a branch here whose OCaml driver linked the new name, and both
+merged together.
