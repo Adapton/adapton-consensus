@@ -48,11 +48,9 @@ for ex in EXS:
         r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
         lines = r.stdout.splitlines()
         open(os.path.join(d, "fumola.out"), "w").write("\n".join(l for l in lines if l.startswith("OUT ")) + "\n")
-        hist = next((l[len("HISTORY "):] for l in lines if l.startswith("HISTORY ")), None)
-        # (the history is one debugPrint, so one line of output may hold its many lines: take everything from it on)
-        if hist is None:
-            i = r.stdout.find("HISTORY ")
-            hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
+        # (the history is one print, and may span many lines: everything from "HISTORY " to the end of its object)
+        i = r.stdout.find("HISTORY ")
+        hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
         if hist is not None:
             j = hist.rfind("\n}")
             open(os.path.join(d, "fumola.json"), "w").write(hist[:j + 2] if j >= 0 else hist)
