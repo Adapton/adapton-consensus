@@ -2,6 +2,30 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 3. 2026-12-13: consensus
+
+**Run [49128370295](https://github.com/Adapton/adapton-consensus/actions/runs/49128370295): all three agree, item for item.**
+- 21,536 events, 2,772 node versions and 10,957 edges in each.
+- Every output is right in each.
+
+**Pinned:**
+- Fumola `30f359f20f`: Adapton/fumola#162;
+- adapton-rs `af5ce01b50`: Adapton/adapton-rs#3;
+- adapton-ml (Adapton/adapton-ml#1), at the commit `versions.json` names.
+
+**What it took after entry 2:**
+1. **Thunks capture what their body names (Fumola; Matthew's call: "free variables only").**
+   - Fumola's interpreter captured a thunk's whole environment, so a thunk changed, and ran again, whenever any binding in scope changed.
+   - Now it keeps only the bindings the body mentions: variables, punned record fields (`{ name }`), and unquoted names in quotations. Fumola's JIT already made its thunks this way.
+   - The first try missed punned fields, and Fumola stopped on `UnboundIdentifier("name")`.
+2. **The ports' thunks hold what Fumola's closures now hold.**
+   - `CR` holds `n` and `best`, where it held `n - best`.
+   - `orec1` holds the whole stream cell, where it held only its rest.
+
+**Still open:**
+- Fumola's `IntoJSON` output is not valid JSON (its string literals keep `\"` and `\n`); the comparator works around it.
+- Whether Fumola lost an element under its old signaling rule (500 elements, K = 1, 42 kept removals) is unchecked: a second experiment.
+
 ## 2. 2026-12-13: Fumola in the comparison; agreement through item 3,644
 
 **Pinned:**
