@@ -25,10 +25,11 @@ merge sort's history at that pin still agrees with the standard, version 1.
 
 **The proposed standard,** `standard/typecheck.json`, is adapton-ml's history (2,439 events, 290 node versions, 1,582
 edges). adapton-rs (Adapton/adapton-rs#4, 0.2.0) and Fumola (Adapton/fumola#164: `getAt`, `hashTrie.fumola`, `loop.fumola`) then reproduced it item for item, outputs right, and the merge sort still agrees in both: three of four. adapton-lean is to follow, with a hash trie, a loop and projected
-edges of its own; until then `tools/run.py` runs `typecheck` in adapton-ml only.
+edges of its own; until then `tools/run.py` runs `typecheck` in the other three.
 
-**Timing** (`tools/bench_typecheck.py`, adapton-ml, performance mode; not part of the consensus): an edit re-checks at
-most 2 definitions at every size. Against checking the whole program from scratch in one pass, the repair wins where a
+**Timing** (`tools/bench_typecheck.py`, adapton-ml, performance mode; not part of the consensus): an edit whose type change
+stops at its one user re-checks at most 2 definitions at every size; in the bench's chain shape, where a type change
+reaches every later definition, it re-checks all of them, and costs more than checking from scratch. Against checking the whole program from scratch in one pass, the repair wins where a
 definition costs more than the bookkeeping: with large definitions (about 60 nodes), 4.2× at 1,000 definitions and 21×
 at 5,000 (K = 0); with one-line definitions, from scratch is faster at every size up to 5,000 (0.06× to 0.58×). Chunks
 (K = 2, 4) cost more than they save here.
