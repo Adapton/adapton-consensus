@@ -2,7 +2,7 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
-## 6. 2026-12-14: proposed, a second experiment: type checking (3 of 4)
+## 6. 2026-12-14: proposed, a second experiment: type checking (4 of 4)
 
 **Proposed** (WORKFLOW.md's situation 2): `typecheck`, a toy version of Hazel report 98's type-checking experiment
 (hazelgrove/hazel#3248). A program of top-level definitions in a small language (integers, floats, variables,
@@ -24,8 +24,11 @@ errors after every repair, are checked against the statics from scratch (`tools/
 merge sort's history at that pin still agrees with the standard, version 1.
 
 **The proposed standard,** `standard/typecheck.json`, is adapton-ml's history (2,439 events, 290 node versions, 1,582
-edges). adapton-rs (Adapton/adapton-rs#4, 0.2.0) and Fumola (Adapton/fumola#164: `getAt`, `hashTrie.fumola`, `loop.fumola`) then reproduced it item for item, outputs right, and the merge sort still agrees in both: three of four. adapton-lean is to follow, with a hash trie, a loop and projected
-edges of its own; until then `tools/run.py` runs `typecheck` in the other three.
+edges). adapton-rs (Adapton/adapton-rs#4, 0.2.0) and Fumola (Adapton/fumola#164: `getAt`, `hashTrie.fumola`, `loop.fumola`) then reproduced it item for item, outputs right, and the merge sort still agrees in both; then adapton-lean (Adapton/adapton-lean#1: projected gets and forces in its
+calculus, engine and derivation rules, `HashTrie.lean`, `Loop.lean`, `Typecheck.lean`): four of four, statuses included,
+checked together on the laptop with every output right. Per WORKFLOW.md, the proposal and the four implementation pull
+requests merge together, and the standard becomes version 2. (Lean's trap: projections written as structural recursion
+over its nested value type ran the kernel out of memory on the existing theorems; they recurse on fuel instead.)
 
 **Timing** (`tools/bench_typecheck.py`, adapton-ml, performance mode; not part of the consensus): an edit whose type change
 stops at its one user re-checks at most 2 definitions at every size; in the bench's chain shape, where a type change

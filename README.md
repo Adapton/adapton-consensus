@@ -39,7 +39,7 @@ Hazel report 98's: a program of top-level definitions has its statics kept up to
 edited. Its context is a **hash trie** and its definitions a **loop** (a level tree of thunks passing a value from step to
 step by destination), two structures each library is to provide beside the level tree; its reads of the trie are
 **projected** gets. The language, its rules and the programs are in [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml);
-[`tools/typecheck_ref.py`](tools/typecheck_ref.py) computes the right outputs from scratch. adapton-ml, adapton-rs and Fumola run it and agree (3 of 4);
+[`tools/typecheck_ref.py`](tools/typecheck_ref.py) computes the right outputs from scratch. all four run it and agree (4 of 4: Adapton/adapton-ml#3, Adapton/adapton-rs#4, Adapton/fumola#164, Adapton/adapton-lean#1);
 the others are to follow. [`tools/bench_typecheck.py`](tools/bench_typecheck.py) times the repairs against checking from
 scratch (not part of the consensus).
 
