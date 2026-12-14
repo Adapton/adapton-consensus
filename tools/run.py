@@ -43,8 +43,8 @@ for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
     if ex.get("kind") == "typecheck":
         # (the type-checking experiment needs a hash trie and a loop in the library: adapton-ml has them, Adapton/adapton-ml#3,
-        # and adapton-rs; the other two are still to follow, WORKFLOW.md's situation 2)
-        for m, given in (("fumola", a.fumola), ("lean", a.lean)):
+        # and adapton-rs and adapton-lean; Fumola is still to follow, WORKFLOW.md's situation 2)
+        for m, given in (("fumola", a.fumola),):
             if given: print(f"{ex['name']}: {m} not yet (no hash trie and loop)", flush=True)
         edits = ",".join(f"{i}:{kind}" for i, kind in ex["edits"])
         if a.rust:
@@ -58,6 +58,12 @@ for ex in EXS:
             r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
                         edits, os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
             print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
+        if a.lean:
+            # (adapton-lean's executable takes the OCaml driver's typecheck arguments: its evaluator runs the experiment's
+            # program, written in its core calculus, AdaptonLean/Typecheck.lean)
+            r, s = run([os.path.abspath(a.lean), "typecheck", "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
+                        edits, os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
+            print(f"{ex['name']}: lean {s:.1f} s", flush=True)
     else:
         if a.fumola:
             prog = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True, check=True).stdout
