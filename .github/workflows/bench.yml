@@ -54,7 +54,7 @@ jobs:
           opam install -y dune
           opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe
       - name: The runner
-        run: lscpu; free -m; rustc --version; opam exec -- ocamlfind ocamlopt -version
+        run: lscpu; free -m; rustc --version; opam exec -- ocamlopt -version
       - name: Bench
         run: >
           python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
