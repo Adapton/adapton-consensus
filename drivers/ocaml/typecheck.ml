@@ -33,7 +33,7 @@
          prints "OUT [...]": for each definition in order, its type's code times 100 plus its errors (Int 0, Float 1,
          Bool 2, Unknown 3), as tools/typecheck_ref.py computes it from scratch. Writes the history to the file named.
 
-     typecheck.exe bench SHAPE N K
+     typecheck.exe bench SHAPE N K [DEPTH]
          Performance mode, no history: one JSON line per edit, with the definitions re-checked, the repair's time, and
          the time to check the whole edited program from scratch without Adapton (an association list as the context,
          in one pass), for scale. *)
@@ -122,8 +122,10 @@ let step (before : ty H.t cell) (_ : Symbol.t) ((x, e) : string * exp) : ty H.t 
 
 type run = { defs : (string * exp) array; lp : (string * exp, ty H.t) Loop.t }
 
+let trie_depth = ref None (* bench only: the trie's depth, in place of depth_for's *)
+
 let setup ~k defs =
-  let depth = H.depth_for (Array.length defs) in
+  let depth = match !trie_depth with Some d -> d | None -> H.depth_for (Array.length defs) in
   let empty = H.empty ~name:(Symbol.text "ctx") ~depth in
   let items = Array.map (fun (x, e) -> (Symbol.text ("def-" ^ x), (x, e))) defs in
   let lp = Loop.make ~name:(Symbol.text "defs") ~k items ~init:empty step in
@@ -180,6 +182,7 @@ let () =
       close_out oc
   | "bench" ->
       let shape = a.(2) and n = int_of_string a.(3) and k = int_of_string a.(4) in
+      if Array.length a > 5 then trie_depth := Some (int_of_string a.(5));
       set_mode Performance;
       let defs = program (shape = "large") n in
       let t0 = Unix.gettimeofday () in
@@ -197,7 +200,7 @@ let () =
           ignore (Sys.opaque_identity (scratch r.defs));
           let scr = Unix.gettimeofday () -. t0 in
           Printf.printf
-            "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d}\n%!"
-            shape (2 * n) k (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr))
+            "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"depth\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d}\n%!"
+            shape (2 * n) k (match !trie_depth with Some d -> d | None -> H.depth_for (2 * n)) (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr))
         (Stdlib.List.concat_map (fun i -> [ (i, "same"); (i, "new"); (i, "orig") ]) [ 0; n / 2; n - 1 ])
   | m -> failwith ("typecheck: no mode " ^ m)
