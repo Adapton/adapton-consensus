@@ -150,6 +150,9 @@ def random_input(seed, size):
 
 
 def expected(ex):
+    if ex.get("kind") == "typecheck":
+        import typecheck_ref
+        return typecheck_ref.expected(ex)
     raw = random_input(ex["seed"], ex["n"])
     removed, want = set(), [sorted(x for _, x in raw)]
     for p in ex["removals"]:
@@ -192,7 +195,7 @@ def compare(ex, d):
         good = parts[m]["outs"] == want
         summary["outputs"][m] = good
         ok &= good
-        report.append(f"- **{m}'s outputs:** " + ("every one right (the sort from scratch of the input as edited so far)" if good else
+        report.append(f"- **{m}'s outputs:** " + (("every one right (the statics from scratch of the program as edited so far)" if ex.get("kind") == "typecheck" else "every one right (the sort from scratch of the input as edited so far)") if good else
                       f"**WRONG**: {sum(1 for a, b in zip(parts[m]['outs'], want) if a != b)} of {len(want)} differ, or the count differs ({len(parts[m]['outs'])} of {len(want)})"))
     report.append("")
     for i, a in enumerate(present):

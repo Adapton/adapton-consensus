@@ -38,36 +38,63 @@ def run(cmd, cwd=None, out=None, timeout=3600):
     return r, time.time() - t
 
 
+def run_fumola(ex, d):
+    """the experiment as a Fumola program (drivers/fumola/gen.py), run by fumola-eval from the Fumola checkout's root"""
+    prog = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True, check=True).stdout
+    open(os.path.join(d, "program.fumola"), "w").write(prog)
+    files = sorted(os.path.relpath(p, a.fumola) for p in glob.glob(os.path.join(a.fumola, "fumola", "**", "*.fumola"), recursive=True))
+    r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
+    lines = r.stdout.splitlines()
+    open(os.path.join(d, "fumola.out"), "w").write("\n".join(l for l in lines if l.startswith("OUT ")) + "\n")
+    # (the history is one print, and may span many lines: everything from "HISTORY " to the end of its object)
+    i = r.stdout.find("HISTORY ")
+    hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
+    if hist is not None:
+        j = hist.rfind("\n}")
+        open(os.path.join(d, "fumola.json"), "w").write(hist[:j + 2] if j >= 0 else hist)
+    print(f"{ex['name']}: fumola {s:.1f} s" + ("" if hist else ", NO HISTORY"), flush=True)
+
+
 all_ok, reports, summaries = True, [], []
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
-    if a.fumola:
-        prog = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True, check=True).stdout
-        open(os.path.join(d, "program.fumola"), "w").write(prog)
-        files = sorted(os.path.relpath(p, a.fumola) for p in glob.glob(os.path.join(a.fumola, "fumola", "**", "*.fumola"), recursive=True))
-        r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
-        lines = r.stdout.splitlines()
-        open(os.path.join(d, "fumola.out"), "w").write("\n".join(l for l in lines if l.startswith("OUT ")) + "\n")
-        # (the history is one print, and may span many lines: everything from "HISTORY " to the end of its object)
-        i = r.stdout.find("HISTORY ")
-        hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
-        if hist is not None:
-            j = hist.rfind("\n}")
-            open(os.path.join(d, "fumola.json"), "w").write(hist[:j + 2] if j >= 0 else hist)
-        print(f"{ex['name']}: fumola {s:.1f} s" + ("" if hist else ", NO HISTORY"), flush=True)
-    if a.rust:
-        r, s = run([os.path.abspath(a.rust), a.experiments, ex["name"], os.path.join(d, "rust.json")], out=os.path.join(d, "rust.out"))
-        print(f"{ex['name']}: rust {s:.1f} s", flush=True)
-    if a.ocaml:
-        r, s = run([os.path.abspath(a.ocaml), ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
-                    ",".join(map(str, ex["removals"])), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
-        print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
-    if a.lean:
-        # (adapton-lean's executable takes the OCaml driver's arguments: its evaluator runs the experiment's program,
-        # written in its core calculus, AdaptonLean/MergeSort.lean)
-        r, s = run([os.path.abspath(a.lean), "mergesort", ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
-                    ",".join(map(str, ex["removals"])), os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
-        print(f"{ex['name']}: lean {s:.1f} s", flush=True)
+    if ex.get("kind") == "typecheck":
+        # (the type-checking experiment needs projected gets, a hash trie and a loop in the library: adapton-ml#3,
+        # adapton-rs#4, fumola#164 and adapton-lean#1 each add them)
+        edits = ",".join(f"{i}:{kind}" for i, kind in ex["edits"])
+        if a.fumola: run_fumola(ex, d)
+        if a.rust:
+            # (the Rust driver's second binary, drivers/rust/src/bin/typecheck.rs, beside the merge sort's)
+            tc = os.path.join(os.path.dirname(os.path.abspath(a.rust)), "typecheck")
+            r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]), edits, os.path.join(d, "rust.json")],
+                       out=os.path.join(d, "rust.out"))
+            print(f"{ex['name']}: rust {s:.1f} s", flush=True)
+        if a.ocaml:
+            tc = os.path.join(os.path.dirname(os.path.abspath(a.ocaml)), "typecheck.exe")
+            r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
+                        edits, os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
+            print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
+        if a.lean:
+            # (adapton-lean's executable takes the OCaml driver's typecheck arguments: its evaluator runs the experiment's
+            # program, written in its core calculus, AdaptonLean/Typecheck.lean)
+            r, s = run([os.path.abspath(a.lean), "typecheck", "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
+                        edits, os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
+            print(f"{ex['name']}: lean {s:.1f} s", flush=True)
+    else:
+        if a.fumola: run_fumola(ex, d)
+        if a.rust:
+            r, s = run([os.path.abspath(a.rust), a.experiments, ex["name"], os.path.join(d, "rust.json")], out=os.path.join(d, "rust.out"))
+            print(f"{ex['name']}: rust {s:.1f} s", flush=True)
+        if a.ocaml:
+            r, s = run([os.path.abspath(a.ocaml), ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
+                        ",".join(map(str, ex["removals"])), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
+            print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
+        if a.lean:
+            # (adapton-lean's executable takes the OCaml driver's arguments: its evaluator runs the experiment's program,
+            # written in its core calculus, AdaptonLean/MergeSort.lean)
+            r, s = run([os.path.abspath(a.lean), "mergesort", ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
+                        ",".join(map(str, ex["removals"])), os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
+            print(f"{ex['name']}: lean {s:.1f} s", flush=True)
     ok, text, summary = compare.compare(ex, d)
     if a.standard:
         sok, stext, ssum = compare.against_standard(ex, d, a.standard)
