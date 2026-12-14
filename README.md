@@ -37,11 +37,11 @@ errors after each repair) must equal the statics from scratch ([`tools/typecheck
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|
 | merge sort driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml/consensus.ml`](drivers/ocaml/consensus.ml) | its executable, `adapton-lean mergesort ...` (no driver code: [`drivers/lean`](drivers/lean/README.md) says why) |
-| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` | `AdaptonLean/MergeSort.lean`, in its core calculus |
+| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` | `AdaptonLean/Experiments/MergeSort.lean`, in its core calculus |
 | typecheck driver | `gen.py` writes it (`fumola/examples/typecheck/typecheck.fumola`) | [`drivers/rust/src/bin/typecheck.rs`](drivers/rust/src/bin/typecheck.rs) | [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml) | its executable: `adapton-lean typecheck history ...` |
 | projected gets | `getAt` (`adapton.fumola`) | `src/proj.rs`, `get_at` | `src/proj.ml`, `get_at` | in the calculus and its derivation rules |
-| the hash trie | `fumola/collections/hashTrie.fumola` | `src/hash_trie.rs` | `src/hash_trie.ml` | `AdaptonLean/HashTrie.lean` |
-| the loop | `fumola/collections/loop.fumola` | `src/loops.rs` | `src/loop.ml` | `AdaptonLean/Loop.lean` |
+| the hash trie | `fumola/collections/hashTrie.fumola` | `src/hash_trie.rs` | `src/hash_trie.ml` | `AdaptonLean/Lib/HashTrie.lean` |
+| the loop | `fumola/collections/loop.fumola` | `src/loops.rs` | `src/loop.ml` | `AdaptonLean/Lib/Loop.lean` |
 | the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` | `History.json`, read off the run's derivation |
 
 [`tools/compare.py`](tools/compare.py) compares the histories and checks the outputs;
