@@ -16,7 +16,7 @@
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "d2246d947d0ed0f029da95ca7212827aab00e6c6",
-    "note": "main, with Adapton/adapton-lean#1 merged: projections in the calculus, HashTrie.lean, Loop.lean, Typecheck.lean"
+    "commit": "de3baf4c8d8f0c4e8a7aeec21c2cc2ae010ec91d",
+    "note": "main, with Adapton/adapton-lean#2 merged: the source organized for first-time readers (Core/, Lib/, Experiments/, Tests/), examples/typecheck"
   }
 }
