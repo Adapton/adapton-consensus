@@ -3,4 +3,10 @@
 
 (executable
  (name consensus)
+ (modules consensus)
  (libraries adapton))
+
+(executable
+ (name typecheck)
+ (modules typecheck)
+ (libraries adapton unix))

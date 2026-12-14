@@ -28,5 +28,43 @@
       296,
       245
     ]
+  },
+  {
+    "name": "typecheck",
+    "kind": "typecheck",
+    "about": "Hazel report 98's type-checking experiment, as a toy: a program of 2N top-level definitions (a_i = i; b_i = a_i + b_{i-1}), its statics kept up to date across edits to one definition at a time. The context is a hash trie (keys the variables, values their types; a version per definition), the definitions a Loop (a level tree of thunks, chunked at whole level K), each definition's check a thunk of its own. Each edit replaces a_i: same (i + 1000, its type kept), new (1.5, a Float: b_i gets an error) or orig (i again); then the loop's root is forced.",
+    "shape": "small",
+    "n": 8,
+    "k": 0,
+    "edits": [
+      [
+        0,
+        "same"
+      ],
+      [
+        0,
+        "new"
+      ],
+      [
+        0,
+        "orig"
+      ],
+      [
+        4,
+        "new"
+      ],
+      [
+        4,
+        "orig"
+      ],
+      [
+        7,
+        "same"
+      ],
+      [
+        7,
+        "new"
+      ]
+    ]
   }
 ]

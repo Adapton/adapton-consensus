@@ -2,6 +2,37 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 6. 2026-12-14: proposed, a second experiment: type checking (1 of 4)
+
+**Proposed** (WORKFLOW.md's situation 2): `typecheck`, a toy version of Hazel report 98's type-checking experiment
+(hazelgrove/hazel#3248). A program of top-level definitions in a small language (integers, floats, variables,
+arithmetic, a comparison and `if`) has its statics kept up to date across edits to one definition at a time. It uses
+two structures the merge sort does not, which this proposal adds to what every member's library provides:
+
+- **a hash trie** (adapton-ml's `Hash_trie`), the context: keys the variables, values their types, a persistent version
+  per definition (`ctx-x`), its nodes cells named by version and path, read by projected gets (a branch's child, a
+  leaf's value under a key), so a definition depends on the paths of the names it uses and nothing else;
+- **a loop** (adapton-ml's `Loop`), the definitions: a level tree of thunks over them, chunked at whole level K, each
+  step getting the version before it from a cell and putting its own (destination passing), so an edit is repaired
+  along one path of the tree.
+
+Each definition's check is a thunk of its own, `check-x`. The edits replace `a_i` with a term of the same type, a Float
+(so `b_i` gets an error), and the original again, at the start, middle and end. The outputs, each definition's type and
+errors after every repair, are checked against the statics from scratch (`tools/typecheck_ref.py`).
+
+**Pinned:** adapton-ml `122c407496` (Adapton/adapton-ml#3, unmerged), whose engine keeps its graph in hash tables; the
+merge sort's history at that pin still agrees with the standard, version 1.
+
+**The proposed standard,** `standard/typecheck.json`, is adapton-ml's history (2,439 events, 290 node versions, 1,582
+edges): one of four. Fumola, adapton-rs and adapton-lean are to follow, each with a hash trie, a loop and projected
+edges of its own; until then `tools/run.py` runs `typecheck` in adapton-ml only.
+
+**Timing** (`tools/bench_typecheck.py`, adapton-ml, performance mode; not part of the consensus): an edit re-checks at
+most 2 definitions at every size. Against checking the whole program from scratch in one pass, the repair wins where a
+definition costs more than the bookkeeping: with large definitions (about 60 nodes), 4.2× at 1,000 definitions and 21×
+at 5,000 (K = 0); with one-line definitions, from scratch is faster at every size up to 5,000 (0.06× to 0.58×). Chunks
+(K = 2, 4) cost more than they save here.
+
 ## 5. 2026-12-13: a fourth point, adapton-lean
 
 **Pinned:** the same three as entry 4, and adapton-lean `0d3e95ba4a` (main).

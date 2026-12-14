@@ -1,0 +1,203 @@
+(* The type-checking experiment in adapton-ml: a toy version of Hazel report 98's (hazelgrove/hazel#3248), the statics of
+   a program of top-level definitions kept up to date across edits to one definition at a time.
+
+   The language: definitions [x = e], in order, each seeing the ones before it.
+
+     e ::= n | f | x | e + e | e - e | e * e | e > e | if e then e else e        (n an integer, f a float)
+     types: Int | Float | Bool | Unknown (a variable not yet defined)
+
+   Checking a definition gives its type and its count of errors:
+     - a literal: Int or Float, no error; a variable: its type from the context, or Unknown and 1 error if unbound;
+     - [+ - *]: each operand Float or Bool is 1 error (Int and Unknown are not); the type is Int;
+     - [>]: the same for its operands; the type is Bool;
+     - [if]: a condition that is Int or Float is 1 error; branches of different types, neither Unknown, are 1 error;
+       the type is the first branch's, or the second's if the first is Unknown.
+   As in Hazel, an error is marked where it is and the type carries on: [b = a + 1] with [a] a Float is an Int, with
+   one error.
+
+   The incremental program (each piece as in the Hazel experiment):
+     - the context is a hash trie (adapton-ml's Hash_trie), its key a variable's name, its value the variable's type; the
+       context after definition [x] is the trie version named [ctx-x];
+     - the definitions are the steps of a Loop (adapton-ml's Loop): a level tree of thunks over them, chunked at whole
+       level K, each step getting the version before it from a cell and making its own;
+     - each definition's check is a thunk of its own, [check-x], given the version before it: it looks up each variable
+       its definition uses (projected gets, path then key), checks the definition against what it found, and returns
+       the type and the errors; the step adds [x] and the type to the trie, as version [ctx-x], and puts the errors in
+       the cell [errors(x)];
+     - an edit replaces one definition's expression: [Loop.replace], then [Loop.run] forces the root, which repairs only
+       what the change reached.
+
+     typecheck.exe history NAME SHAPE N K EDITS history.json
+         N pairs of definitions [a_i = i; b_i = ...], SHAPE small or large, chunked at K; EDITS a list of i:kind
+         (kind same, new or orig), each made then repaired. History mode. After the first run and after each repair,
+         prints "OUT [...]": for each definition in order, its type's code times 100 plus its errors (Int 0, Float 1,
+         Bool 2, Unknown 3), as tools/typecheck_ref.py computes it from scratch. Writes the history to the file named.
+
+     typecheck.exe bench SHAPE N K
+         Performance mode, no history: one JSON line per edit, with the definitions re-checked, the repair's time, and
+         the time to check the whole edited program from scratch without Adapton (an association list as the context,
+         in one pass), for scale. *)
+
+open Adapton
+module H = Hash_trie
+
+type ty = TInt | TFloat | TBool | TUnknown
+type exp = Int of int | Float of float | Var of string | Bin of string * exp * exp | Gt of exp * exp | If of exp * exp * exp
+
+let ty_code = function TInt -> 0 | TFloat -> 1 | TBool -> 2 | TUnknown -> 3
+
+(* ---- the checker: a definition's type and errors, from a lookup of its variables *)
+
+let rec check (look : string -> ty option) (e : exp) : ty * int =
+  let arith t = match t with TFloat | TBool -> 1 | TInt | TUnknown -> 0 in
+  match e with
+  | Int _ -> (TInt, 0)
+  | Float _ -> (TFloat, 0)
+  | Var x -> ( match look x with Some t -> (t, 0) | None -> (TUnknown, 1))
+  | Bin (_, a, b) ->
+      let ta, ea = check look a in
+      let tb, eb = check look b in
+      (TInt, ea + eb + arith ta + arith tb)
+  | Gt (a, b) ->
+      let ta, ea = check look a in
+      let tb, eb = check look b in
+      (TBool, ea + eb + arith ta + arith tb)
+  | If (c, a, b) ->
+      let tc, ec = check look c in
+      let ta, ea = check look a in
+      let tb, eb = check look b in
+      let ecnd = match tc with TInt | TFloat -> 1 | TBool | TUnknown -> 0 in
+      let ebr = if ta <> tb && ta <> TUnknown && tb <> TUnknown then 1 else 0 in
+      ((if ta = TUnknown then tb else ta), ec + ea + eb + ecnd + ebr)
+
+(* the variables an expression uses, once each, in the order first used *)
+let vars_of e =
+  let rec go acc = function
+    | Int _ | Float _ -> acc
+    | Var x -> if Stdlib.List.mem x acc then acc else x :: acc
+    | Bin (_, a, b) | Gt (a, b) -> go (go acc a) b
+    | If (c, a, b) -> go (go (go acc c) a) b
+  in
+  Stdlib.List.rev (go [] e)
+
+(* ---- the programs and the edits *)
+
+(* b_i's definition: small, [a_i + b_{i-1}]; large, six conditional terms over them, summed (as Hazel report 98's) *)
+let b_body large i =
+  let a = Var (Printf.sprintf "a%d" i) and prev = if i = 0 then Int 0 else Var (Printf.sprintf "b%d" (i - 1)) in
+  if not large then Bin ("+", a, prev)
+  else
+    let term j = If (Gt (a, Int j), Bin ("-", Bin ("*", a, Int (j + 2)), prev), Bin ("+", prev, Int j)) in
+    Stdlib.List.fold_left (fun acc j -> Bin ("+", acc, term j)) (term 0) [ 1; 2; 3; 4; 5 ]
+
+let program large n =
+  Array.init (2 * n) (fun j ->
+      let i = j / 2 in
+      if j mod 2 = 0 then (Printf.sprintf "a%d" i, Int i) else (Printf.sprintf "b%d" i, b_body large i))
+
+(* an edit to a_i: [same] keeps its type (i + 1000), [new] makes it a Float (1.5), [orig] puts back [i] *)
+let edit_exp i = function
+  | "same" -> Bin ("+", Int i, Int 1000)
+  | "new" -> Float 1.5
+  | "orig" -> Int i
+  | k -> failwith ("typecheck: no edit kind " ^ k)
+
+(* ---- the incremental program *)
+
+let checks = ref 0
+let version_name x = Symbol.text ("ctx-" ^ x)
+let version depth x : ty H.t = { H.name = version_name x; depth; root = cell_at (H.node_name (version_name x) "/") }
+
+let check_def ((trie, e) : ty H.t * exp) : ty * int =
+  incr checks;
+  let found = Stdlib.List.map (fun x -> (x, H.find trie (Symbol.text x))) (vars_of e) in
+  check (fun x -> match Stdlib.List.assoc_opt x found with Some r -> r | None -> None) e
+
+let step (before : ty H.t cell) (_ : Symbol.t) ((x, e) : string * exp) : ty H.t =
+  let prev = get before in
+  let t, errs = memo (Symbol.text ("check-" ^ x)) check_def (prev, e) in
+  put (cell_at (Symbol.call (Symbol.text "errors") (Symbol.text x))) errs;
+  ignore (H.add prev ~name:(version_name x) (Symbol.text x) t);
+  version prev.depth x
+
+type run = { defs : (string * exp) array; lp : (string * exp, ty H.t) Loop.t }
+
+let setup ~k defs =
+  let depth = H.depth_for (Array.length defs) in
+  let empty = H.empty ~name:(Symbol.text "ctx") ~depth in
+  let items = Array.map (fun (x, e) -> (Symbol.text ("def-" ^ x), (x, e))) defs in
+  let lp = Loop.make ~name:(Symbol.text "defs") ~k items ~init:empty step in
+  ignore (Loop.run lp);
+  { defs; lp }
+
+let edit r j e =
+  r.defs.(j) <- (fst r.defs.(j), e);
+  Loop.replace r.lp j r.defs.(j);
+  ignore (Loop.run r.lp)
+
+(* the context after the last definition, and each definition's errors, read through the graph *)
+let out r =
+  let last = get (Loop.value_after r.lp (Array.length r.defs - 1)) in
+  let codes =
+    Array.map
+      (fun (x, _) ->
+        let t = match H.find last (Symbol.text x) with Some t -> t | None -> TUnknown in
+        let errs : int = get (cell_at (Symbol.call (Symbol.text "errors") (Symbol.text x))) in
+        string_of_int ((100 * ty_code t) + errs))
+      r.defs
+  in
+  print_endline ("OUT [" ^ String.concat ", " (Array.to_list codes) ^ "]")
+
+(* ---- from scratch, without Adapton: one pass, the context an association list *)
+
+let scratch defs =
+  Array.fold_left
+    (fun (ctx, errs) (x, e) ->
+      let t, er = check (fun y -> Stdlib.List.assoc_opt y ctx) e in
+      ((x, t) :: ctx, errs + er))
+    ([], 0) defs
+
+let parse_edits s =
+  Stdlib.List.filter_map
+    (fun p -> match String.split_on_char ':' p with [ i; kind ] -> Some (int_of_string i, kind) | _ -> None)
+    (String.split_on_char ',' s)
+
+let () =
+  let a = Sys.argv in
+  match a.(1) with
+  | "history" ->
+      let large = a.(3) = "large" and n = int_of_string a.(4) and k = int_of_string a.(5) in
+      set_mode History;
+      let r = setup ~k (program large n) in
+      out r;
+      Stdlib.List.iter
+        (fun (i, kind) ->
+          edit r (2 * i) (edit_exp i kind);
+          out r)
+        (parse_edits a.(6));
+      let oc = open_out a.(7) in
+      output_string oc (History.to_json (history ()));
+      close_out oc
+  | "bench" ->
+      let shape = a.(2) and n = int_of_string a.(3) and k = int_of_string a.(4) in
+      set_mode Performance;
+      let defs = program (shape = "large") n in
+      let t0 = Unix.gettimeofday () in
+      let r = setup ~k (Array.copy defs) in
+      let build = Unix.gettimeofday () -. t0 in
+      let us s = int_of_float (s *. 1e6) in
+      Stdlib.List.iter
+        (fun (i, kind) ->
+          checks := 0;
+          let t0 = Unix.gettimeofday () in
+          edit r (2 * i) (edit_exp i kind);
+          let repair = Unix.gettimeofday () -. t0 in
+          let rechecked = !checks in
+          let t0 = Unix.gettimeofday () in
+          ignore (Sys.opaque_identity (scratch r.defs));
+          let scr = Unix.gettimeofday () -. t0 in
+          Printf.printf
+            "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d}\n%!"
+            shape (2 * n) k (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr))
+        (Stdlib.List.concat_map (fun i -> [ (i, "same"); (i, "new"); (i, "orig") ]) [ 0; n / 2; n - 1 ])
+  | m -> failwith ("typecheck: no mode " ^ m)

@@ -77,7 +77,8 @@ was compared, and what happened.
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for Fumola, adapton-rs and adapton-ml; to do for adapton-lean |
 | the count of implementations reproducing a proposed standard, on a pull request here | to do |
 | the nightly run against the four `main` branches | to do |
-| a second experiment: the 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
+| a second experiment: type checking (`typecheck`), with a hash trie and a loop in each library | proposed ([HISTORY](HISTORY.md) entry 6): adapton-ml, 1 of 4 |
+| a third experiment: the 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
 
 The `consensus-ref` file was first used for a change of driver rather than of semantics: when adapton-ml's library was
 renamed `adapton`, its pull request checked against a branch here whose OCaml driver linked the new name, and both
