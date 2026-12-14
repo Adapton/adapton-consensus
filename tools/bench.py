@@ -3,7 +3,7 @@
 (OCaml): milliseconds and megabytes. Not part of the consensus, which compares histories: here each driver runs in
 performance mode (no history), at sizes larger than the standard's, on the same inputs, edits and seeds in both.
 
-  python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default --rounds 5 --out out/bench
+  python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default --rounds 15 --out out/bench
 
   mergesort  report 92's lazy incremental merge sort (consensus bench): N elements (seed 10), chunk level K, sticky
              level K + 3; the first run (building the input and forcing the whole sorted output), then 20 removals at
@@ -13,8 +13,8 @@ performance mode (no history), at sizes larger than the standard's, on the same 
              edited program checked from scratch without Adapton.
 
 Each configuration is one process per implementation; the two run alternately, Rust then OCaml, in each of ROUNDS
-rounds, on one machine. Peak memory is the process's maximum resident set size, from the kernel's rusage for that
-child (os.wait4: the number /usr/bin/time -f %M prints), in MB (2^20 bytes).
+rounds, on one machine. Peak memory is the process's maximum resident set size, as GNU time measures it
+(/usr/bin/time -f %M), in MB (2^20 bytes).
 
 Writes bench.jsonl (one line per timed step, with its round, implementation and the process's peak memory),
 machine.json (the CPU, from lscpu) and report.md (medians: the first run over the rounds, the repair over every edit
@@ -24,7 +24,7 @@ import argparse, json, os, platform, random, statistics as st, subprocess, sys, 
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 ap.add_argument("--rust", required=True, help="the Rust driver's release directory (consensus and typecheck)")
 ap.add_argument("--ocaml", required=True, help="the OCaml driver's build directory (consensus.exe and typecheck.exe)")
-ap.add_argument("--rounds", type=int, default=5)
+ap.add_argument("--rounds", type=int, default=15)
 ap.add_argument("--quick", action="store_true", help="small sizes only, to check the script")
 ap.add_argument("--out", default="out/bench")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
@@ -52,20 +52,14 @@ def cmd(impl, exp, cfg):
 
 
 def run_rusage(c):
-    """the process's stdout, and its peak memory in KB (ru_maxrss, from wait4 on that child alone)"""
-    pid = os.fork()
-    if pid == 0:
-        try:
-            fd = os.open(os.path.join(a.out, ".stdout"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-            os.dup2(fd, 1)
-            os.execv(c[0], c)
-        finally:
-            os._exit(127)
-    _, status, ru = os.wait4(pid, 0)
-    out = open(os.path.join(a.out, ".stdout")).read()
-    if os.waitstatus_to_exitcode(status) != 0:
-        sys.exit(f"failed ({os.waitstatus_to_exitcode(status)}): {' '.join(c[:5])}\n{out[-2000:]}")
-    return out, ru.ru_maxrss
+    """the process's stdout, and its peak memory in KB, from GNU time's %M (the child's ru_maxrss). (Not os.wait4 on a
+    child forked from Python: a forked child's ru_maxrss counts the Python image it held before its exec, about 15 MB,
+    which would floor every small configuration; GNU time's own image is about 2 MB.)"""
+    mem = os.path.join(a.out, ".maxrss")
+    r = subprocess.run(["/usr/bin/time", "-f", "%M", "-o", mem, *c], capture_output=True, text=True, timeout=1800)
+    if r.returncode != 0:
+        sys.exit(f"failed ({r.returncode}): {' '.join(c[:5])}\n{r.stderr[-2000:]}\n{r.stdout[-2000:]}")
+    return r.stdout, int(open(mem).read().split()[-1])
 
 
 CONFIGS = [("mergesort", (n, k)) for n in MS_NS for k in MS_KS] + [("typecheck", (s, n)) for s in TC_SHAPES for n in TC_NS]
@@ -82,7 +76,7 @@ for rnd in range(a.rounds):
                 rows.append(x)
             print(f"round {rnd} {exp} {cfg} {impl}: {time.time() - t:.1f} s, {kb / 1024:.1f} MB", flush=True)
 
-os.remove(os.path.join(a.out, ".stdout"))
+os.remove(os.path.join(a.out, ".maxrss"))
 with open(os.path.join(a.out, "bench.jsonl"), "w") as f:
     for x in rows: f.write(json.dumps(x) + "\n")
 
@@ -103,7 +97,7 @@ lines = ["# Benchmarks: adapton-rs and adapton-ml, performance mode\n",
          f"Machine: {cpu}, {os.cpu_count()} CPUs ({machine['platform']}). {a.rounds} rounds, Rust and OCaml alternating, one "
          f"process per configuration. Run {machine['run_id'] or '(local)'}.\n",
          "Times in ms, medians: the first run over the rounds; the repair over every edit of every round. Memory: the "
-         "process's peak resident set (max RSS from wait4, as /usr/bin/time -f %M), MB, median over the rounds.\n",
+         "process's peak resident set (max RSS, /usr/bin/time -f %M), MB, median over the rounds.\n",
          "## mergesort: 20 removals, each repaired\n",
          "| N | K | impl | first run (ms) | repair (ms) | first ÷ repair | memory (MB) | outputs agree |", "|---|---|---|---|---|---|---|---|"]
 for n in MS_NS:
