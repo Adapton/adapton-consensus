@@ -6,8 +6,8 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "c5726d657f0c5e7e7b9ef6c5aa235d269eb6ea81",
-    "note": "main, 0.1.5 (Adapton/adapton-rs#3), on crates.io"
+    "commit": "8a512f12209efd3e44662537a656b42af8b922e6",
+    "note": "branch typecheck-experiment, Adapton/adapton-rs#4 (unmerged, 0.2.0): projected gets and forces, hash_trie (sizes kept in its nodes), loops::Loop"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",

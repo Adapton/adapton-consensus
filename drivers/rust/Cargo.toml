@@ -12,3 +12,8 @@ serde_json = "1"
 [[bin]]
 name = "consensus"
 path = "src/main.rs"
+
+# the type-checking experiment (typecheck.ml's port): a hash trie, a loop and projected gets
+[[bin]]
+name = "typecheck"
+path = "src/bin/typecheck.rs"

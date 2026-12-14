@@ -42,14 +42,21 @@ all_ok, reports, summaries = True, [], []
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
     if ex.get("kind") == "typecheck":
-        # (the type-checking experiment needs a hash trie and a loop in the library: adapton-ml has them, Adapton/adapton-ml#3;
-        # the other three are still to follow, WORKFLOW.md's situation 2)
-        for m, given in (("fumola", a.fumola), ("rust", a.rust), ("lean", a.lean)):
+        # (the type-checking experiment needs a hash trie and a loop in the library: adapton-ml has them, Adapton/adapton-ml#3,
+        # and adapton-rs; the other two are still to follow, WORKFLOW.md's situation 2)
+        for m, given in (("fumola", a.fumola), ("lean", a.lean)):
             if given: print(f"{ex['name']}: {m} not yet (no hash trie and loop)", flush=True)
+        edits = ",".join(f"{i}:{kind}" for i, kind in ex["edits"])
+        if a.rust:
+            # (the Rust driver's second binary, drivers/rust/src/bin/typecheck.rs, beside the merge sort's)
+            tc = os.path.join(os.path.dirname(os.path.abspath(a.rust)), "typecheck")
+            r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]), edits, os.path.join(d, "rust.json")],
+                       out=os.path.join(d, "rust.out"))
+            print(f"{ex['name']}: rust {s:.1f} s", flush=True)
         if a.ocaml:
             tc = os.path.join(os.path.dirname(os.path.abspath(a.ocaml)), "typecheck.exe")
             r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
-                        ",".join(f"{i}:{kind}" for i, kind in ex["edits"]), os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
+                        edits, os.path.join(d, "ocaml.json")], out=os.path.join(d, "ocaml.out"))
             print(f"{ex['name']}: ocaml {s:.1f} s", flush=True)
     else:
         if a.fumola:
