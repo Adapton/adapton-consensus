@@ -48,6 +48,14 @@ errors after each repair) must equal the statics from scratch ([`tools/typecheck
 [`tools/bench_typecheck.py`](tools/bench_typecheck.py) times `typecheck`'s repairs against checking from scratch (not part
 of the consensus).
 
+**Timing.** adapton-rs and adapton-ml are the performance-oriented implementations: [`tools/bench.py`](tools/bench.py)
+times both experiments in each, in performance mode (no history), at larger sizes (merge sort: 1,000 to 100,000 elements
+at K = 3 and 6; type checking: 100 to 5,000 definitions, small and large), the same inputs, edits and seeds in both, and
+reports ms (first run, median repair, from scratch) and MB (peak resident set). The
+[`bench`](.github/workflows/bench.yml) workflow runs it on one runner, several rounds alternating Rust and OCaml. Fumola
+(the language with nice syntax, for design explorations) and adapton-lean (the formalization) agree on the histories
+but are not timed.
+
 ## Versions
 
 [`versions.json`](versions.json) pins each implementation to a commit. **Each version of this repository bumps one or

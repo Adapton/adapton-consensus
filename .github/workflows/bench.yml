@@ -1,0 +1,69 @@
+name: bench
+# The standard's two experiments timed in the performance-oriented implementations, adapton-rs and adapton-ml (ms and
+# MB), each built at the commit versions.json pins and run in performance mode by tools/bench.py: several rounds,
+# Rust and OCaml alternating, in one job on one runner. Not part of the consensus (consensus.yml compares histories).
+# The report is this run's summary and the `bench` artifact (bench.jsonl, machine.json, report.md).
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds (Rust and OCaml alternating in each)"
+        default: "15"
+  push:
+    branches: [ "bench-rs-ml", "bench" ]
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_rs_repo }}
+          ref: ${{ steps.pins.outputs.adapton_rs_commit }}
+          path: impl/adapton-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: drivers/rust
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: adapton-rs (the Rust driver)
+        working-directory: drivers/rust
+        run: cargo +stable build --release
+      - name: adapton-ml (the OCaml driver)
+        working-directory: drivers/ocaml
+        run: |
+          opam install -y dune
+          opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe
+      - name: The runner (and GNU time, for peak memory)
+        run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m; rustc --version; opam exec -- ocamlopt -version
+      - name: Bench
+        run: >
+          python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          --rounds "${{ github.event.inputs.rounds || '15' }}" --out out/bench
+      - name: The report
+        if: always()
+        run: cat out/bench/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: out/bench
