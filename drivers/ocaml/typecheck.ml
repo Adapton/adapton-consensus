@@ -34,6 +34,7 @@
          Bool 2, Unknown 3), as tools/typecheck_ref.py computes it from scratch. Writes the history to the file named.
 
      typecheck.exe bench SHAPE N K [DEPTH]
+         (SHAPE small, large, or chain: each b_i has b_(i-1)'s type, so a new type at a_0 reaches every definition)
          Performance mode, no history: one JSON line per edit, with the definitions re-checked, the repair's time, and
          the time to check the whole edited program from scratch without Adapton (an association list as the context,
          in one pass), for scale. *)
@@ -83,9 +84,13 @@ let vars_of e =
 (* ---- the programs and the edits *)
 
 (* b_i's definition: small, [a_i + b_{i-1}]; large, six conditional terms over them, summed (as Hazel report 98's) *)
+let chain = ref false (* bench only: the chain shape, b_i = if a_i > 0 then b_(i-1) else b_(i-1), b_0 = a_0 *)
+
 let b_body large i =
   let a = Var (Printf.sprintf "a%d" i) and prev = if i = 0 then Int 0 else Var (Printf.sprintf "b%d" (i - 1)) in
-  if not large then Bin ("+", a, prev)
+  (* the chain: each b has its predecessor's type, so a type change at a_0 reaches every b after it *)
+  if !chain then (if i = 0 then a else If (Gt (a, Int 0), prev, prev))
+  else if not large then Bin ("+", a, prev)
   else
     let term j = If (Gt (a, Int j), Bin ("-", Bin ("*", a, Int (j + 2)), prev), Bin ("+", prev, Int j)) in
     Stdlib.List.fold_left (fun acc j -> Bin ("+", acc, term j)) (term 0) [ 1; 2; 3; 4; 5 ]
@@ -182,6 +187,7 @@ let () =
       close_out oc
   | "bench" ->
       let shape = a.(2) and n = int_of_string a.(3) and k = int_of_string a.(4) in
+      chain := shape = "chain";
       if Array.length a > 5 then trie_depth := Some (int_of_string a.(5));
       set_mode Performance;
       let defs = program (shape = "large") n in
@@ -192,15 +198,17 @@ let () =
       Stdlib.List.iter
         (fun (i, kind) ->
           checks := 0;
+          reset_stats ();
           let t0 = Unix.gettimeofday () in
           edit r (2 * i) (edit_exp i kind);
+          let es = stats () in
           let repair = Unix.gettimeofday () -. t0 in
           let rechecked = !checks in
           let t0 = Unix.gettimeofday () in
           ignore (Sys.opaque_identity (scratch r.defs));
           let scr = Unix.gettimeofday () -. t0 in
           Printf.printf
-            "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"depth\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d}\n%!"
-            shape (2 * n) k (match !trie_depth with Some d -> d | None -> H.depth_for (2 * n)) (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr))
+            "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"depth\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d, \"reevaluations\": %d, \"forces\": %d, \"gets\": %d, \"puts\": %d}\n%!"
+            shape (2 * n) k (match !trie_depth with Some d -> d | None -> H.depth_for (2 * n)) (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr) es.reevaluations es.forces es.gets es.puts)
         (Stdlib.List.concat_map (fun i -> [ (i, "same"); (i, "new"); (i, "orig") ]) [ 0; n / 2; n - 1 ])
   | m -> failwith ("typecheck: no mode " ^ m)
