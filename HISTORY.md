@@ -20,7 +20,7 @@ Each definition's check is a thunk of its own, `check-x`. The edits replace `a_i
 (so `b_i` gets an error), and the original again, at the start, middle and end. The outputs, each definition's type and
 errors after every repair, are checked against the statics from scratch (`tools/typecheck_ref.py`).
 
-**Pinned:** adapton-ml `122c407496` (Adapton/adapton-ml#3, unmerged), whose engine keeps its graph in hash tables; the
+**Pinned:** adapton-ml `d400ca7` (Adapton/adapton-ml#3, unmerged), whose engine keeps its graph in hash tables and whose trie keeps each subtree's size in its node; the
 merge sort's history at that pin still agrees with the standard, version 1.
 
 **The proposed standard,** `standard/typecheck.json`, is adapton-ml's history (2,439 events, 290 node versions, 1,582

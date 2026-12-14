@@ -11,8 +11,8 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "122c4074963c3eb5f2036b9444c935eae295fdbe",
-    "note": "branch hash-trie-map, Adapton/adapton-ml#3 (unmerged): projected gets and forces, Hash_trie, Loop, the graph in hash tables"
+    "commit": "d400ca7e17c1b17af6315f440c1f15e2bd24a559",
+    "note": "branch hash-trie-map, Adapton/adapton-ml#3 (unmerged): projected gets and forces, Hash_trie (sizes kept in its nodes), Loop, the graph in hash tables"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
