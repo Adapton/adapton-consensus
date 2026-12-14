@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "42a8aea704bb748b7dae69d2f1ab0cbe4624d1f3",
-    "note": "main, with Adapton/fumola#162 and #163 merged"
+    "commit": "80de34982c64abdbd1f7b7164e7f168934c665c2",
+    "note": "branch typecheck-experiment, Adapton/fumola#164 (unmerged): getAt (projected gets), hashTrie.fumola, loop.fumola, the typecheck driver"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
