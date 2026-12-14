@@ -17,38 +17,43 @@ at each put, poke, get, force, end of an evaluation and re-evaluation). Each wri
 order, with the same identities and shapes. Only how a language shows a value or a thunk's body is set aside: each
 has its own notion of functions and values.
 
-## The experiment
+## The experiments
 
-[`experiments.json`](experiments.json) names it: report 92's lazy incremental merge sort (balanced chunked, the whole
-output demanded), 300 elements, chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept
-and repaired. Each implementation runs the same steps in the same order:
+The standard is **version 2** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 7): two experiments, named in
+[`experiments.json`](experiments.json), each run by all four in the same steps, in the same order, and agreed on item
+for item.
+
+**`mergesort`**: report 92's lazy incremental merge sort (balanced chunked, the whole output demanded), 300 elements,
+chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept and repaired. Its outputs (the
+sorted output after each force) must equal a sort from scratch of the input as edited so far.
+
+**`typecheck`**: a toy version of Hazel report 98's type-checking experiment. A program of top-level definitions (in a
+small language of integers, floats, variables, arithmetic, a comparison and `if`) has its statics kept up to date as
+one definition at a time is edited: replaced by a term of the same type, by a Float, then by the original again. Its
+context is a **hash trie** read by **projected gets**, its definitions a **loop** (a level tree of thunks passing a
+value from step to step by destination), each definition's check a thunk. Its outputs (each definition's type and
+errors after each repair) must equal the statics from scratch ([`tools/typecheck_ref.py`](tools/typecheck_ref.py)).
 
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|
-| driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml`](drivers/ocaml/consensus.ml) | its own executable: `adapton-lean mergesort ...` |
+| merge sort driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml/consensus.ml`](drivers/ocaml/consensus.ml) | its executable, `adapton-lean mergesort ...` (no driver code: [`drivers/lean`](drivers/lean/README.md) says why) |
 | the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` | `AdaptonLean/MergeSort.lean`, in its core calculus |
+| typecheck driver | `gen.py` writes it (`fumola/examples/typecheck/typecheck.fumola`) | [`drivers/rust/src/bin/typecheck.rs`](drivers/rust/src/bin/typecheck.rs) | [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml) | its executable: `adapton-lean typecheck history ...` |
+| projected gets | `getAt` (`adapton.fumola`) | `src/proj.rs`, `get_at` | `src/proj.ml`, `get_at` | in the calculus and its derivation rules |
+| the hash trie | `fumola/collections/hashTrie.fumola` | `src/hash_trie.rs` | `src/hash_trie.ml` | `AdaptonLean/HashTrie.lean` |
+| the loop | `fumola/collections/loop.fumola` | `src/loops.rs` | `src/loop.ml` | `AdaptonLean/Loop.lean` |
 | the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` | `History.json`, read off the run's derivation |
 
-Each run's outputs (the sorted output after each force) are checked too: equal across all of them, and equal to a sort
-from scratch of the input as edited so far ([`tools/compare.py`](tools/compare.py) makes the input again).
-
-## The second experiment, proposed: type checking
-
-`typecheck` (in [`experiments.json`](experiments.json), proposed in [HISTORY](HISTORY.md) entry 6) is a toy version of
-Hazel report 98's: a program of top-level definitions has its statics kept up to date as one definition at a time is
-edited. Its context is a **hash trie** and its definitions a **loop** (a level tree of thunks passing a value from step to
-step by destination), two structures each library is to provide beside the level tree; its reads of the trie are
-**projected** gets. The language, its rules and the programs are in [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml);
-[`tools/typecheck_ref.py`](tools/typecheck_ref.py) computes the right outputs from scratch. all four run it and agree (4 of 4: Adapton/adapton-ml#3, Adapton/adapton-rs#4, Adapton/fumola#164, Adapton/adapton-lean#1);
-the others are to follow. [`tools/bench_typecheck.py`](tools/bench_typecheck.py) times the repairs against checking from
-scratch (not part of the consensus).
+[`tools/compare.py`](tools/compare.py) compares the histories and checks the outputs;
+[`tools/bench_typecheck.py`](tools/bench_typecheck.py) times `typecheck`'s repairs against checking from scratch (not part
+of the consensus).
 
 ## Versions
 
 [`versions.json`](versions.json) pins each implementation to a commit. **Each version of this repository bumps one or
-more of them**; [CI](.github/workflows/consensus.yml) builds the four at their pins, runs the experiment, compares,
+more of them**; [CI](.github/workflows/consensus.yml) builds the four at their pins, runs the experiments, compares,
 and reports in the run's summary (and the `consensus` artifact, with the four histories and their outputs).
-[`HISTORY.md`](HISTORY.md) records each time the experiment is redone, and what happened.
+[`HISTORY.md`](HISTORY.md) records each time the experiments are redone, and what happened.
 
 ## How consensus is kept
 
