@@ -1,22 +1,22 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "80de34982c64abdbd1f7b7164e7f168934c665c2",
-    "note": "branch typecheck-experiment, Adapton/fumola#164 (unmerged): getAt (projected gets), hashTrie.fumola, loop.fumola, the typecheck driver"
+    "commit": "93a4900345e655e5dfe190d947697afa547567b2",
+    "note": "main, with Adapton/fumola#164 merged: getAt, hashTrie.fumola, loop.fumola"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "8a512f12209efd3e44662537a656b42af8b922e6",
-    "note": "branch typecheck-experiment, Adapton/adapton-rs#4 (unmerged, 0.2.0): projected gets and forces, hash_trie (sizes kept in its nodes), loops::Loop"
+    "commit": "c36329b2a9106738b83790a6d9c10708b242b10e",
+    "note": "main, with Adapton/adapton-rs#4 merged (0.2.0): proj, hash_trie, loops::Loop"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "d400ca7e17c1b17af6315f440c1f15e2bd24a559",
-    "note": "branch hash-trie-map, Adapton/adapton-ml#3 (unmerged): projected gets and forces, Hash_trie (sizes kept in its nodes), Loop, the graph in hash tables"
+    "commit": "6193b85a7b502e9f8e48bb3619a8ae8ffaaa0113",
+    "note": "main, with Adapton/adapton-ml#3 merged: projected gets and forces, Hash_trie, Loop, the graph in hash tables"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "0bab63e75425f355ee01cb2e9949a31a19d160a5",
-    "note": "branch typecheck-experiment, Adapton/adapton-lean#1 (unmerged): projected gets and forces in the calculus, HashTrie.lean, Loop.lean, Typecheck.lean"
+    "commit": "d2246d947d0ed0f029da95ca7212827aab00e6c6",
+    "note": "main, with Adapton/adapton-lean#1 merged: projections in the calculus, HashTrie.lean, Loop.lean, Typecheck.lean"
   }
 }
