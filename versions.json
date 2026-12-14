@@ -16,7 +16,7 @@
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "0d3e95ba4a1227f990316625ccc1bb75926052ee",
-    "note": "main: Adapton's graphical semantics in Lean 4, the experiment written in its core calculus"
+    "commit": "0bab63e75425f355ee01cb2e9949a31a19d160a5",
+    "note": "branch typecheck-experiment, Adapton/adapton-lean#1 (unmerged): projected gets and forces in the calculus, HashTrie.lean, Loop.lean, Typecheck.lean"
   }
 }
