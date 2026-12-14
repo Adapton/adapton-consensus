@@ -2,6 +2,21 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 7. 2026-12-14: standard version 2 adopted, four of four
+
+**Merged together, as WORKFLOW.md's situation 2 says:** this repository's #2 (the `typecheck` experiment, its proposed
+standard, the four drivers), then Adapton/adapton-rs#4 and Adapton/adapton-lean#1, then Adapton/adapton-ml#3 and
+Adapton/fumola#164, each with its `consensus-ref` back to `main` and its `consensus` check green against the standard
+on `main`. The standard is version 2: the merge sort (unchanged) and `typecheck`.
+
+**Pinned:** each implementation's `main` at its merge commit (versions.json). adapton-ml's own CI now builds the
+typecheck driver too (its first check against `main` failed for want of `typecheck.exe`; fixed in #3 before it merged).
+
+**What the standard now holds every implementation to:** projected gets and forces (an edge's projection recorded,
+re-applied when signaling, compared on repair; a `"projection"` field in the history), the hash trie (cells named by
+version and path, each node's size kept, built whole to a fixed depth, read only by projected gets), and the loop (a
+level tree of thunks over steps, destination passing, chunks at whole level K).
+
 ## 6. 2026-12-14: proposed, a second experiment: type checking (4 of 4)
 
 **Proposed** (WORKFLOW.md's situation 2): `typecheck`, a toy version of Hazel report 98's type-checking experiment
