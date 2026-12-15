@@ -166,7 +166,8 @@ def expected(ex):
             if v == "remove": del vals[p]
             else: vals[p] = v
             want.append(list(vals.values()))
-        return want
+        # (the merge sort's modes: the edited list sorted)
+        return [sorted(w) for w in want] if ex["mode"].startswith("sort-") else want
     raw = random_input(ex["seed"], ex["n"])
     removed, want = set(), [sorted(x for _, x in raw)]
     for p in ex["removals"]:

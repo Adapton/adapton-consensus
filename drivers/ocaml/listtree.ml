@@ -105,9 +105,10 @@ let () =
   let i j = int_of_string a.(j) in
   match a.(1) with
   | "history" ->
-      let tree_mode = a.(3) = "tree" and n, k, seed = (i 4, i 5, i 6) in
+      let mode = a.(3) and n, k, seed = (i 4, i 5, i 6) in
+      let sort = mode = "sort-tree" || mode = "sort-list" and tree_mode = mode = "tree" || mode = "sort-tree" in
       set_mode History;
-      program ~tree_mode n k seed (parse_edits a.(7)) ~step:(fun _ _ v -> print_out (v ()));
+      program ~sort ~tree_mode n k seed (parse_edits a.(7)) ~step:(fun _ _ v -> print_out (v ()));
       let oc = open_out a.(8) in
       output_string oc (History.to_json (history ()));
       close_out oc
