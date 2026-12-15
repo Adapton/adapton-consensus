@@ -1,0 +1,162 @@
+name: bench-ml-perf
+# (bench-ml-perf, not to merge) adapton-ml's perf-from-incremental commits timed beside Jane Street's Incremental and
+# adapton-rs, all alternating in one job (tools/bench_incremental.py with --ocaml-extra), and profiled (perf, and the
+# GC's own counts) in another.
+on:
+  push:
+    branches: [ "bench-ml-perf" ]
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds"
+        default: "15"
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_rs_repo }}
+          ref: ${{ steps.pins.outputs.adapton_rs_commit }}
+          path: impl/adapton-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/incremental/vendor/adapton-ml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: drivers/rust
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: adapton-rs (the Rust driver)
+        working-directory: drivers/rust
+        run: cargo +stable build --release
+      - name: adapton-ml, the pinned commit and each in bench-ml-perf.json
+        run: |
+          opam install -y dune
+          (cd drivers/ocaml && opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe)
+          python3 -c "import json;[print(k, v) for k, v in json.load(open('bench-ml-perf.json')).items() if k != 'note']" | while read name commit; do
+            mkdir -p "mlb/$name"
+            cp drivers/ocaml/consensus.ml drivers/ocaml/typecheck.ml drivers/ocaml/dune drivers/ocaml/dune-project "mlb/$name/"
+            git clone -q "https://github.com/${{ steps.pins.outputs.adapton_ml_repo }}" "mlb/$name/vendor/adapton-ml"
+            git -C "mlb/$name/vendor/adapton-ml" checkout -q "$commit"
+            (cd "mlb/$name" && opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe)
+            echo "--ocaml-extra $name=mlb/$name/_build/default" >> extra.txt
+          done
+          cat extra.txt
+      - name: Incremental (the opam package) and its driver
+        working-directory: drivers/incremental
+        run: |
+          opam install -y incremental
+          opam exec -- dune build --profile release ./mergesort.exe ./typecheck.exe
+      - name: The pinned adapton-ml against the standard (history mode)
+        run: python3 tools/run.py --standard --out out/consensus --ocaml drivers/ocaml/_build/default/consensus.exe && cat out/consensus/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The runner
+        run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m
+      - name: Bench
+        run: >
+          python3 tools/bench_incremental.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          --incremental drivers/incremental/_build/default --rounds "${{ github.event.inputs.rounds || '15' }}"
+          --out out/bench-ml-perf $(cat extra.txt)
+      - name: The report
+        if: always()
+        run: cat out/bench-ml-perf/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-ml-perf
+          path: out/bench-ml-perf
+
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/incremental/vendor/adapton-ml
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: Builds (the pinned adapton-ml, the base, Incremental)
+        run: |
+          opam install -y dune incremental
+          (cd drivers/ocaml && opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe)
+          base=$(python3 -c "import json;print(json.load(open('bench-ml-perf.json'))['base'])")
+          mkdir -p mlb/base && cp drivers/ocaml/consensus.ml drivers/ocaml/typecheck.ml drivers/ocaml/dune drivers/ocaml/dune-project mlb/base/
+          git clone -q "https://github.com/${{ steps.pins.outputs.adapton_ml_repo }}" mlb/base/vendor/adapton-ml
+          git -C mlb/base/vendor/adapton-ml checkout -q "$base"
+          (cd mlb/base && opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe)
+          (cd drivers/incremental && opam exec -- dune build --profile release ./mergesort.exe ./typecheck.exe)
+      - name: perf
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q linux-tools-common "linux-tools-$(uname -r)" || sudo apt-get install -y -q linux-tools-generic
+          sudo sysctl -w kernel.perf_event_paranoid=-1
+          sudo sysctl -w kernel.kptr_restrict=0
+          lscpu | head -20
+      - name: Profiles
+        run: |
+          mkdir -p out/profile
+          R20=$(python3 -c "import random;print(','.join(map(str,random.Random(92).sample(range(100000),20))))")
+          R200=$(python3 -c "import random;print(','.join(map(str,random.Random(93).sample(range(100000),200))))")
+          prof() { # name, then the command
+            name=$1; shift
+            perf record -F 4999 -o "out/profile/$name.data" -- "$@" > "out/profile/$name.out" 2>&1 || true
+            perf report -i "out/profile/$name.data" --stdio --no-children --sort symbol 2>/dev/null | grep -v '^#' | grep -v '^$' | head -45 > "out/profile/$name.txt"
+            echo "### $name" >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"; head -30 "out/profile/$name.txt" >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+            OCAMLRUNPARAM=v=0x400 "$@" 2> "out/profile/$name.gc" > /dev/null || true
+            echo "GC: $(grep -E 'minor_words|major_words|minor_collections|major_collections|top_heap_words' out/profile/$name.gc | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+            rm -f "out/profile/$name.data"
+          }
+          for impl in new base; do
+            exe=drivers/ocaml/_build/default; [ $impl = base ] && exe=mlb/base/_build/default
+            prof "ml-$impl-ms-first" $exe/consensus.exe bench 100000 3 3 10 ""
+            prof "ml-$impl-ms-repair200" $exe/consensus.exe bench 100000 3 3 10 "$R200"
+            prof "ml-$impl-tc-large-2500" $exe/typecheck.exe bench large 2500 0
+          done
+          prof inc-memo-ms-first drivers/incremental/_build/default/mergesort.exe bench 100000 3 3 10 "" memo
+          prof inc-memo-ms-repair200 drivers/incremental/_build/default/mergesort.exe bench 100000 3 3 10 "$R200" memo
+          prof inc-direct-tc-large-2500 drivers/incremental/_build/default/typecheck.exe bench large 2500 0 direct
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile
+          path: out/profile

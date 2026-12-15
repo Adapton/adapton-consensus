@@ -24,6 +24,8 @@ ap.add_argument("--ocaml", required=True)
 ap.add_argument("--incremental", required=True)
 ap.add_argument("--rounds", type=int, default=15)
 ap.add_argument("--quick", action="store_true")
+ap.add_argument("--ocaml-extra", action="append", default=[], metavar="NAME=DIR",
+                help="(bench-ml-perf) another build of the OCaml driver, against another adapton-ml commit: impl ml-NAME")
 ap.add_argument("--out", default="out/bench-incremental")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 
@@ -33,6 +35,9 @@ TC_NS = [50, 500] if a.quick else [50, 500, 2500]
 TC_SHAPES = ["small", "large"]
 SEED, STICKY_ABOVE, REMOVALS = 10, 3, 20
 IMPLS = {"mergesort": ["rust", "ocaml", "inc-memo", "inc-bind"], "typecheck": ["rust", "ocaml", "inc-direct", "inc-context"]}
+EXTRA = dict(x.split("=", 1) for x in a.ocaml_extra)
+for name in EXTRA:
+    for v in IMPLS.values(): v.insert(2, "ml-" + name)
 
 
 def removals(n):
@@ -45,11 +50,13 @@ def cmd(impl, exp, cfg):
         args = ["bench", str(n), str(k), str(STICKY_ABOVE), str(SEED), ",".join(map(str, removals(n)))]
         if impl == "rust": return [os.path.join(a.rust, "consensus"), *args]
         if impl == "ocaml": return [os.path.join(a.ocaml, "consensus.exe"), *args]
+        if impl.startswith("ml-"): return [os.path.join(EXTRA[impl[3:]], "consensus.exe"), *args]
         return [os.path.join(a.incremental, "mergesort.exe"), *args, impl[4:]]
     shape, n = cfg
     args = ["bench", shape, str(n), "0"]
     if impl == "rust": return [os.path.join(a.rust, "typecheck"), *args]
     if impl == "ocaml": return [os.path.join(a.ocaml, "typecheck.exe"), *args]
+    if impl.startswith("ml-"): return [os.path.join(EXTRA[impl[3:]], "typecheck.exe"), *args]
     return [os.path.join(a.incremental, "typecheck.exe"), *args, impl[4:]]
 
 
@@ -126,5 +133,20 @@ for shape in TC_SHAPES:
             mem = med([st.median(x["maxrss_kb"] for x in g if x["round"] == r) for r in range(a.rounds)])
             rc = max((x["rechecked"] for x in g), default=0)
             lines.append(f"| {shape} | {2 * n:,} | {impl} | {ms(first)} | {ms(rep)} | {ms(worst)} | {ms(scr)} | {scr / max(rep, 1):.2f}× | {mb(mem)} | {rc} |")
+# (bench-ml-perf) counts per step, medians: allocation (words) and graph operations, where a driver reports them
+lines += ["\n## mergesort: counts per step (medians; repair = the force after the edit; edit = the removal itself)\n",
+          "| N | K | impl | step | minor words | major words | gets | forces | puts | misses | re-evals | reuses | Inc. recomputed | Inc. created | edit gets | edit minor words |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+for n in MS_NS:
+    for k in MS_KS:
+        for impl in IMPLS["mergesort"]:
+            for step in ("first", "repair"):
+                g = [x for x in rows if x["exp"] == "mergesort" and x["impl"] == impl and x["n"] == n and x["k"] == k and (x["step"] == "first") == (step == "first")]
+                if not g or "minor_w" not in g[0]: continue
+                def m(key, sub=None):
+                    v = [(x[sub] if sub else x).get(key) for x in g if (x.get(sub) if sub else x) is not None]
+                    v = [y for y in v if y is not None]
+                    return f"{st.median(v):,.0f}" if v else ""
+                lines.append(f"| {n:,} | {k} | {impl} | {step} | {m('minor_w')} | {m('major_w')} | {m('gets')} | {m('forces')} | {m('puts')} | {m('misses')} | {m('reevals')} | {m('reuses')} | {m('recomputed')} | {m('created')} | {m('gets', 'edit')} | {m('minor_w', 'edit')} |")
 open(os.path.join(a.out, "report.md"), "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))

@@ -17,12 +17,23 @@ let nat_le (a : int) b = a <= b
 let out_body sorted = within_space (Symbol.text "outputTree") (fun () -> Lt.chunk_stream_tree (force sorted))
 let print_out t = print_endline ("OUT [" ^ String.concat ", " (Array.to_list (Array.map string_of_int (Lt.chunk_tree_vals t))) ^ "]")
 
+(* (bench-ml-perf) allocation and engine counts since the last call, as JSON fields *)
+let counts =
+  let w0 = ref (Gc.minor_words ()) and m0 = ref (Gc.quick_stat ()).major_words in
+  fun () ->
+    let w = Gc.minor_words () and m = (Gc.quick_stat ()).major_words in
+    let s = stats () in
+    let r = Printf.sprintf ", \"minor_w\": %.0f, \"major_w\": %.0f, \"puts\": %d, \"gets\": %d, \"forces\": %d, \"misses\": %d, \"reevals\": %d, \"reuses\": %d"
+        (w -. !w0) (m -. !m0) s.puts s.gets s.forces s.misses s.reevaluations s.reuses in
+    w0 := w; m0 := m; reset_stats (); r
+
 let bench a =
   let i j = int_of_string a.(j) in
   let n, k, s, seed = (i 2, i 3, i 4, i 5) in
   let removals = Stdlib.List.filter_map int_of_string_opt (String.split_on_char ',' a.(6)) in
   set_mode Performance;
   let us t0 = int_of_float ((Unix.gettimeofday () -. t0) *. 1e6) in
+  ignore (counts ());
   let t0 = Unix.gettimeofday () in
   Lt.set_sticky_level (k + s);
   let raw = Array.map (fun (i, x) -> (Symbol.nat i, x)) (Random.generate_random_input seed n) in
@@ -32,16 +43,22 @@ let bench a =
   let out_tree = thunk (Symbol.text "OutTree") out_body sorted in
   let t = force out_tree in
   let first = us t0 in
-  Printf.printf "{\"exp\": \"mergesort\", \"n\": %d, \"k\": %d, \"step\": \"first\", \"us\": %d, \"len\": %d}\n%!" n k first
-    (Array.length (Lt.chunk_tree_vals t));
+  let c = counts () in
+  let gn, ge = graph_size () in
+  Printf.printf "{\"exp\": \"mergesort\", \"n\": %d, \"k\": %d, \"step\": \"first\", \"us\": %d, \"len\": %d%s, \"nodes\": %d, \"edges\": %d}\n%!" n k first
+    (Array.length (Lt.chunk_tree_vals t)) c gn ge;
   Stdlib.List.iteri
     (fun j p ->
+      ignore (counts ());
       let t0 = Unix.gettimeofday () in
       Lt.chunk_remove head (Lt.sticky_symbol (fst raw.(p)));
+      let edit_us = us t0 in
+      let ce = counts () in
       let t = force out_tree in
       let r = us t0 in
-      Printf.printf "{\"exp\": \"mergesort\", \"n\": %d, \"k\": %d, \"step\": \"remove %d\", \"pos\": %d, \"us\": %d, \"len\": %d}\n%!" n k j p r
-        (Array.length (Lt.chunk_tree_vals t)))
+      let c = counts () in
+      Printf.printf "{\"exp\": \"mergesort\", \"n\": %d, \"k\": %d, \"step\": \"remove %d\", \"pos\": %d, \"us\": %d, \"len\": %d, \"edit_us\": %d, \"edit\": {%s}%s}\n%!" n k j p r
+        (Array.length (Lt.chunk_tree_vals t)) edit_us (String.sub ce 2 (String.length ce - 2)) c)
     removals
 
 let () =

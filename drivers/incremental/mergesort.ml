@@ -207,6 +207,16 @@ let check structure out =
     exit 2
   end
 
+(* (bench-ml-perf) allocation and Incremental's own counts since the last call, as JSON fields *)
+let counts =
+  let module S = Inc.State in
+  let snap () = (Gc.minor_words (), (Gc.quick_stat ()).major_words, S.num_nodes_created S.t, S.num_nodes_recomputed S.t, S.num_nodes_changed S.t, S.num_nodes_invalidated S.t) in
+  let last = ref (snap ()) in
+  fun () ->
+    let (w, m, cr, rc, ch, inv) = snap () and (w0, m0, cr0, rc0, ch0, inv0) = !last in
+    last := snap ();
+    Printf.sprintf ", \"minor_w\": %.0f, \"major_w\": %.0f, \"created\": %d, \"recomputed\": %d, \"changed\": %d, \"invalidated\": %d" (w -. w0) (m -. m0) (cr - cr0) (rc - rc0) (ch - ch0) (inv - inv0)
+
 let () =
   let a = Sys.argv in
   let i j = int_of_string a.(j) in
@@ -219,6 +229,7 @@ let () =
     memo_run := Base.Staged.unstage (Inc.memoize_fun_by_key ~initial_size:1024 (module Key) key_of (fun r -> run r));
   let us t0 = int_of_float ((Unix.gettimeofday () -. t0) *. 1e6) in
   let print_out o = print_endline ("OUT [" ^ String.concat ", " (Array.to_list (Array.map (fun (x, _) -> string_of_int x) o)) ^ "]") in
+  ignore (counts ());
   let t0 = Unix.gettimeofday () in
   sticky_at := (k + s) * Symbol.level_unit;
   let raw = Array.map (fun (i, x) -> (Symbol.nat i, x)) (Adapton.Random.generate_random_input seed n) in
@@ -227,21 +238,24 @@ let () =
   Inc.stabilize ();
   let o = Inc.Observer.value_exn obs in
   let first = us t0 in
+  let c = counts () in
   check structure o;
   if mode_name = "bench" then
-    Printf.printf "{\"exp\": \"mergesort\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"first\", \"us\": %d, \"len\": %d}\n%!" mode n k
-      first (Array.length o)
+    Printf.printf "{\"exp\": \"mergesort\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"first\", \"us\": %d, \"len\": %d%s}\n%!" mode n k
+      first (Array.length o) c
   else print_out o;
   List.iteri
     (fun j p ->
+      ignore (counts ());
       let t0 = Unix.gettimeofday () in
       remove structure (sticky_symbol (fst raw.(p)));
       Inc.stabilize ();
       let o = Inc.Observer.value_exn obs in
       let r = us t0 in
+      let c = counts () in
       check structure o;
       if mode_name = "bench" then
-        Printf.printf "{\"exp\": \"mergesort\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"remove %d\", \"pos\": %d, \"us\": %d, \"len\": %d}\n%!"
-          mode n k j p r (Array.length o)
+        Printf.printf "{\"exp\": \"mergesort\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"remove %d\", \"pos\": %d, \"us\": %d, \"len\": %d%s}\n%!"
+          mode n k j p r (Array.length o) c
       else print_out o)
     removals

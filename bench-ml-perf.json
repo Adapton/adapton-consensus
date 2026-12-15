@@ -1,0 +1,6 @@
+{
+  "note": "(bench-ml-perf, not to merge) adapton-ml commits on Adapton/adapton-ml perf-from-incremental, benched beside the pinned one (versions.json, the newest) as ml-NAME",
+  "base": "6193b85a7b502e9f8e48bb3619a8ae8ffaaa0113",
+  "c1-mutable": "597ab5279e4938a5e5d51a5f76cfb0796c551d14",
+  "c2-pointers": "fd88e791f4b3804147906818a5aaa87ceb836b28"
+}

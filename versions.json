@@ -11,8 +11,8 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "6193b85a7b502e9f8e48bb3619a8ae8ffaaa0113",
-    "note": "main, with Adapton/adapton-ml#3 merged: projected gets and forces, Hash_trie, Loop, the graph in hash tables"
+    "commit": "1e3843b7972c632f2e564885b300aa10cbf814ee",
+    "note": "(bench-ml-perf, not to merge) Adapton/adapton-ml perf-from-incremental"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
