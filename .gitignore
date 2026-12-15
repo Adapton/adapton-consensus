@@ -1,5 +1,6 @@
 impl/
 drivers/ocaml/vendor/
+drivers/incremental/vendor/
 drivers/rust/target/
 _build/
 out/
