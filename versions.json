@@ -6,7 +6,7 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "3dfc8bfb161adda6f68eb8f2c0bae7a9a9592e65",
+    "commit": "58b2dd8ac25cdf2c29dcb00a41bbde552bcbcf9d",
     "note": "(bench-rs-perf, not to merge) Adapton/adapton-rs perf-from-incremental, stacked on the list-tree branch (#5)"
   },
   "adapton-ml": {
