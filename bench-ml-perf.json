@@ -1,11 +1,11 @@
 {
-  "note": "(bench-ml-perf, not to merge) adapton-ml commits on Adapton/adapton-ml perf-from-incremental, benched beside the pinned one (versions.json, the newest) as ml-NAME; trial-dirt is perf-dirt-counter-2",
+  "note": "(bench-ml-perf, not to merge) adapton-ml commits on Adapton/adapton-ml perf-from-incremental, benched beside the pinned one (versions.json, the newest) as ml-NAME; trial-* are branches perf-dirt-counter-3 and perf-last-slot",
   "base": "6193b85a7b502e9f8e48bb3619a8ae8ffaaa0113",
-  "1-mutable": "597ab5279e4938a5e5d51a5f76cfb0796c551d14",
   "2-pointers": "fd88e791f4b3804147906818a5aaa87ceb836b28",
-  "3-siphash": "1e3843b7972c632f2e564885b300aa10cbf814ee",
-  "4-symbuf": "d9c2bb6ee5900dcd7e06bb6e89783119114244f1",
-  "5-tracebuf": "a9e832c80144bb3894c060a9f322d58f6634f25b",
   "6-observer": "b18db4a8c867b3a61bef33fffca312529784dc4f",
-  "trial-dirt": "62b7e6d552813c2376c66301541b37497ec5b90e"
+  "7-table": "91d6467abe77eaf70747ca6fd3c2f7f9b12af1f2",
+  "9-edges8": "85952fd99412810bf99a4b56c445927811d39e9e",
+  "10-proj": "a429b2685a5b7faa6a115276282e69995b8b22ec",
+  "trial-dirt": "7cfbe7eb65b07808e71cf3abb456d857c7285098",
+  "trial-lastslot": "f072af7984725277faf50f8357c358b76a0d83ec"
 }
