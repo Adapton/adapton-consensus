@@ -1,0 +1,102 @@
+name: incremental
+# Jane Street's Incremental on the standard's two experiments (drivers/incremental), for comparison only: Incremental
+# keeps no history in the standard's format, so it takes no part in the consensus (consensus.yml).
+#   check  its outputs on the standard's experiments: mergesort's against adapton-ml's (and each step against a sort
+#          from scratch, in the driver), typecheck's against tools/typecheck_ref.py
+#   bench  timed beside adapton-rs and adapton-ml, all alternating in one job (tools/bench_incremental.py)
+on:
+  pull_request:
+    paths: [ "drivers/incremental/**", "tools/bench_incremental.py", ".github/workflows/incremental.yml" ]
+  push:
+    branches: [ "incremental-driver", "bench-incremental" ]
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds (all implementations alternating in each)"
+        default: "15"
+
+jobs:
+  incremental:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_rs_repo }}
+          ref: ${{ steps.pins.outputs.adapton_rs_commit }}
+          path: impl/adapton-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/incremental/vendor/adapton-ml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: drivers/rust
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: adapton-rs (the Rust driver)
+        working-directory: drivers/rust
+        run: cargo +stable build --release
+      - name: adapton-ml (the OCaml driver)
+        working-directory: drivers/ocaml
+        run: |
+          opam install -y dune
+          opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe
+      - name: Incremental (the opam package) and its driver
+        working-directory: drivers/incremental
+        run: |
+          opam install -y incremental
+          opam list incremental core | tee -a "$GITHUB_STEP_SUMMARY"
+          opam exec -- dune build --profile release ./mergesort.exe ./typecheck.exe
+      - name: Check the outputs on the standard's experiments
+        run: |
+          set -e
+          M=$(python3 -c "import json;e=next(x for x in json.load(open('experiments.json')) if x['name']=='mergesort');print(e['n'],e['k'],e['sticky_above'],e['seed'],','.join(map(str,e['removals'])))")
+          set -- $M
+          drivers/ocaml/_build/default/consensus.exe mergesort "$@" /tmp/h.json > /tmp/ms-ml.out
+          for mode in memo bind; do
+            drivers/incremental/_build/default/mergesort.exe out "$@" $mode > /tmp/ms-inc-$mode.out
+            cmp /tmp/ms-inc-$mode.out /tmp/ms-ml.out
+          done
+          T=$(python3 -c "import json;e=next(x for x in json.load(open('experiments.json')) if x['name']=='typecheck');print(e['shape'],e['n'],e['k'],','.join(f'{i}:{k}' for i,k in e['edits']))")
+          python3 tools/typecheck_ref.py experiments.json typecheck > /tmp/tc-ref.out
+          for mode in direct context; do
+            drivers/incremental/_build/default/typecheck.exe out $T $mode > /tmp/tc-inc-$mode.out
+            cmp /tmp/tc-inc-$mode.out /tmp/tc-ref.out
+          done
+          echo "Incremental's outputs agree: mergesort with adapton-ml's ($(wc -l < /tmp/ms-ml.out) outputs), typecheck with tools/typecheck_ref.py ($(wc -l < /tmp/tc-ref.out) outputs), in every mode." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The runner (and GNU time, for peak memory)
+        run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m
+      - name: Bench
+        if: github.event_name != 'pull_request'
+        run: >
+          python3 tools/bench_incremental.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          --incremental drivers/incremental/_build/default --rounds "${{ github.event.inputs.rounds || '15' }}"
+          --out out/bench-incremental
+      - name: The report
+        if: always()
+        run: cat out/bench-incremental/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-incremental
+          path: out/bench-incremental

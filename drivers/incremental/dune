@@ -1,0 +1,14 @@
+; Jane Street's Incremental (opam package incremental), and adapton-ml at the commit versions.json pins, used only
+; for its pure Symbol and Random modules (the same symbols, levels and input as the Adapton drivers): CI checks it out
+; at vendor/adapton-ml
+(vendored_dirs vendor)
+
+(executable
+ (name mergesort)
+ (modules mergesort)
+ (libraries incremental adapton unix))
+
+(executable
+ (name typecheck)
+ (modules typecheck)
+ (libraries incremental unix))
