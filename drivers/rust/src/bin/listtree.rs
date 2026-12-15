@@ -1,36 +1,42 @@
-//! The list-tree experiments in adapton-rs: drivers/ocaml/listtree.ml ported step for step (the program, the edits,
-//! the order of operations and the OUT lines), so that its history agrees item for item with adapton-ml's. A list of
-//! named cells becomes a chunked level tree, and the tree a list again, each by a DCG (adapton_rs::list_tree), across
-//! edits to one element at a time. See listtree.ml for the program; in short:
+//! The list-tree experiments in adapton-rs: drivers/ocaml/listtree.ml ported step for step (the program, its timed
+//! spans, the edits, the order of operations and the OUT lines), so that its history agrees item for item with
+//! adapton-ml's. A list of named cells becomes a chunked level tree by a DCG, and the tree the merge sort's output tree
+//! (adapton_rs::list_tree), across edits to one element at a time. See listtree.ml for the program; in short:
 //!
 //!   inputHead := the list (space inputList, the cell after each element named by its symbol)
+//!   (nilChunks) := thunk { null }
 //!   InTree := thunk { within space inputTree { list_tree::from_list K (inputHead) } }
-//!   (tree only) treeRoot := force InTree
-//!   OutList := thunk { within space outputList { list_tree::to_list (force InTree, or get treeRoot) } }
+//!   span inputTree: force InTree (MODE tree: treeRoot := force InTree)
+//!   OutTree := thunk { within space outputTree { list_tree::out_tree (force InTree, or get treeRoot) } }
+//!   span outputTree: force OutTree
+//!   each edit: span edit (the edit), then span repair (force OutTree)
 //!
 //! In MODE list the edits go to the input list (the cell before the element put, found by the driver's own record of
 //! the list's order, no walk); in MODE tree they go to the tree (list_tree::remove and list_tree::replace). The demand
-//! is OutList forced, nothing more; its values are read back with peek (outside the semantics: no edge, no demand).
+//! is OutTree, nothing more; its values are read back from its cached result with peeks (outside the semantics: no
+//! edge, no demand).
 //!
 //!   listtree history NAME MODE N K SEED EDITS history.json      (EDITS p:remove or p:VALUE, ...)
 //!   listtree bench MODE N K SEED EDITS
 //!       Performance mode, no history: one JSON line for the first run and one per edit, as listtree.ml's bench
-//!       prints. An edit's time is the edit and the output forced again; reading the output back is not timed.
+//!       prints, with each span's microseconds; reading the output back is never timed.
 use std::collections::HashMap;
-use std::time::Instant;
 
+use adapton_rs::level_tree::{self, OutChunk};
 use adapton_rs::list::{self, List, ListCell};
 use adapton_rs::list_tree::{self as lt, Tree};
 use adapton_rs::*;
 
+type Out = Option<level_tree::Tree<OutChunk<u64>>>;
+
 fn in_tree(args: &(u64, Cell<List<u64>>)) -> Option<Tree<u64>> {
     within_space(&sym!(inputTree), || lt::from_list(args.0, &args.1))
 }
-fn out_list(t: &Thunk<Option<Tree<u64>>>) -> List<u64> {
-    within_space(&sym!(outputList), || lt::to_list(&force(t)))
+fn out_tree(t: &Thunk<Option<Tree<u64>>>) -> Out {
+    within_space(&sym!(outputTree), || lt::out_tree(&force(t)))
 }
-fn out_list_root(root: &Cell<Option<Tree<u64>>>) -> List<u64> {
-    within_space(&sym!(outputList), || lt::to_list(&get(root)))
+fn out_tree_root(root: &Cell<Option<Tree<u64>>>) -> Out {
+    within_space(&sym!(outputTree), || lt::out_tree(&get(root)))
 }
 
 fn parse_edits(s: &str) -> Vec<(usize, Option<u64>)> {
@@ -46,33 +52,29 @@ fn parse_edits(s: &str) -> Vec<(usize, Option<u64>)> {
         .collect()
 }
 
-/// the experiment's program; `first` is called after the first run, `after` after each edit (with the edit's index,
-/// its position and its own time in microseconds), each given the output's force and its values' read-back
-fn program(
-    tree_mode: bool,
-    n: usize,
-    k: u64,
-    seed: u32,
-    edits: &[(usize, Option<u64>)],
-    first: &mut dyn FnMut(&dyn Fn(), &dyn Fn() -> Vec<u64>),
-    after: &mut dyn FnMut(usize, usize, u128, &dyn Fn(), &dyn Fn() -> Vec<u64>),
-) {
+/// the experiment's program; `step(label, pos, vals)` after the first run and after each edit's repair, `vals` the
+/// output's values by peek
+fn program(tree_mode: bool, n: usize, k: u64, seed: u32, edits: &[(usize, Option<u64>)], step: &mut dyn FnMut(&str, Option<usize>, &dyn Fn() -> Vec<u64>)) {
     let raw: Vec<(Symbol, u64)> = random::generate_random_input(seed, n as u32).into_iter().map(|(i, x)| (Symbol::nat(i), x)).collect();
     let head = within_space(&sym!(inputList), || cell(sym!(inputHead), list::from_iter(raw.clone())));
+    lt::make_nil::<u64>();
     let tree = thunk(sym!(InTree), in_tree, (k, head.clone()));
-    let root = if tree_mode { Some(cell(sym!(treeRoot), force(&tree))) } else { None };
+    let root = timed("inputTree", || {
+        if tree_mode {
+            Some(cell(sym!(treeRoot), force(&tree)))
+        } else {
+            force(&tree);
+            None
+        }
+    });
     let out = match &root {
-        Some(r) => thunk(sym!(OutList), out_list_root, r.clone()),
-        None => thunk(sym!(OutList), out_list, tree.clone()),
+        Some(r) => thunk(sym!(OutTree), out_tree_root, r.clone()),
+        None => thunk(sym!(OutTree), out_tree, tree.clone()),
     };
-    // (forcing OutList makes or repairs the output, which is all the experiment demands; its values are read back
-    // with peek, outside the semantics, recording no edge)
-    let vals = || lt::peek_vals(&force(&out));
-    let force_out = || {
-        force(&out);
-    };
-    first(&force_out, &vals);
-    // the driver's record of the list: each position's neighbour before it, and its position, by symbol
+    timed("outputTree", || force(&out));
+    let vals = || peek_thunk(&out).map(|t| lt::peek_out_vals(&t)).unwrap_or_default();
+    step("first", None, &vals);
+    // the driver's record of the list, made outside every span: each position's neighbours, and positions by symbol
     let pos_tbl: HashMap<Symbol, usize> = raw.iter().enumerate().map(|(i, (s, _))| (s.clone(), i)).collect();
     let pos = |s: &Symbol| pos_tbl[s];
     let mut prev: Vec<isize> = (0..n as isize).map(|i| i - 1).collect();
@@ -80,13 +82,13 @@ fn program(
     let list_cell = |i: isize| if i < 0 { head.clone() } else { cell_at(sym!(inputList).call(&raw[i as usize].0)) };
     for (j, &(p, edit)) in edits.iter().enumerate() {
         let s = &raw[p].0;
-        let te = Instant::now();
-        match (edit, &root) {
+        timed("edit", || match (edit, &root) {
             (None, Some(r)) => lt::remove(&pos, &sym!(inputTree), r, s),
             (Some(x), Some(r)) => lt::replace(&pos, r, s, x),
             (None, None) => put(&list_cell(prev[p]), get(&list_cell(p as isize))),
             (Some(x), None) => put(&list_cell(prev[p]), Some(ListCell { element: x, symbol: s.clone(), next: list_cell(p as isize) })),
-        }
+        });
+        timed("repair", || force(&out));
         if edit.is_none() {
             if prev[p] >= 0 {
                 next[prev[p] as usize] = next[p];
@@ -95,8 +97,7 @@ fn program(
                 prev[next[p] as usize] = prev[p];
             }
         }
-        let edit_us = te.elapsed().as_micros();
-        after(j, p, edit_us, &force_out, &vals);
+        step(&format!("edit {}", j), Some(p), &vals);
     }
 }
 
@@ -112,7 +113,7 @@ fn run() {
             let tree_mode = a[3] == "tree";
             let (n, k, seed) = (num(4), num(5) as u64, num(6) as u32);
             set_history_mode(true);
-            program(tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, v| print_out(&v()), &mut |_, _, _, _, v| print_out(&v()));
+            program(tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, _, v| print_out(&v()));
             std::fs::write(&a[8], history::into_json(&history())).expect("the history file");
         }
         "bench" => {
@@ -120,39 +121,26 @@ fn run() {
             let (n, k, seed) = (num(3), num(4) as u64, num(5) as u32);
             set_history_mode(false);
             reset_stats();
-            let t0 = std::cell::Cell::new(Instant::now());
-            program(
-                mode == "tree",
-                n,
-                k,
-                seed,
-                &parse_edits(&a[6]),
-                &mut |f, v| {
-                    f();
-                    let t = t0.get().elapsed().as_micros();
-                    let st = stats();
-                    let len = v().len();
-                    println!(
-                        "{{\"exp\": \"listtree\", \"mode\": \"{}\", \"n\": {}, \"k\": {}, \"step\": \"first\", \"us\": {}, \"len\": {}, \"gets\": {}, \"reevals\": {}}}",
-                        mode, n, k, t, len, st.gets, st.reevaluations
-                    );
-                    reset_stats();
-                    t0.set(Instant::now());
-                },
-                &mut |j, p, edit_us, f, v| {
-                    // (the edit and the repair alone: the driver's own bookkeeping between edits is not timed)
-                    let tf = Instant::now();
-                    f();
-                    let t = edit_us + tf.elapsed().as_micros();
-                    let st = stats();
-                    let len = v().len();
-                    println!(
-                        "{{\"exp\": \"listtree\", \"mode\": \"{}\", \"n\": {}, \"k\": {}, \"step\": \"edit {}\", \"pos\": {}, \"us\": {}, \"edit_us\": {}, \"len\": {}, \"gets\": {}, \"reevals\": {}}}",
-                        mode, n, k, j, p, t, edit_us, len, st.gets, st.reevaluations
-                    );
-                    reset_stats();
-                },
-            );
+            program(mode == "tree", n, k, seed, &parse_edits(&a[6]), &mut |label, pos, v| {
+                let spans = take_spans();
+                let st = stats();
+                let len = v().len();
+                let pos = pos.map(|p| format!(", \"pos\": {}", p)).unwrap_or_default();
+                let spans: Vec<String> = spans.iter().map(|(l, d)| format!("\"{}_us\": {}", l, d.as_micros())).collect();
+                println!(
+                    "{{\"exp\": \"listtree\", \"mode\": \"{}\", \"n\": {}, \"k\": {}, \"step\": \"{}\"{}, {}, \"len\": {}, \"gets\": {}, \"reevals\": {}}}",
+                    mode,
+                    n,
+                    k,
+                    label,
+                    pos,
+                    spans.join(", "),
+                    len,
+                    st.gets,
+                    st.reevaluations
+                );
+                reset_stats();
+            });
         }
         _ => {
             eprintln!("listtree history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS");

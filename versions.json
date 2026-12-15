@@ -6,8 +6,8 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "c36329b2a9106738b83790a6d9c10708b242b10e",
-    "note": "main, with Adapton/adapton-rs#4 merged (0.2.0): proj, hash_trie, loops::Loop"
+    "commit": "4a60a64eb7abe23d5fa98bd272a3dfa9fd872d87",
+    "note": "the list-tree branch (Adapton/adapton-rs#5, unmerged): main with List_tree, timed spans and thunk_at"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
