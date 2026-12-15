@@ -54,8 +54,12 @@ its histories; the merge sort and `typecheck` still agree with theirs. Performan
 the laptop: `inputTree` 120 to 141 ms, `outputTree` 344 to 358 ms; each `edit` 4 to 54 microseconds, each `repair` 53
 to 190 microseconds (11 to 18 thunks re-run).
 
-**The others follow:** adapton-rs next; Fumola and adapton-lean last (`drivers/fumola/gen.py` has no program for these
-yet).
+**The others follow:** adapton-rs (Adapton/adapton-rs#5) and adapton-lean (Adapton/adapton-lean#3) reproduce it, all
+three parts: 3 of 4. adapton-lean adds spans to its calculus (`timed l e`, a `Span` rule whose premise is `e`'s
+derivation) and defines each count from rule instances within the span: puts `Put-new` and `Put-match`, gets `E-get`
+and `E-getAt`, forces the program's own `E-force` and `E-forceAt`, misses `Force-miss`, re-evaluations
+`Repair-reevaluated`, reuses `Force-hit` and `Repair-aligned`. Fumola last (`drivers/fumola/gen.py` has no program for
+these yet).
 
 ## 7. 2026-12-14: standard version 2 adopted, four of four
 

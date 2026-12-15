@@ -16,7 +16,7 @@
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "de3baf4c8d8f0c4e8a7aeec21c2cc2ae010ec91d",
-    "note": "main, with Adapton/adapton-lean#2 merged: the source organized for first-time readers (Core/, Lib/, Experiments/, Tests/), examples/typecheck"
+    "commit": "84773e0ca064f993194b6169bc44ebf3b806c072",
+    "note": "the list-tree branch (proposal, unmerged: Adapton/adapton-lean#3): spans as derivation rules, counts from the derivation, the list-tree program"
   }
 }
