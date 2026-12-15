@@ -2,6 +2,27 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 10. 2026-12-15: standard version 3 adopted, four of four
+
+**Merged together, as WORKFLOW.md's situation 2 says:** this repository's #9 (the list-tree experiments, their
+proposed standards, timed spans and their counts, the four drivers), then Adapton/adapton-rs#5, Adapton/adapton-lean#3,
+Adapton/adapton-ml#5 and Adapton/fumola#165, each with its `consensus-ref` back to `main` and its `consensus` check
+green against the standard on `main`. The standard is version 3: the merge sort (unchanged), `typecheck`
+(unchanged), `listtree-list` and `listtree-tree`.
+
+**Pinned:** each implementation's `main` at its merge commit (versions.json).
+
+**What the standard now holds every implementation to:** three parts, all read from the one history. The histories
+agree; where each timed span begins and ends in them agrees (`timeBegin` and `timeEnd`, taking no meta-time); and the
+engine's counts within each span agree (puts, gets, forces, misses, re-evaluations, reuses, on `timeEnd`). adapton-lean
+defines the history and the counts from its derivation tree. The list-tree incremental isomorphism (the merge sort's
+treeFromList preparation step) is in every member's library, its tree edits agreeing with editing the list and
+building the tree again. Each performance-oriented member has three modes: Timing (no history, no counts), Performance
+(counts) and History.
+
+**Next:** the merge sort on the list tree (`mergesort-tree`, `mergesort-list`, drafted in #10, HISTORY entry 9), to
+replace the `mergesort` experiment.
+
 ## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, timed spans and their counts (4 of 4)
 
 **Proposed** (WORKFLOW.md's situation 2), as the merge sort's treeFromList preparation step: two experiments, `listtree-list` and
