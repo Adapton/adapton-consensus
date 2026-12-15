@@ -1,0 +1,67 @@
+name: bench-listtree
+# The list-tree program timed (tools/bench_listtree.py): the treeFromList preparation step and the merge sort on it,
+# edits on the list or on the tree, in adapton-ml and (once its driver has a listtree binary) adapton-rs, each at the
+# commit versions.json pins, in performance mode, timing the spans the standard places in the history, beside a native
+# sort of the edited input. Rounds alternate between the implementations, in one job on one runner. Not part of the
+# consensus. The report is this run's summary and the `bench-listtree` artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "list-tree-proposal" ]
+    paths: [ "tools/bench_listtree.py", ".github/workflows/bench-listtree.yml", "versions.json", "drivers/**" ]
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pins
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for k, v in json.load(open("versions.json")).items():
+              key = k.replace("-", "_")
+              print(f"{key}_repo={v['repository']}")
+              print(f"{key}_commit={v['commit']}")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_rs_repo }}
+          ref: ${{ steps.pins.outputs.adapton_rs_commit }}
+          path: impl/adapton-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pins.outputs.adapton_ml_repo }}
+          ref: ${{ steps.pins.outputs.adapton_ml_commit }}
+          path: drivers/ocaml/vendor/adapton-ml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: drivers/rust
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - name: adapton-rs (the Rust driver; its listtree binary, if it has one yet)
+        working-directory: drivers/rust
+        run: cargo +stable build --release || true
+      - name: adapton-ml (the OCaml driver)
+        working-directory: drivers/ocaml
+        run: |
+          opam install -y dune
+          opam exec -- dune build --profile release ./listtree.exe
+      - name: The runner (and GNU time, for peak memory)
+        run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m; opam exec -- ocamlopt -version; rustc --version
+      - name: Bench
+        run: >
+          python3 tools/bench_listtree.py --ocaml drivers/ocaml/_build/default --rust drivers/rust/target/release
+          --sizes 10000,100000,1000000 --rounds 5 --edits 30 --out out/listtree-bench
+      - name: The report
+        if: always()
+        run: cat out/listtree-bench/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-listtree
+          path: out/listtree-bench
