@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "93a4900345e655e5dfe190d947697afa547567b2",
-    "note": "main, with Adapton/fumola#164 merged: getAt, hashTrie.fumola, loop.fumola"
+    "commit": "32bec038a6d10e67678221092b30f4152154c6a7",
+    "note": "the list-tree branch (Adapton/fumola#165, unmerged): main with timed spans and their counts, and collections/listTree.fumola"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",

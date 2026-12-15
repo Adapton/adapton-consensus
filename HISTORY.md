@@ -58,8 +58,11 @@ to 190 microseconds (11 to 18 thunks re-run).
 three parts: 3 of 4. adapton-lean adds spans to its calculus (`timed l e`, a `Span` rule whose premise is `e`'s
 derivation) and defines each count from rule instances within the span: puts `Put-new` and `Put-match`, gets `E-get`
 and `E-getAt`, forces the program's own `E-force` and `E-forceAt`, misses `Force-miss`, re-evaluations
-`Repair-reevaluated`, reuses `Force-hit` and `Repair-aligned`. Fumola last (`drivers/fumola/gen.py` has no program for
-these yet).
+`Repair-reevaluated`, reuses `Force-hit` and `Repair-aligned`. Then Fumola (Adapton/fumola#165:
+`timeBegin`/`timeEnd` in its engine and `adapton.fumola`, `collections/listTree.fumola`, `drivers/fumola/gen.py`'s
+program for both modes) reproduces it too, all three parts, every output right, the merge sort and `typecheck` still
+agreeing: 4 of 4. Its counts are the engine's own: puts and gets as it counted them, forces the program's own (no
+repair awaiting the edge), misses, re-evaluations, and reuses a clean hit or a repair that realigned every edge.
 
 ## 7. 2026-12-14: standard version 2 adopted, four of four
 
