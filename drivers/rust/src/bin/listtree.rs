@@ -176,7 +176,17 @@ fn run() {
                 } else {
                     String::new()
                 };
-                let len = v().len();
+                let vals = v();
+                let len = vals.len();
+                // (bench-rs-perf only: in counts mode, a digest of the output, to check performance mode's outputs)
+                let digest = if what == "counts" {
+                    use std::hash::{Hash, Hasher};
+                    let mut h = std::collections::hash_map::DefaultHasher::new();
+                    format!("{:?}", vals).hash(&mut h);
+                    format!(", \"digest\": {}", h.finish())
+                } else {
+                    String::new()
+                };
                 let pos = pos.map(|p| format!(", \"pos\": {}", p)).unwrap_or_default();
                 let spans: Vec<String> = spans.iter().map(|(l, d)| format!("\"{}_us\": {}", l, d.as_micros())).collect();
                 println!(
@@ -195,7 +205,7 @@ fn run() {
                     st.misses,
                     st.reevaluations,
                     st.reuses,
-                    nat
+                    format!("{}{}", nat, digest)
                 );
                 reset_stats();
             });

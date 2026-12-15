@@ -7,7 +7,7 @@ name: bench-listtree
 on:
   workflow_dispatch:
   push:
-    branches: [ "list-tree-proposal" ]
+    branches: [ "list-tree-proposal", "bench-rs-perf" ]
     paths: [ "tools/bench_listtree.py", ".github/workflows/bench-listtree.yml", "versions.json", "drivers/**" ]
 
 jobs:
@@ -36,10 +36,23 @@ jobs:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
           path: drivers/ocaml/vendor/adapton-ml
+      # (bench-rs-perf, not to merge: adapton-rs before Adapton/adapton-rs's perf-from-incremental, the list-tree
+      # branch's head, built into a second copy of the Rust driver and timed beside the pinned commit)
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-rs
+          ref: e7d7a9cb79e3fe903800efb8ca4449d2fe16e1e8
+          path: impl/adapton-rs-before
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: drivers/rust
+      - name: adapton-rs before (a second copy of the Rust driver)
+        run: |
+          cp -r drivers/rust drivers/rust-before && rm -rf drivers/rust-before/target
+          sed -i 's|../../impl/adapton-rs"|../../impl/adapton-rs-before"|' drivers/rust-before/Cargo.toml
+          grep adapton-rs drivers/rust-before/Cargo.toml
+          cd drivers/rust-before && cargo +stable build --release
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
@@ -58,8 +71,8 @@ jobs:
         # runner down with it, as a 1,000,000-element merge sort did; the report is rewritten after every size)
         run: |
           ulimit -v 10000000
-          python3 tools/bench_listtree.py --ocaml drivers/ocaml/_build/default --rust drivers/rust/target/release \
-            --sizes 10000,30000,100000,300000 --rounds 5 --edits 30 --out out/listtree-bench
+          python3 tools/bench_listtree.py --ocaml drivers/ocaml/_build/default --rust drivers/rust/target/release --rust-before drivers/rust-before/target/release \
+            --sizes 10000,100000,300000 --rounds 5 --edits 30 --out out/listtree-bench
       - name: The report
         if: always()
         run: cat out/listtree-bench/report.md >> "$GITHUB_STEP_SUMMARY" || true

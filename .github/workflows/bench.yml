@@ -10,7 +10,7 @@ on:
         description: "rounds (Rust and OCaml alternating in each)"
         default: "15"
   push:
-    branches: [ "bench-rs-ml", "bench" ]
+    branches: [ "bench-rs-ml", "bench", "bench-rs-perf" ]
 
 jobs:
   bench:
@@ -38,10 +38,23 @@ jobs:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
           path: drivers/ocaml/vendor/adapton-ml
+      # (bench-rs-perf, not to merge: adapton-rs before Adapton/adapton-rs's perf-from-incremental, the list-tree
+      # branch's head, built into a second copy of the Rust driver and timed beside the pinned commit)
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-rs
+          ref: e7d7a9cb79e3fe903800efb8ca4449d2fe16e1e8
+          path: impl/adapton-rs-before
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: drivers/rust
+      - name: adapton-rs before (a second copy of the Rust driver)
+        run: |
+          cp -r drivers/rust drivers/rust-before && rm -rf drivers/rust-before/target
+          sed -i 's|../../impl/adapton-rs"|../../impl/adapton-rs-before"|' drivers/rust-before/Cargo.toml
+          grep adapton-rs drivers/rust-before/Cargo.toml
+          cd drivers/rust-before && cargo +stable build --release
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
@@ -57,7 +70,7 @@ jobs:
         run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m; rustc --version; opam exec -- ocamlopt -version
       - name: Bench
         run: >
-          python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          python3 tools/bench.py --rust drivers/rust/target/release --rust-before drivers/rust-before/target/release --ocaml drivers/ocaml/_build/default
           --rounds "${{ github.event.inputs.rounds || '15' }}" --out out/bench
       - name: The report
         if: always()

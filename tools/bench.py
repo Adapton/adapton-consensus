@@ -24,10 +24,12 @@ import argparse, json, os, platform, random, statistics as st, subprocess, sys, 
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 ap.add_argument("--rust", required=True, help="the Rust driver's release directory (consensus and typecheck)")
 ap.add_argument("--ocaml", required=True, help="the OCaml driver's build directory (consensus.exe and typecheck.exe)")
+ap.add_argument("--rust-before", help="(bench-rs-perf) a second Rust driver, built against adapton-rs before the change")
 ap.add_argument("--rounds", type=int, default=15)
 ap.add_argument("--quick", action="store_true", help="small sizes only, to check the script")
 ap.add_argument("--out", default="out/bench")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+IMPLS = (["rust-before"] if a.rust_before else []) + ["rust", "ocaml"]
 
 MS_NS = [1000, 10000] if a.quick else [1000, 10000, 100000]
 MS_KS = [3, 6]  # the standard's K, and one larger
@@ -41,13 +43,14 @@ def removals(n):
 
 
 def cmd(impl, exp, cfg):
-    d = a.rust if impl == "rust" else a.ocaml
+    d = {"rust": a.rust, "rust-before": a.rust_before, "ocaml": a.ocaml}[impl]
+    rs = impl.startswith("rust")
     if exp == "mergesort":
         n, k = cfg
-        exe = os.path.join(d, "consensus" if impl == "rust" else "consensus.exe")
+        exe = os.path.join(d, "consensus" if rs else "consensus.exe")
         return [exe, "bench", str(n), str(k), str(STICKY_ABOVE), str(SEED), ",".join(map(str, removals(n)))]
     shape, n = cfg
-    exe = os.path.join(d, "typecheck" if impl == "rust" else "typecheck.exe")
+    exe = os.path.join(d, "typecheck" if rs else "typecheck.exe")
     return [exe, "bench", shape, str(n), "0"]
 
 
@@ -67,7 +70,7 @@ rows = []
 t_start = time.time()
 for rnd in range(a.rounds):
     for exp, cfg in CONFIGS:
-        for impl in ("rust", "ocaml"):
+        for impl in IMPLS:
             t = time.time()
             out, kb = run_rusage(cmd(impl, exp, cfg))
             for l in out.splitlines():
@@ -103,11 +106,11 @@ lines = ["# Benchmarks: adapton-rs and adapton-ml, performance mode\n",
 for n in MS_NS:
     for k in MS_KS:
         lens = {}
-        for impl in ("rust", "ocaml"):
+        for impl in IMPLS:
             g = [x for x in rows if x["exp"] == "mergesort" and x["impl"] == impl and x["n"] == n and x["k"] == k]
             lens[impl] = [x["len"] for x in g if x["round"] == 0]
-        agree = "yes" if lens["rust"] == lens["ocaml"] else "NO"
-        for impl in ("rust", "ocaml"):
+        agree = "yes" if all(lens[i] == lens["ocaml"] for i in IMPLS) else "NO"
+        for impl in IMPLS:
             g = [x for x in rows if x["exp"] == "mergesort" and x["impl"] == impl and x["n"] == n and x["k"] == k]
             first = med([x["us"] for x in g if x["step"] == "first"])
             rep = med([x["us"] for x in g if x["step"] != "first"])
@@ -120,10 +123,10 @@ lines += ["\n## typecheck: nine edits to one definition, each repaired (K = 0)\n
 for shape in TC_SHAPES:
     for n in TC_NS:
         rc = {}
-        for impl in ("rust", "ocaml"):
+        for impl in IMPLS:
             rc[impl] = [x["rechecked"] for x in rows if x["exp"] == "typecheck" and x["impl"] == impl and x["shape"] == shape and x["defs"] == 2 * n and x["round"] == 0]
-        agree = "yes" if rc["rust"] == rc["ocaml"] else "NO"
-        for impl in ("rust", "ocaml"):
+        agree = "yes" if all(rc[i] == rc["ocaml"] for i in IMPLS) else "NO"
+        for impl in IMPLS:
             g = [x for x in rows if x["exp"] == "typecheck" and x["impl"] == impl and x["shape"] == shape and x["defs"] == 2 * n]
             first = med([st.median(x["build_us"] for x in g if x["round"] == r) for r in range(a.rounds)])
             rep, scr = med([x["repair_us"] for x in g]), med([x["scratch_us"] for x in g])

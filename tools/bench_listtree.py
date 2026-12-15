@@ -14,6 +14,7 @@ import argparse, json, os, random, re, statistics, subprocess, sys
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 ap.add_argument("--ocaml"); ap.add_argument("--rust")
+ap.add_argument("--rust-before", help="(bench-rs-perf) a second Rust driver, built against adapton-rs before the change")
 ap.add_argument("--sizes", default="10000,100000"); ap.add_argument("--k", type=int, default=3)
 ap.add_argument("--edits", type=int, default=30); ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--modes", default="tree,list,sort-tree,sort-list"); ap.add_argument("--seed", type=int, default=10)
@@ -23,6 +24,7 @@ os.makedirs(a.out, exist_ok=True)
 
 impls = []
 if a.ocaml: impls.append(("ocaml", os.path.join(a.ocaml, "listtree.exe")))
+if a.rust_before: impls.append(("rust-before", os.path.join(a.rust_before, "listtree")))
 if a.rust and os.path.exists(os.path.join(a.rust, "listtree")): impls.append(("rust", os.path.join(a.rust, "listtree")))
 TIME = "/usr/bin/time" if os.path.exists("/usr/bin/time") else None
 
