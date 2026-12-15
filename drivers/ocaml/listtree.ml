@@ -24,8 +24,9 @@
    outside the semantics.
 
      listtree.exe history NAME MODE N K SEED EDITS history.json      (MODE list or tree; EDITS p:remove or p:VALUE, ...)
-     listtree.exe bench MODE N K SEED EDITS
-         Performance mode: one JSON line for the first run (spans inputTree and outputTree) and one per edit (spans
+     listtree.exe bench MODE N K SEED EDITS      (Timing mode: times, nothing counted)
+     listtree.exe counts MODE N K SEED EDITS     (Performance mode: the same lines, with the engine's counts)
+         Either: one JSON line for the first run (spans inputTree and outputTree) and one per edit (spans
          edit and repair), in microseconds, with the engine's counts over each line's spans: puts, gets, forces,
          misses (bodies run for want of a result), re-evaluations and reuses. MODE also sort-tree or sort-list: the
          merge sort on the list tree, with a native sort of the edited input after each step, timed alone. *)
@@ -110,9 +111,11 @@ let () =
       let oc = open_out a.(8) in
       output_string oc (History.to_json (history ()));
       close_out oc
-  | "bench" ->
+  | ("bench" | "counts") as what ->
       let mode = a.(2) and n, k, seed = (i 3, i 4, i 5) in
-      set_mode Performance;
+      (* (bench: Timing mode, nothing counted, for the times; counts: Performance mode, the engine's counts, its
+         times not to be compared) *)
+      set_mode (if what = "bench" then Timing else Performance);
       clock := Unix.gettimeofday;
       reset_stats ();
       let sort = String.length mode > 5 && String.sub mode 0 5 = "sort-" in
@@ -138,8 +141,8 @@ let () =
           | _ -> ());
           let nat = if sort then Printf.sprintf ", \"native_sort_us\": %d" (native ()) else "" in
           let len = Array.length (v ()) in
-          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"puts\": %d, \"gets\": %d, \"forces\": %d, \"misses\": %d, \"reevals\": %d, \"reuses\": %d%s}\n%!"
-            mode n k label
+          Printf.printf "{\"exp\": \"listtree\", \"engine\": \"%s\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"puts\": %d, \"gets\": %d, \"forces\": %d, \"misses\": %d, \"reevals\": %d, \"reuses\": %d%s}\n%!"
+            (if what = "bench" then "timing" else "counting") mode n k label
             (match pos with Some p -> Printf.sprintf ", \"pos\": %d" p | None -> "")
             (String.concat ", " (Stdlib.List.map (fun (l, s) -> Printf.sprintf "\"%s_us\": %d" l (int_of_float (s *. 1e6))) spans))
             len st.puts st.gets st.forces st.misses st.reevaluations st.reuses nat;
