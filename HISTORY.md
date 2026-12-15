@@ -34,6 +34,13 @@ the same spans. Here: `inputTree` (the input tree made) and `outputTree` (the ou
 `edit` and `repair` (the output tree forced again) for each edit; the merge sort's proposal will place the same ones.
 `tools/compare.py` compares each span event's label with the rest of the event.
 
+**Counts within each span, the standard's third part.** Each `timeEnd` event carries what the engine counted within
+its span: puts, gets, forces, misses (bodies run for want of a result), re-evaluations and reuses, in that order, and
+`tools/compare.py` compares them with the rest of the event. So the counts every implementation reports for a repair
+are the same counts, defined once: adapton-lean will define them from its derivation tree, the graphical rules'
+instances within each span, as it defines the history. adapton-ml now has three modes: Timing (no history, no counts:
+for times alone), Performance (counts, no history) and History (both).
+
 **Why:** the merge sort (standard version 2) finds its cuts by walking a list of chunks, and its edit walks the list
 from the head: about 31,000 gets per repair at 100,000 elements, against 18 nodes recomputed by Jane Street's
 Incremental. Matthew's merge sort from before this repository built its input level tree from the list by a DCG; the

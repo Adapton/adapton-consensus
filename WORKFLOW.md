@@ -16,7 +16,12 @@ revisions, is out of scope for now.
 
 For each experiment in [`experiments.json`](experiments.json), the standard is its agreed history, normalized as
 [`tools/compare.py`](tools/compare.py) normalizes it: identities and shapes (node ids, edge ids, meta-times, event
-kinds, traces, edge actions), with value and thunk-body text dropped. The standard has a version number, and each
+kinds, traces, edge actions), with value and thunk-body text dropped. From version 3 it has three parts, all read
+from that one history: the histories agree; where each timed span begins and ends in them agrees (`timeBegin` and
+`timeEnd` events, so every implementation times the same spans); and what the engine counts within each span agrees
+(puts, gets, forces, misses, re-evaluations and reuses, carried by its `timeEnd` event). adapton-lean defines both the
+history and the counts from its derivation tree. In performance mode no history is logged; a span only reads the
+clock, at the place the history it could have logged would show. The standard has a version number, and each
 version has an entry in [`HISTORY.md`](HISTORY.md) saying what changed in the event logs and why. Version 1 is the
 agreement of [HISTORY entry 3](HISTORY.md).
 

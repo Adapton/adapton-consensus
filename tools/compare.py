@@ -75,6 +75,9 @@ def event(e):
     if "outcome" in e: out.append(e["outcome"])
     # (a timed span's begin or end: its label, so where each span begins and ends is part of the standard)
     if "span" in e: out.append(e["span"])
+    # (a span's end: what the engine counted within it, puts, gets, forces, misses, re-evaluations, reuses; the
+    # standard's third part)
+    if "counts" in e: out.append(tuple(e["counts"]))
     return tuple(out)
 
 
