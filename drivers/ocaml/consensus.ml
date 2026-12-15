@@ -57,8 +57,9 @@ let bench a =
       let t = force out_tree in
       let r = us t0 in
       let c = counts () in
+      let no_len = Sys.getenv_opt "NO_LEN" = Some "1" in
       Printf.printf "{\"exp\": \"mergesort\", \"n\": %d, \"k\": %d, \"step\": \"remove %d\", \"pos\": %d, \"us\": %d, \"len\": %d, \"edit_us\": %d, \"edit\": {%s}%s}\n%!" n k j p r
-        (Array.length (Lt.chunk_tree_vals t)) edit_us (String.sub ce 2 (String.length ce - 2)) c)
+        (if no_len then -1 else Array.length (Lt.chunk_tree_vals t)) edit_us (String.sub ce 2 (String.length ce - 2)) c)
     removals
 
 let () =

@@ -211,4 +211,15 @@ let () =
             "{\"shape\": \"%s\", \"defs\": %d, \"k\": %d, \"depth\": %d, \"chunks\": %d, \"edit\": \"%d:%s\", \"build_us\": %d, \"rechecked\": %d, \"repair_us\": %d, \"scratch_us\": %d, \"reevaluations\": %d, \"forces\": %d, \"gets\": %d, \"puts\": %d}\n%!"
             shape (2 * n) k (match !trie_depth with Some d -> d | None -> H.depth_for (2 * n)) (Loop.chunk_count r.lp) i kind (us build) rechecked (us repair) (us scr) es.reevaluations es.forces es.gets es.puts)
         (Stdlib.List.concat_map (fun i -> [ (i, "same"); (i, "new"); (i, "orig") ]) [ 0; n / 2; n - 1 ])
+  | "repairs" ->
+      (* (bench-ml-perf) many edits, for a profile of repairs alone: typecheck.exe repairs SHAPE N COUNT *)
+      let shape = a.(2) and n = int_of_string a.(3) and count = int_of_string a.(4) in
+      set_mode Performance;
+      let r = setup ~k:0 (program (shape = "large") n) in
+      let t0 = Unix.gettimeofday () in
+      for j = 0 to count - 1 do
+        let i = (j * 7919) mod n in
+        edit r (2 * i) (edit_exp i (match j mod 3 with 0 -> "same" | 1 -> "new" | _ -> "orig"))
+      done;
+      Printf.printf "%d repairs: %.1f us each\n" count ((Unix.gettimeofday () -. t0) *. 1e6 /. float count)
   | m -> failwith ("typecheck: no mode " ^ m)
