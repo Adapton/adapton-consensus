@@ -17,9 +17,13 @@
 //! edge, no demand).
 //!
 //!   listtree history NAME MODE N K SEED EDITS history.json      (EDITS p:remove or p:VALUE, ...)
-//!   listtree bench MODE N K SEED EDITS
-//!       Performance mode, no history: one JSON line for the first run and one per edit, as listtree.ml's bench
-//!       prints, with each span's microseconds; reading the output back is never timed.
+//!   listtree bench MODE N K SEED EDITS      (Timing mode: times, nothing counted, the counts printed as zeros)
+//!   listtree counts MODE N K SEED EDITS     (Performance mode: the same lines, with the engine's counts)
+//!       Either, no history: one JSON line for the first run and one per edit, as listtree.ml's bench
+//!       prints, with each span's microseconds and the engine's counts over each line's spans (puts, gets, forces,
+//!       misses, reevals, reuses: adapton-rs's Stats, defined as adapton-ml's); reading the output back is never
+//!       timed. MODE also sort-tree or sort-list: the merge sort on the list tree (list_tree::sort_tree), with a native
+//!       stable sort of the edited input after each step, timed alone (native_sort_us).
 use std::collections::HashMap;
 
 use adapton_rs::level_tree::{self, OutChunk};
@@ -39,6 +43,16 @@ fn out_tree_root(root: &Cell<Option<Tree<u64>>>) -> Out {
     within_space(&sym!(outputTree), || lt::out_tree(&get(root)))
 }
 
+fn nat_le(a: &u64, b: &u64) -> bool {
+    a <= b
+}
+fn sort_tree(args: &(u64, Thunk<Option<Tree<u64>>>)) -> Out {
+    within_space(&sym!(outputTree), || lt::sort_tree(args.0, nat_le, &force(&args.1)))
+}
+fn sort_tree_root(args: &(u64, Cell<Option<Tree<u64>>>)) -> Out {
+    within_space(&sym!(outputTree), || lt::sort_tree(args.0, nat_le, &get(&args.1)))
+}
+
 fn parse_edits(s: &str) -> Vec<(usize, Option<u64>)> {
     s.split(',')
         .filter_map(|e| {
@@ -54,7 +68,11 @@ fn parse_edits(s: &str) -> Vec<(usize, Option<u64>)> {
 
 /// the experiment's program; `step(label, pos, vals)` after the first run and after each edit's repair, `vals` the
 /// output's values by peek
-fn program(tree_mode: bool, n: usize, k: u64, seed: u32, edits: &[(usize, Option<u64>)], step: &mut dyn FnMut(&str, Option<usize>, &dyn Fn() -> Vec<u64>)) {
+/// a step's report: its label, the edit's position, and the output's values by peek
+type Step<'a> = dyn FnMut(&str, Option<usize>, &dyn Fn() -> Vec<u64>) + 'a;
+
+#[allow(clippy::too_many_arguments)]
+fn program(sort: bool, tree_mode: bool, n: usize, k: u64, seed: u32, edits: &[(usize, Option<u64>)], step: &mut Step) {
     let raw: Vec<(Symbol, u64)> = random::generate_random_input(seed, n as u32).into_iter().map(|(i, x)| (Symbol::nat(i), x)).collect();
     let head = within_space(&sym!(inputList), || cell(sym!(inputHead), list::from_iter(raw.clone())));
     lt::make_nil::<u64>();
@@ -67,9 +85,11 @@ fn program(tree_mode: bool, n: usize, k: u64, seed: u32, edits: &[(usize, Option
             None
         }
     });
-    let out = match &root {
-        Some(r) => thunk(sym!(OutTree), out_tree_root, r.clone()),
-        None => thunk(sym!(OutTree), out_tree, tree.clone()),
+    let out = match (&root, sort) {
+        (Some(r), false) => thunk(sym!(OutTree), out_tree_root, r.clone()),
+        (None, false) => thunk(sym!(OutTree), out_tree, tree.clone()),
+        (Some(r), true) => thunk(sym!(OutTree), sort_tree_root, (k, r.clone())),
+        (None, true) => thunk(sym!(OutTree), sort_tree, (k, tree.clone())),
     };
     timed("outputTree", || force(&out));
     let vals = || peek_thunk(&out).map(|t| lt::peek_out_vals(&t)).unwrap_or_default();
@@ -113,22 +133,53 @@ fn run() {
             let tree_mode = a[3] == "tree";
             let (n, k, seed) = (num(4), num(5) as u64, num(6) as u32);
             set_history_mode(true);
-            program(tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, _, v| print_out(&v()));
+            program(false, tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, _, v| print_out(&v()));
             std::fs::write(&a[8], history::into_json(&history())).expect("the history file");
         }
-        "bench" => {
+        what @ ("bench" | "counts") => {
             let mode = a[2].clone();
             let (n, k, seed) = (num(3), num(4) as u64, num(5) as u32);
-            set_history_mode(false);
+            // (bench: Timing mode, nothing counted, for the times; counts: Performance mode, the engine's counts, its
+            // times not to be compared)
+            set_mode(if what == "bench" { Mode::Timing } else { Mode::Performance });
+            let engine = if what == "bench" { "timing" } else { "counting" };
             reset_stats();
-            program(mode == "tree", n, k, seed, &parse_edits(&a[6]), &mut |label, pos, v| {
+            let sort = mode.starts_with("sort-");
+            let tree_mode = mode == "tree" || mode == "sort-tree";
+            // (the baseline: the edited input, kept by the driver outside the DCG, sorted natively with a stable sort
+            // after each step, timed alone)
+            let raw = random::generate_random_input(seed, n as u32);
+            let mut alive = vec![true; n];
+            let mut value: Vec<u64> = raw.iter().map(|(_, x)| *x).collect();
+            let edits = parse_edits(&a[6]);
+            let mut remaining = edits.iter();
+            program(sort, tree_mode, n, k, seed, &edits, &mut |label, pos, v| {
                 let spans = take_spans();
                 let st = stats();
+                if pos.is_some() {
+                    if let Some(&(p, e)) = remaining.next() {
+                        match e {
+                            None => alive[p] = false,
+                            Some(x) => value[p] = x,
+                        }
+                    }
+                }
+                let nat = if sort {
+                    let mut xs: Vec<u64> = (0..n).filter(|&i| alive[i]).map(|i| value[i]).collect();
+                    let t = std::time::Instant::now();
+                    xs.sort();
+                    let us = t.elapsed().as_micros();
+                    std::hint::black_box(&xs);
+                    format!(", \"native_sort_us\": {}", us)
+                } else {
+                    String::new()
+                };
                 let len = v().len();
                 let pos = pos.map(|p| format!(", \"pos\": {}", p)).unwrap_or_default();
                 let spans: Vec<String> = spans.iter().map(|(l, d)| format!("\"{}_us\": {}", l, d.as_micros())).collect();
                 println!(
-                    "{{\"exp\": \"listtree\", \"mode\": \"{}\", \"n\": {}, \"k\": {}, \"step\": \"{}\"{}, {}, \"len\": {}, \"gets\": {}, \"reevals\": {}}}",
+                    "{{\"exp\": \"listtree\", \"engine\": \"{}\", \"mode\": \"{}\", \"n\": {}, \"k\": {}, \"step\": \"{}\"{}, {}, \"len\": {}, \"puts\": {}, \"gets\": {}, \"forces\": {}, \"misses\": {}, \"reevals\": {}, \"reuses\": {}{}}}",
+                    engine,
                     mode,
                     n,
                     k,
@@ -136,14 +187,19 @@ fn run() {
                     pos,
                     spans.join(", "),
                     len,
+                    st.puts,
                     st.gets,
-                    st.reevaluations
+                    st.forces,
+                    st.misses,
+                    st.reevaluations,
+                    st.reuses,
+                    nat
                 );
                 reset_stats();
             });
         }
         _ => {
-            eprintln!("listtree history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS");
+            eprintln!("listtree history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS | counts MODE N K SEED EDITS");
             std::process::exit(2);
         }
     }
