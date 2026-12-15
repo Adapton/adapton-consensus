@@ -10,6 +10,10 @@ import json, sys
 ex = next(e for e in json.load(open(sys.argv[1])) if e["name"] == sys.argv[2])
 HISTORY = '  let h = A.peekHistory();\n  prim "print" ("HISTORY {{ \\"events\\": \\n" # A.IntoJSON.fromEvents(h.events) # "\\n,\\n\\"nodes\\": \\n" # A.IntoJSON.fromNodeHistoryItems(h.nodes) # "\\n,\\n\\"edges\\": \\n" # A.IntoJSON.fromEdgeHistoryItems(h.edges) # "\\n\\n}}");'
 
+if ex.get("kind") == "listtree":
+    # (not yet: Fumola's collections/listTree.fumola, the list-tree experiments' program, is to come)
+    sys.exit(3)
+
 if ex.get("kind") == "typecheck":
     # (the type-checking experiment: fumola/examples/typecheck/typecheck.fumola, a port of drivers/ocaml/typecheck.ml,
     # prints the OUT lines; its hash trie and loop are fumola/collections/hashTrie.fumola and loop.fumola)

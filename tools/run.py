@@ -40,7 +40,11 @@ def run(cmd, cwd=None, out=None, timeout=3600):
 
 def run_fumola(ex, d):
     """the experiment as a Fumola program (drivers/fumola/gen.py), run by fumola-eval from the Fumola checkout's root"""
-    prog = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True, check=True).stdout
+    g = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True)
+    if g.returncode == 3:
+        print(f"{ex['name']}: fumola has no program for it yet", flush=True); return
+    g.check_returncode()
+    prog = g.stdout
     open(os.path.join(d, "program.fumola"), "w").write(prog)
     files = sorted(os.path.relpath(p, a.fumola) for p in glob.glob(os.path.join(a.fumola, "fumola", "**", "*.fumola"), recursive=True))
     r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
@@ -80,6 +84,20 @@ for ex in EXS:
             r, s = run([os.path.abspath(a.lean), "typecheck", "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]),
                         edits, os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
             print(f"{ex['name']}: lean {s:.1f} s", flush=True)
+    elif ex.get("kind") == "listtree":
+        # (the list-tree experiments, the merge sort's precursor: each driver's listtree binary, beside its merge sort's)
+        edits = ",".join(f"{p}:{v}" for p, v in ex["edits"])
+        args = ["history", ex["name"], ex["mode"], str(ex["n"]), str(ex["k"]), str(ex["seed"]), edits]
+        if a.fumola: run_fumola(ex, d)
+        for impl, binary in (("rust", a.rust and os.path.join(os.path.dirname(os.path.abspath(a.rust)), "listtree")),
+                             ("ocaml", a.ocaml and os.path.join(os.path.dirname(os.path.abspath(a.ocaml)), "listtree.exe")),
+                             ("lean", a.lean and os.path.abspath(a.lean))):
+            if not binary: continue
+            if impl != "lean" and not os.path.exists(binary):
+                print(f"{ex['name']}: {impl} has no listtree driver", flush=True); continue
+            r, s = run([binary, *(["listtree"] if impl == "lean" else []), *args, os.path.join(d, f"{impl}.json")],
+                       out=os.path.join(d, f"{impl}.out"))
+            print(f"{ex['name']}: {impl} {s:.1f} s", flush=True)
     else:
         if a.fumola: run_fumola(ex, d)
         if a.rust:

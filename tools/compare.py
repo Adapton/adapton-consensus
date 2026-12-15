@@ -153,6 +153,15 @@ def expected(ex):
     if ex.get("kind") == "typecheck":
         import typecheck_ref
         return typecheck_ref.expected(ex)
+    if ex.get("kind") == "listtree":
+        # (the edited list's values, in order, after the first run and after each edit)
+        vals = {i: x for i, (_, x) in enumerate(random_input(ex["seed"], ex["n"]))}
+        want = [list(vals.values())]
+        for p, v in ex["edits"]:
+            if v == "remove": del vals[p]
+            else: vals[p] = v
+            want.append(list(vals.values()))
+        return want
     raw = random_input(ex["seed"], ex["n"])
     removed, want = set(), [sorted(x for _, x in raw)]
     for p in ex["removals"]:
@@ -195,7 +204,7 @@ def compare(ex, d):
         good = parts[m]["outs"] == want
         summary["outputs"][m] = good
         ok &= good
-        report.append(f"- **{m}'s outputs:** " + (("every one right (the statics from scratch of the program as edited so far)" if ex.get("kind") == "typecheck" else "every one right (the sort from scratch of the input as edited so far)") if good else
+        report.append(f"- **{m}'s outputs:** " + (({"typecheck": "every one right (the statics from scratch of the program as edited so far)", "listtree": "every one right (the list as edited so far)"}.get(ex.get("kind"), "every one right (the sort from scratch of the input as edited so far)")) if good else
                       f"**WRONG**: {sum(1 for a, b in zip(parts[m]['outs'], want) if a != b)} of {len(want)} differ, or the count differs ({len(parts[m]['outs'])} of {len(want)})"))
     report.append("")
     for i, a in enumerate(present):

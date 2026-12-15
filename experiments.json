@@ -66,5 +66,219 @@
         "new"
       ]
     ]
+  },
+  {
+    "name": "listtree-list",
+    "kind": "listtree",
+    "mode": "list",
+    "about": "the list-tree incremental isomorphism, the merge sort's precursor: a list of named cells becomes a chunked level tree (chunks cut at whole level K), and the tree a list again, each by a DCG; then 24 edits (removals, and replacements with a new value), each made and repaired. The edits go to the input list (the cell before the element put, found without a walk); the tree and the output list are repaired. The demand is the output list made; it is read back with peek.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
+  },
+  {
+    "name": "listtree-tree",
+    "kind": "listtree",
+    "mode": "tree",
+    "about": "the list-tree incremental isomorphism, the merge sort's precursor: a list of named cells becomes a chunked level tree (chunks cut at whole level K), and the tree a list again, each by a DCG; then 24 edits (removals, and replacements with a new value), each made and repaired. The input list is read once, to build the tree; the edits go to the tree itself (remove and replace, descending from its root), as editing the list and building the tree again from scratch would leave it; the output list is repaired. The demand is the output list made; it is read back with peek.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
   }
 ]

@@ -10,3 +10,8 @@
  (name typecheck)
  (modules typecheck)
  (libraries adapton unix))
+
+(executable
+ (name listtree)
+ (modules listtree)
+ (libraries adapton unix))

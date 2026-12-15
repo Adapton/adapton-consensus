@@ -65,7 +65,7 @@ jobs:
         working-directory: drivers/ocaml
         run: |
           opam install -y dune
-          opam exec -- dune build ./consensus.exe ./typecheck.exe
+          opam exec -- dune build ./consensus.exe ./typecheck.exe ./listtree.exe
       - name: adapton-lean (its executable; building it also checks its theorems)
         uses: leanprover/lean-action@v1
         with:
