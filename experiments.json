@@ -280,5 +280,219 @@
         479
       ]
     ]
+  },
+  {
+    "name": "mergesort-tree",
+    "kind": "listtree",
+    "mode": "sort-tree",
+    "about": "the merge sort on the list-tree incremental isomorphism, as Matthew's lazyMergeSort built it before 2026-09 plus the output tree: the input list becomes a chunked level tree by a DCG (the treeFromList preparation step); reduceUp sorts each leaf's chunk and merges each node's sides lazily (within cmerge(symbol)), the merged stream re-cut into chunks at whole level K; the sorted stream becomes the output level tree. The same 24 edits as listtree-*. The edits go to the input tree (remove and replace, descending from its root). The demand is the output tree; spans inputTree, outputTree, then edit and repair per edit.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
+  },
+  {
+    "name": "mergesort-list",
+    "kind": "listtree",
+    "mode": "sort-list",
+    "about": "the merge sort on the list-tree incremental isomorphism, as Matthew's lazyMergeSort built it before 2026-09 plus the output tree: the input list becomes a chunked level tree by a DCG (the treeFromList preparation step); reduceUp sorts each leaf's chunk and merges each node's sides lazily (within cmerge(symbol)), the merged stream re-cut into chunks at whole level K; the sorted stream becomes the output level tree. The same 24 edits as listtree-*. The edits go to the input list (the cell before the element put, found without a walk); the DCG repairs the tree. The demand is the output tree; spans inputTree, outputTree, then edit and repair per edit.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
   }
 ]

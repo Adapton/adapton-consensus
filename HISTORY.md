@@ -2,6 +2,21 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 9. 2026-12-15: drafted, the merge sort on the list tree (stacked on entry 8's proposal; 1 of 4: adapton-ml)
+
+**Drafted,** to follow entry 8 once it is settled: two experiments, `mergesort-tree` and `mergesort-list`, the merge
+sort as Matthew's lazyMergeSort built it before 2026-09, with the output tree added since. The input list becomes a
+chunked level tree by a DCG (the treeFromList preparation step, entry 8); `reduceUp` sorts each leaf's chunk
+(`chunkSort(head)`) and merges each node's two sorted sides lazily within `cmerge(symbol)`, the merged stream re-cut
+into chunks at whole level K; the sorted stream becomes the output level tree. It is entry 8's program with a merge
+where that one appends. The same 24 edits as `listtree-*`, made to the tree (`mergesort-tree`) or to the list
+(`mergesort-list`); the same spans; outputs checked against a sort of the edited list. These would replace the
+`mergesort` experiment (standard versions 1 and 2), whose edits walk the list and whose cuts re-read it.
+
+**Pinned:** adapton-ml's `list-tree` branch (`List_tree.sorted_stream`, `sort_tree`). The proposed standards are its
+histories (33,624 and 35,831 events). On the laptop, 100,000 elements, K = 3: each repair 0.3 to 0.8 ms, against 17 to
+25 ms for OCaml's stable sort of the edited input.
+
 ## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, and timed spans (1 of 4: adapton-ml)
 
 **Proposed** (WORKFLOW.md's situation 2), as the merge sort's treeFromList preparation step: two experiments, `listtree-list` and
