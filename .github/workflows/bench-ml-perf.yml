@@ -160,7 +160,7 @@ jobs:
           NO_LEN=1 prof ml-new-ms-repair200-nolen drivers/ocaml/_build/default/consensus.exe bench 100000 3 3 10 "$R200"
           prof ml-new-tc-repairs drivers/ocaml/_build/default/typecheck.exe repairs large 2500 30000
           # call graphs (DWARF), callers' totals: who the GC and the table work are for
-          for x in "ml-new-tc-repairs drivers/ocaml/_build/default/typecheck.exe repairs large 2500 30000" "ml-new-tc-large-2500 drivers/ocaml/_build/default/typecheck.exe bench large 2500 0"; do
+          for x in "ml-new-ms-repair200-nolen drivers/ocaml/_build/default/consensus.exe bench 100000 3 3 10 $R200" "ml-new-tc-repairs drivers/ocaml/_build/default/typecheck.exe repairs large 2500 30000" "ml-new-tc-large-2500 drivers/ocaml/_build/default/typecheck.exe bench large 2500 0"; do
             set -- $x; name=$1; shift
             perf record -F 1999 --call-graph dwarf,16384 -o "out/profile/$name.cg.data" -- "$@" > /dev/null 2>&1 || true
             perf report -i "out/profile/$name.cg.data" --stdio --children --sort symbol -g none 2>/dev/null | grep -v '^#' | grep -v '^$' | head -60 > "out/profile/$name.children.txt"
