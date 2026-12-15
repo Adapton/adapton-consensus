@@ -11,7 +11,7 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "91d6467abe77eaf70747ca6fd3c2f7f9b12af1f2",
+    "commit": "a429b2685a5b7faa6a115276282e69995b8b22ec",
     "note": "(bench-ml-perf, not to merge) Adapton/adapton-ml perf-from-incremental"
   },
   "adapton-lean": {

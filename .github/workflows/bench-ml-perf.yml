@@ -13,6 +13,7 @@ on:
 
 jobs:
   bench:
+    if: "!contains(github.event.head_commit.message, '[profile-only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -155,6 +156,14 @@ jobs:
           prof inc-memo-ms-first drivers/incremental/_build/default/mergesort.exe bench 100000 3 3 10 "" memo
           prof inc-memo-ms-repair200 drivers/incremental/_build/default/mergesort.exe bench 100000 3 3 10 "$R200" memo
           prof inc-direct-tc-large-2500 drivers/incremental/_build/default/typecheck.exe bench large 2500 0 direct
+          # call graphs (DWARF), callers' totals: who the GC and the table work are for
+          for x in "ml-new-ms-repair200 drivers/ocaml/_build/default/consensus.exe bench 100000 3 3 10 $R200" "ml-new-tc-large-2500 drivers/ocaml/_build/default/typecheck.exe bench large 2500 0"; do
+            set -- $x; name=$1; shift
+            perf record -F 1999 --call-graph dwarf,16384 -o "out/profile/$name.cg.data" -- "$@" > /dev/null 2>&1 || true
+            perf report -i "out/profile/$name.cg.data" --stdio --children --sort symbol -g none 2>/dev/null | grep -v '^#' | grep -v '^$' | head -60 > "out/profile/$name.children.txt"
+            perf report -i "out/profile/$name.cg.data" --stdio --no-children --sort symbol -g caller,0.5,callee --percent-limit 3 2>/dev/null | head -400 > "out/profile/$name.callers.txt"
+            rm -f "out/profile/$name.cg.data"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
