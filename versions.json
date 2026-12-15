@@ -1,22 +1,22 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "93a4900345e655e5dfe190d947697afa547567b2",
-    "note": "main, with Adapton/fumola#164 merged: getAt, hashTrie.fumola, loop.fumola"
+    "commit": "32bec038a6d10e67678221092b30f4152154c6a7",
+    "note": "the list-tree branch (Adapton/fumola#165, unmerged): main with timed spans and their counts, and collections/listTree.fumola"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "c36329b2a9106738b83790a6d9c10708b242b10e",
-    "note": "main, with Adapton/adapton-rs#4 merged (0.2.0): proj, hash_trie, loops::Loop"
+    "commit": "e7d7a9cb79e3fe903800efb8ca4449d2fe16e1e8",
+    "note": "the list-tree branch (Adapton/adapton-rs#5, unmerged): main with List_tree (its merge sort too), timed spans with their counts, thunk_at and Timing mode"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "bad53301e5a1a5d575f51b7802d6adbe70107687",
-    "note": "main, with Adapton/adapton-ml#4 merged: the graph by pointer (a slot per name, open addressing), in-place engine state, edge reuse; histories unchanged"
+    "commit": "34de501c79bb2f0a85b7b2b5854a924210ed4876",
+    "note": "the list-tree branch (proposal, unmerged): main with Adapton/adapton-ml#4, plus List_tree"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "de3baf4c8d8f0c4e8a7aeec21c2cc2ae010ec91d",
-    "note": "main, with Adapton/adapton-lean#2 merged: the source organized for first-time readers (Core/, Lib/, Experiments/, Tests/), examples/typecheck"
+    "commit": "84773e0ca064f993194b6169bc44ebf3b806c072",
+    "note": "the list-tree branch (proposal, unmerged: Adapton/adapton-lean#3): spans as derivation rules, counts from the derivation, the list-tree program"
   }
 }

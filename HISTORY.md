@@ -2,6 +2,68 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, timed spans and their counts (4 of 4)
+
+**Proposed** (WORKFLOW.md's situation 2), as the merge sort's treeFromList preparation step: two experiments, `listtree-list` and
+`listtree-tree`, and a second part of the standard, timed spans.
+
+**The program** (adapton-ml's `List_tree`), the merge sort's shape with an append where it merges:
+
+- **list to tree** (`from_list`): the list cut into chunks before each element of whole level K or above; a leaf
+  `head-leaf` per chunk; a node `head-binary` per later chunk, the highest level at the root, the earlier of equal
+  levels above; the thunks `head-rec1` and `head-rec2`, as `Level_tree.from_list`'s, a chunk where it took an element;
+- **tree to stream** (`stream`): `reduceUp` over the input tree, each leaf one cell of a chunk stream, each node
+  lazily appending its left stream to its right one, within the space `append(symbol)` (as Matthew's lazyMergeSort's
+  merges ran within `merge-symbol`), the rest after each chunk a thunk named by the chunk;
+- **stream to tree** (`out_tree`): `Level_tree.chunk_stream_tree`, the merge sort's own output tree;
+- **edits on the tree** (`remove`, `replace`): they descend from the root, comparing positions, and put exactly the
+  cells that editing the list and building the tree again from scratch would hold. Removing a chunk's head joins the
+  rest of its chunk to the chunk before, and joins the two sides of its node along their facing spines.
+
+The two experiments run the same 24 edits (removals and replacements, the first element's removal included) on 300
+elements at K = 2. In `listtree-list` the edits go to the input list (the cell before the element put, found without
+a walk), and the DCG repairs the tree, then the output. In `listtree-tree` the list is read once, to build the tree,
+and the edits go to the tree itself. The demand is the output tree. The drivers print its values with `peek` after
+each repair; that is a correctness check only (the values are in the history anyway, and the standard drops them).
+
+**Timed spans, the standard's second part.** The standard now holds two things: the histories agree, and where each
+timed span begins and ends in them agrees. A span is two new history events, `timeBegin` and `timeEnd`, with its label,
+taking no meta-time (adapton-ml: `Engine.time_begin`, `time_end`, `timed`). In performance mode no history is logged:
+a span only reads the clock, at the place the history it could have logged would show. So every implementation times
+the same spans. Here: `inputTree` (the input tree made) and `outputTree` (the output tree made) in the first run, then
+`edit` and `repair` (the output tree forced again) for each edit; the merge sort's proposal will place the same ones.
+`tools/compare.py` compares each span event's label with the rest of the event.
+
+**Counts within each span, the standard's third part.** Each `timeEnd` event carries what the engine counted within
+its span: puts, gets, forces, misses (bodies run for want of a result), re-evaluations and reuses, in that order, and
+`tools/compare.py` compares them with the rest of the event. So the counts every implementation reports for a repair
+are the same counts, defined once: adapton-lean will define them from its derivation tree, the graphical rules'
+instances within each span, as it defines the history. adapton-ml now has three modes: Timing (no history, no counts:
+for times alone), Performance (counts, no history) and History (both).
+
+**Why:** the merge sort (standard version 2) finds its cuts by walking a list of chunks, and its edit walks the list
+from the head: about 31,000 gets per repair at 100,000 elements, against 18 nodes recomputed by Jane Street's
+Incremental. Matthew's merge sort from before this repository built its input level tree from the list by a DCG; the
+next proposal does that again, on this isomorphism, with the output level tree added since. Having the isomorphism
+apart lets its issues be settled before the merge sort's.
+
+**Pinned:** adapton-ml's `list-tree` branch (unmerged: `main` with Adapton/adapton-ml#4, plus `List_tree` and the
+spans). Its test checks list edits and tree edits against a build from scratch after every edit (240 runs, up to 300
+elements, K from 0 to 3, a sixth in history mode). The proposed standards (`standard/listtree-*.json`, version 3) are
+its histories; the merge sort and `typecheck` still agree with theirs. Performance mode, 100,000 elements, K = 3, on
+the laptop: `inputTree` 120 to 141 ms, `outputTree` 344 to 358 ms; each `edit` 4 to 54 microseconds, each `repair` 53
+to 190 microseconds (11 to 18 thunks re-run).
+
+**The others follow:** adapton-rs (Adapton/adapton-rs#5) and adapton-lean (Adapton/adapton-lean#3) reproduce it, all
+three parts: 3 of 4. adapton-lean adds spans to its calculus (`timed l e`, a `Span` rule whose premise is `e`'s
+derivation) and defines each count from rule instances within the span: puts `Put-new` and `Put-match`, gets `E-get`
+and `E-getAt`, forces the program's own `E-force` and `E-forceAt`, misses `Force-miss`, re-evaluations
+`Repair-reevaluated`, reuses `Force-hit` and `Repair-aligned`. Then Fumola (Adapton/fumola#165:
+`timeBegin`/`timeEnd` in its engine and `adapton.fumola`, `collections/listTree.fumola`, `drivers/fumola/gen.py`'s
+program for both modes) reproduces it too, all three parts, every output right, the merge sort and `typecheck` still
+agreeing: 4 of 4. Its counts are the engine's own: puts and gets as it counted them, forces the program's own (no
+repair awaiting the edge), misses, re-evaluations, and reuses a clean hit or a repair that realigned every edge.
+
 ## 7. 2026-12-14: standard version 2 adopted, four of four
 
 **Merged together, as WORKFLOW.md's situation 2 says:** this repository's #2 (the `typecheck` experiment, its proposed
