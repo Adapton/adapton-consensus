@@ -6,8 +6,8 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "fc0caa58da8b0253d449ae86a88edc108c30614c",
-    "note": "main, with Adapton/adapton-rs#5 merged: List_tree and its merge sort, timed spans with their counts, Timing mode (standard version 3)"
+    "commit": "5f2d10fa674ee03f9bf7fd32c4e5301ddd392264",
+    "note": "main at Adapton/adapton-rs#6's merge: adapton-ml#4's engine rework, ported (histories unchanged)"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",

@@ -2,6 +2,15 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 11. 2026-12-15: adapton-rs pinned at its engine rework (Adapton/adapton-rs#6)
+
+**Pinned:** adapton-rs `5f2d10fa67`, `main` at Adapton/adapton-rs#6's merge: adapton-ml#4's engine rework (the ideas
+taken from Incremental), ported to Rust. The other three pins are unchanged.
+
+**What changed:** speed and memory only. #6's `consensus` check compared its histories, timed spans and counts with the
+standard on `main` (version 3) and found them the same, so no standard file changes. On CI, the merge sort on the tree
+at 100,000 elements: repair 3.3 -> 0.53 ms, peak memory 1,944 -> 296 MB.
+
 ## 10. 2026-12-15: standard version 3 adopted, four of four
 
 **Merged together, as WORKFLOW.md's situation 2 says:** this repository's #9 (the list-tree experiments, their
