@@ -16,7 +16,7 @@
 //! is OutTree, nothing more; its values are read back from its cached result with peeks (outside the semantics: no
 //! edge, no demand).
 //!
-//!   listtree history NAME MODE N K SEED EDITS history.json      (EDITS p:remove or p:VALUE, ...)
+//!   listtree history NAME MODE N K SEED EDITS history.json      (MODE tree, list, sort-tree or sort-list; EDITS p:remove or p:VALUE, ...)
 //!   listtree bench MODE N K SEED EDITS      (Timing mode: times, nothing counted, the counts printed as zeros)
 //!   listtree counts MODE N K SEED EDITS     (Performance mode: the same lines, with the engine's counts)
 //!       Either, no history: one JSON line for the first run and one per edit, as listtree.ml's bench
@@ -130,10 +130,12 @@ fn run() {
     let num = |j: usize| a[j].parse::<usize>().unwrap();
     match a[1].as_str() {
         "history" => {
-            let tree_mode = a[3] == "tree";
+            let mode = a[3].as_str();
+            let sort = mode == "sort-tree" || mode == "sort-list";
+            let tree_mode = mode == "tree" || mode == "sort-tree";
             let (n, k, seed) = (num(4), num(5) as u64, num(6) as u32);
-            set_history_mode(true);
-            program(false, tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, _, v| print_out(&v()));
+            set_mode(Mode::History);
+            program(sort, tree_mode, n, k, seed, &parse_edits(&a[7]), &mut |_, _, v| print_out(&v()));
             std::fs::write(&a[8], history::into_json(&history())).expect("the history file");
         }
         what @ ("bench" | "counts") => {
