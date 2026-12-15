@@ -84,6 +84,8 @@ for n in map(int, a.sizes.split(",")):
                      inputTree_us=med([d["inputTree_us"] for d in first]), outputTree_us=med([d["outputTree_us"] for d in first]),
                      edit_us=med([d["edit_us"] for d in eds]), repair_us=med([d["repair_us"] for d in eds]),
                      reevals=med([d["reevals"] for d in eds]),
+                     counts={c: med([d[c] for d in eds if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
+                     first_counts={c: med([d[c] for d in first if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
                      native_sort_us=med([d["native_sort_us"] for d in eds if "native_sort_us" in d]),
                      peak_mb=med([d["peak_kb"] / 1024 for d in first if d.get("peak_kb")]))
             summary.append(s)

@@ -26,7 +26,9 @@
      listtree.exe history NAME MODE N K SEED EDITS history.json      (MODE list or tree; EDITS p:remove or p:VALUE, ...)
      listtree.exe bench MODE N K SEED EDITS
          Performance mode: one JSON line for the first run (spans inputTree and outputTree) and one per edit (spans
-         edit and repair), in microseconds, with the gets and re-evaluations of each line's spans. *)
+         edit and repair), in microseconds, with the engine's counts over each line's spans: puts, gets, forces,
+         misses (bodies run for want of a result), re-evaluations and reuses. MODE also sort-tree or sort-list: the
+         merge sort on the list tree, with a native sort of the edited input after each step, timed alone. *)
 
 open Adapton
 module LT = List_tree
@@ -136,11 +138,11 @@ let () =
           | _ -> ());
           let nat = if sort then Printf.sprintf ", \"native_sort_us\": %d" (native ()) else "" in
           let len = Array.length (v ()) in
-          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"gets\": %d, \"reevals\": %d%s}\n%!"
+          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"puts\": %d, \"gets\": %d, \"forces\": %d, \"misses\": %d, \"reevals\": %d, \"reuses\": %d%s}\n%!"
             mode n k label
             (match pos with Some p -> Printf.sprintf ", \"pos\": %d" p | None -> "")
             (String.concat ", " (Stdlib.List.map (fun (l, s) -> Printf.sprintf "\"%s_us\": %d" l (int_of_float (s *. 1e6))) spans))
-            len st.gets st.reevaluations nat;
+            len st.puts st.gets st.forces st.misses st.reevaluations st.reuses nat;
           reset_stats ())
   | _ ->
       prerr_endline "listtree.exe history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS";
