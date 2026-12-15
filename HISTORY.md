@@ -4,7 +4,7 @@ Each time the experiment is redone: the versions pinned, what was compared, and 
 
 ## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, and timed spans (1 of 4: adapton-ml)
 
-**Proposed** (WORKFLOW.md's situation 2), as the merge sort's precursor: two experiments, `listtree-list` and
+**Proposed** (WORKFLOW.md's situation 2), as the merge sort's treeFromList preparation step: two experiments, `listtree-list` and
 `listtree-tree`, and a second part of the standard, timed spans.
 
 **The program** (adapton-ml's `List_tree`), the merge sort's shape with an append where it merges:

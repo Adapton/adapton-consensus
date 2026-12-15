@@ -85,7 +85,7 @@ for ex in EXS:
                         edits, os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
             print(f"{ex['name']}: lean {s:.1f} s", flush=True)
     elif ex.get("kind") == "listtree":
-        # (the list-tree experiments, the merge sort's precursor: each driver's listtree binary, beside its merge sort's)
+        # (the list-tree experiments, the merge sort's treeFromList preparation step: each driver's listtree binary, beside its merge sort's)
         edits = ",".join(f"{p}:{v}" for p, v in ex["edits"])
         args = ["history", ex["name"], ex["mode"], str(ex["n"]), str(ex["k"]), str(ex["seed"]), edits]
         if a.fumola: run_fumola(ex, d)

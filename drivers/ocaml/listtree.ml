@@ -1,5 +1,5 @@
 (* The list-tree experiment in adapton-ml: the list-tree incremental isomorphism (adapton-ml's List_tree), the merge
-   sort's precursor. A list of named cells becomes a chunked level tree by a DCG; the tree is reduced to a chunk stream
+   sort's treeFromList preparation step. A list of named cells becomes a chunked level tree by a DCG; the tree is reduced to a chunk stream
    (reduceUp, each node lazily appending its left stream to its right one); the stream becomes the output level tree,
    as the merge sort's sorted stream does. Then edits to one element at a time, each repaired.
 
@@ -35,6 +35,9 @@ let in_space = Symbol.text "inputTree"
 let in_tree (k, head) = within_space in_space (fun () -> LT.from_list k head)
 let out_tree t = within_space (Symbol.text "outputTree") (fun () -> LT.out_tree (force t))
 let out_tree_root root = within_space (Symbol.text "outputTree") (fun () -> LT.out_tree (get root))
+let nat_le (a : int) b = a <= b
+let sort_tree (k, t) = within_space (Symbol.text "outputTree") (fun () -> LT.sort_tree k nat_le (force t))
+let sort_tree_root (k, root) = within_space (Symbol.text "outputTree") (fun () -> LT.sort_tree k nat_le (get root))
 
 let parse_edits s =
   Stdlib.List.filter_map
@@ -47,7 +50,7 @@ let parse_edits s =
 
 (* the experiment's program; [step label pos vals] after the first run and after each edit's repair, [vals] the
    output's values by peek *)
-let program ~tree_mode n k seed edits ~(step : string -> int option -> (unit -> int array) -> unit) =
+let program ?(sort = false) ~tree_mode n k seed edits ~(step : string -> int option -> (unit -> int array) -> unit) =
   let raw = Array.map (fun (i, x) -> (Symbol.nat i, x)) (Random.generate_random_input seed n) in
   let head = within_space (Symbol.text "inputList") (fun () -> cell (Symbol.text "inputHead") (List.of_array raw)) in
   ignore (LT.make_nil ());
@@ -60,7 +63,11 @@ let program ~tree_mode n k seed edits ~(step : string -> int option -> (unit -> 
           None))
   in
   let out =
-    match root with Some r -> thunk (Symbol.text "OutTree") out_tree_root r | None -> thunk (Symbol.text "OutTree") out_tree tree
+    match (root, sort) with
+    | Some r, false -> thunk (Symbol.text "OutTree") out_tree_root r
+    | None, false -> thunk (Symbol.text "OutTree") out_tree tree
+    | Some r, true -> thunk (Symbol.text "OutTree") sort_tree_root (k, r)
+    | None, true -> thunk (Symbol.text "OutTree") sort_tree (k, tree)
   in
   timed "outputTree" (fun () -> ignore (force out));
   let vals () = match peek_thunk out with Some t -> LT.peek_out_vals t | None -> [||] in
@@ -106,14 +113,34 @@ let () =
       set_mode Performance;
       clock := Unix.gettimeofday;
       reset_stats ();
-      program ~tree_mode:(mode = "tree") n k seed (parse_edits a.(6)) ~step:(fun label pos v ->
+      let sort = String.length mode > 5 && String.sub mode 0 5 = "sort-" in
+      let tree_mode = mode = "tree" || mode = "sort-tree" in
+      (* (the baseline: the edited input, kept by the driver outside the DCG, sorted natively with Array.stable_sort
+         after each step, timed alone) *)
+      let raw = Random.generate_random_input seed n in
+      let alive = Array.make n true and value = Array.map snd raw in
+      let edits = parse_edits a.(6) in
+      let remaining = ref edits in
+      let native () =
+        let xs = Array.of_list (Stdlib.List.filteri (fun i _ -> alive.(i)) (Array.to_list value)) in
+        let t = Unix.gettimeofday () in
+        Array.stable_sort compare xs;
+        int_of_float ((Unix.gettimeofday () -. t) *. 1e6)
+      in
+      program ~sort ~tree_mode n k seed edits ~step:(fun label pos v ->
           let spans = take_spans () and st = stats () in
+          (match (pos, !remaining) with
+          | Some _, (p, e) :: rest ->
+              (match e with None -> alive.(p) <- false | Some x -> value.(p) <- x);
+              remaining := rest
+          | _ -> ());
+          let nat = if sort then Printf.sprintf ", \"native_sort_us\": %d" (native ()) else "" in
           let len = Array.length (v ()) in
-          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"gets\": %d, \"reevals\": %d}\n%!"
+          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"gets\": %d, \"reevals\": %d%s}\n%!"
             mode n k label
             (match pos with Some p -> Printf.sprintf ", \"pos\": %d" p | None -> "")
             (String.concat ", " (Stdlib.List.map (fun (l, s) -> Printf.sprintf "\"%s_us\": %d" l (int_of_float (s *. 1e6))) spans))
-            len st.gets st.reevaluations;
+            len st.gets st.reevaluations nat;
           reset_stats ())
   | _ ->
       prerr_endline "listtree.exe history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS";

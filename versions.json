@@ -11,7 +11,7 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "54d49210283fce41746368827a616e6b9ed52da7",
+    "commit": "edf1280ee6c9e69d66b1f341380c22508a282f44",
     "note": "the list-tree branch (proposal, unmerged): main with Adapton/adapton-ml#4, plus List_tree"
   },
   "adapton-lean": {
