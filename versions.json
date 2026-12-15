@@ -1,22 +1,22 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "93a4900345e655e5dfe190d947697afa547567b2",
-    "note": "main, with Adapton/fumola#164 merged: getAt, hashTrie.fumola, loop.fumola"
+    "commit": "eeece48df692b238a460457ea848502c9ca24b15",
+    "note": "main, with Adapton/fumola#165 merged: timed spans with their counts, listTree.fumola (standard version 3)"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "649299b31bc410de10e85462de74aac77258d7df",
-    "note": "the list-tree branch (Adapton/adapton-rs#5, unmerged): main with List_tree (its merge sort too), timed spans with their counts, thunk_at and Timing mode"
+    "commit": "fc0caa58da8b0253d449ae86a88edc108c30614c",
+    "note": "main, with Adapton/adapton-rs#5 merged: List_tree and its merge sort, timed spans with their counts, Timing mode (standard version 3)"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "34de501c79bb2f0a85b7b2b5854a924210ed4876",
-    "note": "the list-tree branch (proposal, unmerged): main with Adapton/adapton-ml#4, plus List_tree"
+    "commit": "57a1eaca0d02813c0841bc6406d436e5b9612dd5",
+    "note": "main, with Adapton/adapton-ml#5 merged: List_tree and its merge sort, timed spans with their counts, Timing mode (standard version 3)"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "de3baf4c8d8f0c4e8a7aeec21c2cc2ae010ec91d",
-    "note": "main, with Adapton/adapton-lean#2 merged: the source organized for first-time readers (Core/, Lib/, Experiments/, Tests/), examples/typecheck"
+    "commit": "f341af0b365b6d89a9c558ef945f0bf177d9792e",
+    "note": "main, with Adapton/adapton-lean#3 merged: spans as a Span rule, counts from the derivation, the list-tree program (standard version 3)"
   }
 }

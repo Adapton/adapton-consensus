@@ -130,7 +130,8 @@ let () =
       let native () =
         let xs = Array.of_list (Stdlib.List.filteri (fun i _ -> alive.(i)) (Array.to_list value)) in
         let t = Unix.gettimeofday () in
-        Array.stable_sort compare xs;
+        (* (Int.compare: the comparison specialized to ints, as Rust's sort is, not the polymorphic compare) *)
+        Array.stable_sort Int.compare xs;
         int_of_float ((Unix.gettimeofday () -. t) *. 1e6)
       in
       program ~sort ~tree_mode n k seed edits ~step:(fun label pos v ->

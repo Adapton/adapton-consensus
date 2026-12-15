@@ -2,7 +2,28 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
-## 9. 2026-12-15: drafted, the merge sort on the list tree (stacked on entry 8's proposal; 1 of 4: adapton-ml)
+## 10. 2026-12-15: standard version 3 adopted, four of four
+
+**Merged together, as WORKFLOW.md's situation 2 says:** this repository's #9 (the list-tree experiments, their
+proposed standards, timed spans and their counts, the four drivers), then Adapton/adapton-rs#5, Adapton/adapton-lean#3,
+Adapton/adapton-ml#5 and Adapton/fumola#165, each with its `consensus-ref` back to `main` and its `consensus` check
+green against the standard on `main`. The standard is version 3: the merge sort (unchanged), `typecheck`
+(unchanged), `listtree-list` and `listtree-tree`.
+
+**Pinned:** each implementation's `main` at its merge commit (versions.json).
+
+**What the standard now holds every implementation to:** three parts, all read from the one history. The histories
+agree; where each timed span begins and ends in them agrees (`timeBegin` and `timeEnd`, taking no meta-time); and the
+engine's counts within each span agree (puts, gets, forces, misses, re-evaluations, reuses, on `timeEnd`). adapton-lean
+defines the history and the counts from its derivation tree. The list-tree incremental isomorphism (the merge sort's
+treeFromList preparation step) is in every member's library, its tree edits agreeing with editing the list and
+building the tree again. Each performance-oriented member has three modes: Timing (no history, no counts), Performance
+(counts) and History.
+
+**Next:** the merge sort on the list tree (`mergesort-tree`, `mergesort-list`, drafted in #10, HISTORY entry 9), to
+replace the `mergesort` experiment.
+
+## 9. 2026-12-15: drafted, the merge sort on the list tree (on standard version 3; adapton-ml and adapton-rs)
 
 **Drafted,** to follow entry 8 once it is settled: two experiments, `mergesort-tree` and `mergesort-list`, the merge
 sort as Matthew's lazyMergeSort built it before 2026-09, with the output tree added since. The input list becomes a
@@ -17,7 +38,7 @@ where that one appends. The same 24 edits as `listtree-*`, made to the tree (`me
 histories (33,624 and 35,831 events). On the laptop, 100,000 elements, K = 3: each repair 0.3 to 0.8 ms, against 17 to
 25 ms for OCaml's stable sort of the edited input.
 
-## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, and timed spans (1 of 4: adapton-ml)
+## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, timed spans and their counts (4 of 4)
 
 **Proposed** (WORKFLOW.md's situation 2), as the merge sort's treeFromList preparation step: two experiments, `listtree-list` and
 `listtree-tree`, and a second part of the standard, timed spans.
@@ -69,8 +90,15 @@ its histories; the merge sort and `typecheck` still agree with theirs. Performan
 the laptop: `inputTree` 120 to 141 ms, `outputTree` 344 to 358 ms; each `edit` 4 to 54 microseconds, each `repair` 53
 to 190 microseconds (11 to 18 thunks re-run).
 
-**The others follow:** adapton-rs next; Fumola and adapton-lean last (`drivers/fumola/gen.py` has no program for these
-yet).
+**The others follow:** adapton-rs (Adapton/adapton-rs#5) and adapton-lean (Adapton/adapton-lean#3) reproduce it, all
+three parts: 3 of 4. adapton-lean adds spans to its calculus (`timed l e`, a `Span` rule whose premise is `e`'s
+derivation) and defines each count from rule instances within the span: puts `Put-new` and `Put-match`, gets `E-get`
+and `E-getAt`, forces the program's own `E-force` and `E-forceAt`, misses `Force-miss`, re-evaluations
+`Repair-reevaluated`, reuses `Force-hit` and `Repair-aligned`. Then Fumola (Adapton/fumola#165:
+`timeBegin`/`timeEnd` in its engine and `adapton.fumola`, `collections/listTree.fumola`, `drivers/fumola/gen.py`'s
+program for both modes) reproduces it too, all three parts, every output right, the merge sort and `typecheck` still
+agreeing: 4 of 4. Its counts are the engine's own: puts and gets as it counted them, forces the program's own (no
+repair awaiting the edge), misses, re-evaluations, and reuses a clean hit or a repair that realigned every edge.
 
 ## 7. 2026-12-14: standard version 2 adopted, four of four
 

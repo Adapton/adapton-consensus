@@ -39,29 +39,6 @@ def edits_for(n):
     return ",".join(f"{p}:{v}" for p, v in out)
 
 
-rows = []
-with open(os.path.join(a.out, "bench.jsonl"), "w") as f:
-    for n in map(int, a.sizes.split(",")):
-        e = edits_for(n)
-        for r in range(a.rounds):
-            for mode in a.modes.split(","):
-                # (the timing rounds run "bench", in Timing mode, nothing counted; one more run, "counts", in
-                # Performance mode, gives the engine's counts, which do not vary between runs)
-                for impl, binary in (impls if r % 2 == 0 else impls[::-1]):
-                    for what in (["bench", "counts"] if r == 0 else ["bench"]):
-                        cmd = [binary, what, mode, str(n), str(a.k), str(a.seed), e]
-                        if TIME: cmd = [TIME, "-v"] + cmd
-                        p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
-                        if p.returncode:
-                            print(f"{impl} {mode} {n} {what}: failed\n{p.stderr[-1500:]}", flush=True); continue
-                        m = re.search(r"Maximum resident set size \(kbytes\): (\d+)", p.stderr)
-                        for line in p.stdout.splitlines():
-                            if not line.startswith("{"): continue
-                            d = json.loads(line); d.update(impl=impl, round=r, run=what, peak_kb=int(m.group(1)) if m else None)
-                            rows.append(d); f.write(json.dumps(d) + "\n")
-                        print(f"n {n} round {r} {mode} {impl} {what}", flush=True)
-
-
 def med(xs): return statistics.median(xs) if xs else None
 
 
@@ -70,38 +47,66 @@ def fmt_us(x):
     return f"{x / 1000:.1f} ms" if x >= 1000 else f"{x:.0f} µs"
 
 
-report = [f"# The list-tree program: timed spans (K = {a.k}, {a.edits} edits, {a.rounds} rounds, medians)", "",
-          "inputTree and outputTree: the first run. edit and repair: the median over every edit of every round. "
-          "Native sort: the edited input sorted by the language's own stable sort after each step (the merge sort's "
-          "modes only), the median over the same steps. Peak: the process's maximum resident memory.", ""]
-summary = []
+def write_report(sizes):
+    report = [f"# The list-tree program: timed spans (K = {a.k}, {a.edits} edits, {a.rounds} rounds, medians)", "",
+              "inputTree and outputTree: the first run. edit and repair: the median over every edit of every round. "
+              "Native sort: the edited input sorted by the language's own stable sort after each step (the merge sort's "
+              "modes only), the median over the same steps. Peak: the process's maximum resident memory.", ""]
+    summary = []
+    for n in sizes:
+        report += [f"## {n:,} elements", "", "| mode | impl | inputTree | outputTree | edit | repair | re-evaluations | native sort | peak |",
+                   "|---|---|---|---|---|---|---|---|---|"]
+        for mode in a.modes.split(","):
+            for impl, _ in impls:
+                allsel = [d for d in rows if d["n"] == n and d["mode"] == mode and d["impl"] == impl]
+                # (times and memory from the timing runs; counts from the counting run)
+                sel = [d for d in allsel if d.get("run") == "bench"]
+                first = [d for d in sel if d["step"] == "first"]
+                eds = [d for d in sel if d["step"] != "first"]
+                csel = [d for d in allsel if d.get("run") == "counts"]
+                cfirst = [d for d in csel if d["step"] == "first"]
+                ceds = [d for d in csel if d["step"] != "first"]
+                s = dict(n=n, mode=mode, impl=impl,
+                         inputTree_us=med([d["inputTree_us"] for d in first]), outputTree_us=med([d["outputTree_us"] for d in first]),
+                         edit_us=med([d["edit_us"] for d in eds]), repair_us=med([d["repair_us"] for d in eds]),
+                         reevals=med([d["reevals"] for d in ceds if "reevals" in d]),
+                         counts={c: med([d[c] for d in ceds if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
+                         first_counts={c: med([d[c] for d in cfirst if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
+                         native_sort_us=med([d["native_sort_us"] for d in eds if "native_sort_us" in d]),
+                         peak_mb=med([d["peak_kb"] / 1024 for d in first if d.get("peak_kb")]))
+                summary.append(s)
+                peak = "-" if s["peak_mb"] is None else f"{s['peak_mb']:.0f} MB"
+                report.append(f"| {mode} | {impl} | {fmt_us(s['inputTree_us'])} | {fmt_us(s['outputTree_us'])} | {fmt_us(s['edit_us'])} | "
+                              f"{fmt_us(s['repair_us'])} | {s['reevals'] if s['reevals'] is not None else '-'} | {fmt_us(s['native_sort_us'])} | "
+                              f"{peak} |")
+        report.append("")
+    open(os.path.join(a.out, "report.md"), "w").write("\n".join(report) + "\n")
+    json.dump(summary, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
+    print("\n".join(report))
+
+
+rows = []
+done = []
+f = open(os.path.join(a.out, "bench.jsonl"), "w")
 for n in map(int, a.sizes.split(",")):
-    report += [f"## {n:,} elements", "", "| mode | impl | inputTree | outputTree | edit | repair | re-evaluations | native sort | peak |",
-               "|---|---|---|---|---|---|---|---|---|"]
-    for mode in a.modes.split(","):
-        for impl, _ in impls:
-            allsel = [d for d in rows if d["n"] == n and d["mode"] == mode and d["impl"] == impl]
-            # (times and memory from the timing runs; counts from the counting run)
-            sel = [d for d in allsel if d.get("run") == "bench"]
-            first = [d for d in sel if d["step"] == "first"]
-            eds = [d for d in sel if d["step"] != "first"]
-            csel = [d for d in allsel if d.get("run") == "counts"]
-            cfirst = [d for d in csel if d["step"] == "first"]
-            ceds = [d for d in csel if d["step"] != "first"]
-            s = dict(n=n, mode=mode, impl=impl,
-                     inputTree_us=med([d["inputTree_us"] for d in first]), outputTree_us=med([d["outputTree_us"] for d in first]),
-                     edit_us=med([d["edit_us"] for d in eds]), repair_us=med([d["repair_us"] for d in eds]),
-                     reevals=med([d["reevals"] for d in ceds if "reevals" in d]),
-                     counts={c: med([d[c] for d in ceds if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
-                     first_counts={c: med([d[c] for d in cfirst if c in d]) for c in ("puts", "gets", "forces", "misses", "reevals", "reuses")},
-                     native_sort_us=med([d["native_sort_us"] for d in eds if "native_sort_us" in d]),
-                     peak_mb=med([d["peak_kb"] / 1024 for d in first if d.get("peak_kb")]))
-            summary.append(s)
-            peak = "-" if s["peak_mb"] is None else f"{s['peak_mb']:.0f} MB"
-            report.append(f"| {mode} | {impl} | {fmt_us(s['inputTree_us'])} | {fmt_us(s['outputTree_us'])} | {fmt_us(s['edit_us'])} | "
-                          f"{fmt_us(s['repair_us'])} | {s['reevals'] if s['reevals'] is not None else '-'} | {fmt_us(s['native_sort_us'])} | "
-                          f"{peak} |")
-    report.append("")
-open(os.path.join(a.out, "report.md"), "w").write("\n".join(report) + "\n")
-json.dump(summary, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
-print("\n".join(report))
+    e = edits_for(n)
+    for r in range(a.rounds):
+        for mode in a.modes.split(","):
+            # (the timing rounds run "bench", in Timing mode, nothing counted; one more run, "counts", in
+            # Performance mode, gives the engine's counts, which do not vary between runs)
+            for impl, binary in (impls if r % 2 == 0 else impls[::-1]):
+                for what in (["bench", "counts"] if r == 0 else ["bench"]):
+                    cmd = [binary, what, mode, str(n), str(a.k), str(a.seed), e]
+                    if TIME: cmd = [TIME, "-v"] + cmd
+                    p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+                    if p.returncode:
+                        print(f"{impl} {mode} {n} {what}: failed\n{p.stderr[-1500:]}", flush=True); continue
+                    m = re.search(r"Maximum resident set size \(kbytes\): (\d+)", p.stderr)
+                    for line in p.stdout.splitlines():
+                        if not line.startswith("{"): continue
+                        d = json.loads(line); d.update(impl=impl, round=r, run=what, peak_kb=int(m.group(1)) if m else None)
+                        rows.append(d); f.write(json.dumps(d) + "\n")
+                    f.flush()
+                    print(f"n {n} round {r} {mode} {impl} {what}", flush=True)
+    done.append(n)
+    write_report(done)
