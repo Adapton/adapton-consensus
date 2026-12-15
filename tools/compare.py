@@ -73,6 +73,8 @@ def event(e):
     if "edgeId" in e: out.append(num(e["edgeId"]))
     if t == "forceBegin": out.append(("hit", mt(e["cacheHit"])) if "cacheHit" in e else ("miss",))
     if "outcome" in e: out.append(e["outcome"])
+    # (a timed span's begin or end: its label, so where each span begins and ends is part of the standard)
+    if "span" in e: out.append(e["span"])
     return tuple(out)
 
 

@@ -1,34 +1,40 @@
-(* The list-tree experiment in adapton-ml: a list of named cells becomes a chunked level tree, and the tree a list
-   again, each by a DCG (adapton-ml's List_tree), across edits to one element at a time. The precursor to the merge
-   sort's input tree: with it, a program can edit its input as a tree, knowing the list the tree stands for.
+(* The list-tree experiment in adapton-ml: the list-tree incremental isomorphism (adapton-ml's List_tree), the merge
+   sort's precursor. A list of named cells becomes a chunked level tree by a DCG; the tree is reduced to a chunk stream
+   (reduceUp, each node lazily appending its left stream to its right one); the stream becomes the output level tree,
+   as the merge sort's sorted stream does. Then edits to one element at a time, each repaired.
 
    Two ways to edit, one experiment each:
      - list: the edits go to the input list: the cell before the element is put, found by the driver's own record of
-       the list's order (no walk); the tree and the output list are repaired.
+       the list's order (no walk); the DCG repairs the tree and then the output.
      - tree: the input list is only read once, to build the tree; the edits go to the tree (List_tree.remove and
        List_tree.replace, which descend from its root), as removing or replacing on the list and building the tree
-       again from scratch would leave it; the output list is repaired.
+       again from scratch would leave it; the DCG repairs the output.
 
    The program, in both:
      inputHead := the list (space inputList, the cell after each element named by its symbol)
+     (nilChunks) := thunk { null }, the end of every stream
      InTree := thunk { within space inputTree { List_tree.from_list K (inputHead) } }
-     (tree only) treeRoot := force InTree
-     OutList := thunk { within space outputList { List_tree.to_list (force InTree, or get treeRoot) } }
-   The demand is OutList forced: the output list made (first run) or repaired (each edit), nothing more. After each
-   force, prints "OUT [...]": the output's values, read with peek (outside the semantics: no edge, no demand).
+     span inputTree:  force InTree (tree: treeRoot := force InTree)
+     OutTree := thunk { within space outputTree { List_tree.out_tree (force InTree, or get treeRoot) } }
+     span outputTree: force OutTree
+     for each edit:   span edit: the edit;  span repair: force OutTree
+   The spans are part of the history (timeBegin and timeEnd events), so the standard holds where each begins and ends;
+   the bench times exactly those spans, in performance mode, where no history is logged. The demand is the output
+   tree; "OUT [...]" (after outputTree and after each repair) is its values, read with peek: a correctness check,
+   outside the semantics.
 
      listtree.exe history NAME MODE N K SEED EDITS history.json      (MODE list or tree; EDITS p:remove or p:VALUE, ...)
      listtree.exe bench MODE N K SEED EDITS
-         Performance mode, no history: one JSON line for the first run and one per edit (the edit, then the output
-         forced again). *)
+         Performance mode: one JSON line for the first run (spans inputTree and outputTree) and one per edit (spans
+         edit and repair), in microseconds, with the gets and re-evaluations of each line's spans. *)
 
 open Adapton
 module LT = List_tree
 
 let in_space = Symbol.text "inputTree"
 let in_tree (k, head) = within_space in_space (fun () -> LT.from_list k head)
-let out_list t = within_space (Symbol.text "outputList") (fun () -> LT.to_list (force t))
-let out_list_root root = within_space (Symbol.text "outputList") (fun () -> LT.to_list (get root))
+let out_tree t = within_space (Symbol.text "outputTree") (fun () -> LT.out_tree (force t))
+let out_tree_root root = within_space (Symbol.text "outputTree") (fun () -> LT.out_tree (get root))
 
 let parse_edits s =
   Stdlib.List.filter_map
@@ -39,20 +45,27 @@ let parse_edits s =
       | _ -> None)
     (String.split_on_char ',' s)
 
-(* the experiment's program; [after] is called after the first run and after each edit, with the output forced *)
-let program ~tree_mode n k seed edits ~(first : (unit -> unit) -> (unit -> int array) -> unit) ~(after : int -> int -> int -> (unit -> unit) -> (unit -> int array) -> unit) =
+(* the experiment's program; [step label pos vals] after the first run and after each edit's repair, [vals] the
+   output's values by peek *)
+let program ~tree_mode n k seed edits ~(step : string -> int option -> (unit -> int array) -> unit) =
   let raw = Array.map (fun (i, x) -> (Symbol.nat i, x)) (Random.generate_random_input seed n) in
   let head = within_space (Symbol.text "inputList") (fun () -> cell (Symbol.text "inputHead") (List.of_array raw)) in
+  ignore (LT.make_nil ());
   let tree = thunk (Symbol.text "InTree") in_tree (k, head) in
-  let root = if tree_mode then Some (cell (Symbol.text "treeRoot") (force tree)) else None in
-  let out =
-    match root with Some r -> thunk (Symbol.text "OutList") out_list_root r | None -> thunk (Symbol.text "OutList") out_list tree
+  let root =
+    timed "inputTree" (fun () ->
+        if tree_mode then Some (cell (Symbol.text "treeRoot") (force tree))
+        else (
+          ignore (force tree);
+          None))
   in
-  (* (forcing OutList makes or repairs the output, which is all the experiment demands; its values are read back with peek, outside the semantics, recording no edge) *)
-  let vals () = LT.peek_vals (force out) in
-  let force_out () = ignore (force out) in
-  first force_out vals;
-  (* the driver's record of the list: each position's neighbour before it, and its position, by symbol *)
+  let out =
+    match root with Some r -> thunk (Symbol.text "OutTree") out_tree_root r | None -> thunk (Symbol.text "OutTree") out_tree tree
+  in
+  timed "outputTree" (fun () -> ignore (force out));
+  let vals () = match peek_thunk out with Some t -> LT.peek_out_vals t | None -> [||] in
+  step "first" None vals;
+  (* the driver's record of the list, made outside every span: each position's neighbours, and positions by symbol *)
   let pos_tbl = Hashtbl.create n in
   Array.iteri (fun i (s, _) -> Hashtbl.replace pos_tbl s i) raw;
   let pos s = Hashtbl.find pos_tbl s in
@@ -61,18 +74,18 @@ let program ~tree_mode n k seed edits ~(first : (unit -> unit) -> (unit -> int a
   Stdlib.List.iteri
     (fun j (p, edit) ->
       let s = fst raw.(p) in
-      let te = Unix.gettimeofday () in
-      (match (edit, root) with
-      | None, Some r -> LT.remove ~pos ~space:in_space r s
-      | Some x, Some r -> LT.replace ~pos r s x
-      | None, None -> put (list_cell prev.(p)) (get (list_cell p))
-      | Some x, None -> put (list_cell prev.(p)) (Some { List.element = x; symbol = s; next = list_cell p }));
-      (if edit = None then begin
-         if prev.(p) >= 0 then next.(prev.(p)) <- next.(p);
-         if next.(p) >= 0 then prev.(next.(p)) <- prev.(p)
-       end);
-      let edit_us = int_of_float ((Unix.gettimeofday () -. te) *. 1e6) in
-      after j p edit_us force_out vals)
+      timed "edit" (fun () ->
+          match (edit, root) with
+          | None, Some r -> LT.remove ~pos ~space:in_space r s
+          | Some x, Some r -> LT.replace ~pos r s x
+          | None, None -> put (list_cell prev.(p)) (get (list_cell p))
+          | Some x, None -> put (list_cell prev.(p)) (Some { List.element = x; symbol = s; next = list_cell p }));
+      timed "repair" (fun () -> ignore (force out));
+      if edit = None then begin
+        if prev.(p) >= 0 then next.(prev.(p)) <- next.(p);
+        if next.(p) >= 0 then prev.(next.(p)) <- prev.(p)
+      end;
+      step (Printf.sprintf "edit %d" j) (Some p) vals)
     edits
 
 let print_out a = print_endline ("OUT [" ^ String.concat ", " (Array.to_list (Array.map string_of_int a)) ^ "]")
@@ -84,31 +97,24 @@ let () =
   | "history" ->
       let tree_mode = a.(3) = "tree" and n, k, seed = (i 4, i 5, i 6) in
       set_mode History;
-      program ~tree_mode n k seed (parse_edits a.(7)) ~first:(fun _ v -> print_out (v ())) ~after:(fun _ _ _ _ v -> print_out (v ()));
+      program ~tree_mode n k seed (parse_edits a.(7)) ~step:(fun _ _ v -> print_out (v ()));
       let oc = open_out a.(8) in
       output_string oc (History.to_json (history ()));
       close_out oc
   | "bench" ->
       let mode = a.(2) and n, k, seed = (i 3, i 4, i 5) in
       set_mode Performance;
-      let us t0 = int_of_float ((Unix.gettimeofday () -. t0) *. 1e6) in
-      let t0 = ref (Unix.gettimeofday ()) in
-      program ~tree_mode:(mode = "tree") n k seed (parse_edits a.(6))
-        ~first:(fun f v ->
-          f ();
-          let t = us !t0 and st = stats () in
+      clock := Unix.gettimeofday;
+      reset_stats ();
+      program ~tree_mode:(mode = "tree") n k seed (parse_edits a.(6)) ~step:(fun label pos v ->
+          let spans = take_spans () and st = stats () in
           let len = Array.length (v ()) in
-          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"first\", \"us\": %d, \"len\": %d, \"gets\": %d, \"reevals\": %d}\n%!"
-            mode n k t len st.gets st.reevaluations;
-          reset_stats ();
-          t0 := Unix.gettimeofday ())
-        ~after:(fun j p edit_us f v ->
-          (* (the edit and the repair alone: the driver's own bookkeeping between edits is not timed) *)
-          let tf = Unix.gettimeofday () in
-          f ();
-          let t = edit_us + us tf and st = stats () in
-          let len = Array.length (v ()) in
-          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"edit %d\", \"pos\": %d, \"us\": %d, \"edit_us\": %d, \"len\": %d, \"gets\": %d, \"reevals\": %d}\n%!"
-            mode n k j p t edit_us len st.gets st.reevaluations;
+          Printf.printf "{\"exp\": \"listtree\", \"mode\": \"%s\", \"n\": %d, \"k\": %d, \"step\": \"%s\"%s, %s, \"len\": %d, \"gets\": %d, \"reevals\": %d}\n%!"
+            mode n k label
+            (match pos with Some p -> Printf.sprintf ", \"pos\": %d" p | None -> "")
+            (String.concat ", " (Stdlib.List.map (fun (l, s) -> Printf.sprintf "\"%s_us\": %d" l (int_of_float (s *. 1e6))) spans))
+            len st.gets st.reevaluations;
           reset_stats ())
-  | _ -> prerr_endline "listtree.exe history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS"; exit 2
+  | _ ->
+      prerr_endline "listtree.exe history NAME MODE N K SEED EDITS out.json | bench MODE N K SEED EDITS";
+      exit 2

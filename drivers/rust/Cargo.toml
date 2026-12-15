@@ -17,3 +17,8 @@ path = "src/main.rs"
 [[bin]]
 name = "typecheck"
 path = "src/bin/typecheck.rs"
+
+# the list-tree experiments (listtree.ml's port): a list as a chunked level tree and back, edits on either side
+[[bin]]
+name = "listtree"
+path = "src/bin/listtree.rs"
