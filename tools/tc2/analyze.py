@@ -37,6 +37,9 @@ def analyze(path):
                             repair,scratch = map(median,zip(*times[1:]))
                             cases.setdefault(key, []).append((build,repair,initial,scratch))
         assert next(rows,None) is None
+    return summarize(cases)
+
+def summarize(cases):
     result = {}
     for key,runs in cases.items():
         med = tuple(map(median,zip(*runs)))

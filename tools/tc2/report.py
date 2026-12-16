@@ -1,10 +1,19 @@
-"""Generate the standalone page from the nine validated CSV files."""
+"""Generate the standalone page with the original nine ports and Core comparison rows."""
 from analyze import here, ports, sizes, levels, analyze, inf
 import json, math, csv
 from statistics import median
 
 reports = here.parents[1] / "reports"
 data = {l:analyze(here/"raw"/(l+".csv")) for l in ports}
+# Keep the original cohort and its prose totals separate from comparison rows.
+import sys
+sys.path.insert(0, str(here.parent / "tc3"))
+from measurements import read_grid
+core = {"ml": "OCaml · Core", "rs": "Rust · Core"}
+display = {**ports, **core}
+for lang in core:
+    data[lang] = read_grid(lang)["trie"]
+
 def fmt(x):
     return "—" if x==inf else f"{x:,}"
 def ms(x):
@@ -17,10 +26,10 @@ def table(head,rows):
 def figure():
     # Horizontal log scale, same reference line for both workloads.
     x=lambda v: 382+73*math.log2(v)
-    parts=['<svg viewBox="0 0 900 377" role="img" aria-label="Speed of repair relative to checking from scratch at 1,000 definitions, K zero">']
+    parts=['<svg viewBox="0 0 900 445" role="img" aria-label="Speed of repair relative to checking from scratch at 1,000 definitions, K zero">']
     for v in [.125,.25,.5,1,2,4,8,16,32,64]:
-        parts.append(f'<path d="M{x(v)} 40V348" stroke="var(--{"muted" if v==1 else "line"})"/><text x="{x(v)}" y="368" text-anchor="middle">{v}×</text>')
-    for i,(l,name) in enumerate(ports.items()):
+        parts.append(f'<path d="M{x(v)} 40V416" stroke="var(--{"muted" if v==1 else "line"})"/><text x="{x(v)}" y="436" text-anchor="middle">{v}×</text>')
+    for i,(l,name) in enumerate(display.items()):
         y=59+34*i
         parts.append(f'<text x="5" y="{y+4}">{name}</text>')
         for shape,color in enumerate(["accent","teal"]):
@@ -37,8 +46,8 @@ def totals(l):
     ymax=max(b+r*end,f+s*end)
     y=lambda t:166-134*t/ymax
     x=lambda e:49+330*e/end
-    return f'''<figure><b>{ports[l]} · K = {k}</b>
-    <svg viewBox="0 0 416 204" role="img" aria-label="{ports[l]} projected total cost crosses at {c} edits">
+    return f'''<figure><b>{display[l]} · K = {k}</b>
+    <svg viewBox="0 0 416 204" role="img" aria-label="{display[l]} projected total cost crosses at {c} edits">
     <path d="M49 30V166H380" fill="none" stroke="var(--muted)"/>
     <text x="49" y="19">{ymax/1000:.2f} s</text><text x="40" y="170" text-anchor="end">0</text>
     <path d="M49 {y(b)}L379 {y(b+r*end)}" stroke="var(--teal)" stroke-width="3"/>
@@ -98,9 +107,9 @@ def ratio(v):
     q=f"{s/r:.2f}×"
     return (f'<b style="color:var(--teal)">{q}</b>' if s>r else q)+(' ·' if w in (1,2) else '')
 for b,label in enumerate(["Small","Large"]):
-    content.append(f'<h3>{label} bodies</h3>'+table(["Port",*map(fmt,sizes)],[[f'<a href="#{l}">{name}</a>']+[ratio(data[l][b,n,0]) for n in sizes] for l,name in ports.items()]))
+    content.append(f'<h3>{label} bodies</h3>'+table(["Port",*map(fmt,sizes)],[[f'<a href="#{l}">{name}</a>']+[ratio(data[l][b,n,0]) for n in sizes] for l,name in display.items()]))
 wins=sum(observed(l) for l in ports)
-content.append(f'''<p>At 1,000 definitions with K = 0, {sum(d[0,1000,0][1]<d[0,1000,0][3] for d in data.values())} of nine small cases favored repair. With larger bodies the count rose to {sum(d[1,1000,0][1]<d[1,1000,0][3] for d in data.values())}. These are sampled sizes. The first winning size only bounds the transition.</p>
+content.append(f'''<p>At 1,000 definitions with K = 0, {sum(d[0,1000,0][1]<d[0,1000,0][3] for d in (data[l] for l in ports))} of nine small cases favored repair. With larger bodies the count rose to {sum(d[1,1000,0][1]<d[1,1000,0][3] for d in (data[l] for l in ports))}. These are sampled sizes. The first winning size only bounds the transition.</p>
 <h2 id="session">3. How many edits repay the graph?</h2>
 <p>Across the 648 measured sessions, Adapton spent less total time in <b>{wins}</b> through edit nine. This counts each actual build and all nine repairs against the corresponding ten fresh checks. The rest of this section projects beyond that short trace.</p>
 <pre><code>graph(e) = build + e × median repair
@@ -110,13 +119,16 @@ def choice(l,b):
     k=best(l,b,5000)
     build,r,f,s,c,w=data[l][b,5000,k]
     return [k,ms(build),ms(r),ms(s),fmt(c)]
-content.append(table(['5,000 defs','Small K','Build ms','Repair ms','Fresh ms','Edits','Large K','Build ms','Repair ms','Fresh ms','Edits'],[[name,*choice(l,0),*choice(l,1)] for l,name in ports.items()]))
-content.append('''<h3>Large bodies · 5,000 definitions</h3><p><b style="color:var(--teal)">Solid lines</b> include the graph build. <b style="color:var(--old)">Dashed lines</b> pay for a fresh check every time. Each panel uses its own linear scales. The dot marks the first projected win.</p><div class="plots">'''+''.join(totals(l) for l in ports)+'</div>')
+content.append(table(['5,000 defs','Small K','Build ms','Repair ms','Fresh ms','Edits','Large K','Build ms','Repair ms','Fresh ms','Edits'],[[name,*choice(l,0),*choice(l,1)] for l,name in display.items()]))
+content.append('''<h3>Large bodies · 5,000 definitions</h3><p><b style="color:var(--teal)">Solid lines</b> include the graph build. <b style="color:var(--old)">Dashed lines</b> pay for a fresh check every time. Each panel uses its own linear scales. The dot marks the first projected win.</p><div class="plots">'''+''.join(totals(l) for l in display)+'</div>')
 content.append('''<h2 id="ports">4. Inside each port</h2><p>Open any table to see all 24 configurations. Times are milliseconds. Wins count sweeps in which a median repair beat a median fresh check. The proposed follow-up tests come from reading the drivers. They have not been isolated by profiling.</p>''')
-for l,name in ports.items():
+for l,name in display.items():
     rows=[]
     for (b,n,k),(build,r,f,s,c,w) in data[l].items():
         rows.append([['Small','Large'][b],fmt(n),k,ms(build),ms(r),ms(f),ms(s),ratio(data[l][b,n,k]),f"{w}/3",fmt(c)])
+    if l in core:
+        content.append(f'<details id="{l}"><summary>{name}</summary>'+table(['Body','Defs','K','Build','Repair','First fresh','Fresh','Ratio','Wins','Edits'],rows)+'</details>')
+        continue
     content.append(f'<h3 id="{l}">{name}</h3><p>{notes[l]}</p><details><summary>{name} measurements and projected crossovers</summary>'+table(['Body','Defs','K','Build','Repair','First fresh','Fresh','Ratio','Wins','Edits'],rows)+f'</details><p class="meta"><a href="{src}/raw/{l}.csv">Samples</a> · <a href="{src}/patches/{l}.patch">Driver changes</a> · <a href="#top">Top ↑</a></p>')
 content.append(f'''<h2 id="method">5. What the timings include</h2>
 <p>Three measured sweeps followed six warm-up cases per port. Each configuration starts with a new graph. The build includes establishing the graph and demanding the final context. Repairs include locating and replacing the edited step and forcing the root. The fresh path checks every definition in order using a native map or table and collects the results. After timing, each driver compares all type codes and error counts with the incremental result. Reading every graph entry for this validation is outside the timer. These are local consistency checks, not a rerun of v4 event histories.</p>

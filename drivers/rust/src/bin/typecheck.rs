@@ -10,9 +10,12 @@
 //!       "OUT [...]": for each definition in order, its type's code times 100 plus its errors (Int 0, Float 1, Bool 2,
 //!       Unknown 3), as tools/typecheck_ref.py computes it from scratch. Writes the history to the file named.
 //!
+//!   typecheck study SHAPE N K trie|shallow|direct|shared [CYCLES]
+//!       Performance experiment with full result checks. See tools/tc3.
 //!   typecheck bench SHAPE N K [DEPTH]
 //!       Performance mode, no history: one JSON line per edit, as typecheck.ml's bench prints.
 use std::cell::Cell as StdCell;
+use std::rc::Rc;
 
 use adapton_rs::hash_trie::{self as h, HashTrie};
 use adapton_rs::loops::Loop;
@@ -252,9 +255,131 @@ fn parse_edits(s: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
+// Only for the generated, fixed-scope workload. Each name denotes exactly one
+// earlier step and replacements are closed. Loop writes that step's type.
+fn direct_check(e: &Exp) -> (Ty, i64) {
+    CHECKS.with(|c| c.set(c.get() + 1));
+    let found: Vec<_> = vars_of(e).into_iter().map(|x| {
+        let name = loops::value_name(&Symbol::text("defs"), &Symbol::text(&format!("def-{x}")));
+        (x, get(&cell_at::<Ty>(name)))
+    }).collect();
+    check(&|x| found.iter().find(|(y, _)| y == x).map(|(_, t)| *t), e)
+}
+
+fn direct_step(_: &Cell<Ty>, _: &Symbol, (x, e): &(String, Exp)) -> Ty {
+    let (t, errs) = memo(Symbol::text(&format!("check-{x}")), direct_check, e.clone());
+    put(&errors_cell(x), errs);
+    t
+}
+
+fn shared_step(_: &Cell<Ty>, _: &Symbol, (x, e): &(String, Rc<Exp>)) -> Ty {
+    let (t, errs) = memo(Symbol::text(&format!("check-{x}")), |arg: &Rc<Exp>| direct_check(arg), Rc::clone(e));
+    put(&errors_cell(x), errs);
+    t
+}
+
+fn fresh<E: std::borrow::Borrow<Exp>>(defs: &[(String, E)]) -> Vec<i64> {
+    let mut env = std::collections::HashMap::with_capacity(defs.len());
+    defs.iter().map(|(x, e)| {
+        let (t, errors) = check(&|y| env.get(y).copied(), e.borrow());
+        env.insert(x.as_str(), t);
+        100 * ty_code(t) + errors
+    }).collect()
+}
+
+enum Study {
+    Trie(Run),
+    Direct(Vec<(String, Exp)>, Loop<(String, Exp), Ty>),
+    Shared(Vec<(String, Rc<Exp>)>, Loop<(String, Rc<Exp>), Ty>),
+}
+
+impl Study {
+    fn record(&self, start: std::time::Instant) {
+        let elapsed = start.elapsed().as_nanos();
+        let count = CHECKS.with(|c| c.get());
+        let t = std::time::Instant::now();
+        let (codes, chunks) = match self {
+            Study::Trie(r) => (fresh(&r.defs), r.lp.chunk_count()),
+            Study::Direct(defs, lp) => (fresh(defs), lp.chunk_count()),
+            Study::Shared(defs, lp) => (fresh(defs), lp.chunk_count()),
+        };
+        let plain = t.elapsed().as_nanos();
+        let mut line = format!("{elapsed} {plain} {count} {chunks} ");
+        for (j, code) in codes.iter().enumerate() {
+            let x = match self {
+                Study::Trie(r) => &r.defs[j].0,
+                Study::Direct(defs, _) => &defs[j].0,
+                Study::Shared(defs, _) => &defs[j].0,
+            };
+            let ty = match self {
+                Study::Trie(r) => {
+                    let ctx = get(r.lp.value_after(codes.len() - 1));
+                    h::find(&ctx, &Symbol::text(x)).unwrap()
+                }
+                Study::Direct(_, lp) => get(lp.value_after(j)),
+                Study::Shared(_, lp) => get(lp.value_after(j)),
+            };
+            assert_eq!(*code, 100 * ty_code(ty) + get(&errors_cell(x)), "{x}");
+            use std::fmt::Write;
+            write!(line, "{code},").unwrap();
+        }
+        println!("{line}");
+    }
+}
+
+fn study(shape: &str, n: usize, k: u64, variant: &str, cycles: usize) {
+    assert!(n >= 2 && cycles > 0 && matches!(shape, "small" | "large"));
+    set_history_mode(false);
+    let defs = program(shape == "large", n);
+    let start = std::time::Instant::now();
+    let mut run = match variant {
+        "direct" => {
+            let items = defs.iter().map(|(x, e)| (Symbol::text(&format!("def-{x}")), (x.clone(), e.clone()))).collect();
+            let lp = Loop::new(Symbol::text("defs"), k, items, TUnknown, direct_step);
+            lp.run();
+            Study::Direct(defs, lp)
+        }
+        "shared" => {
+            let defs: Vec<_> = defs.into_iter().map(|(x, e)| (x, Rc::new(e))).collect();
+            let items = defs.iter().map(|(x, e)| (Symbol::text(&format!("def-{x}")), (x.clone(), Rc::clone(e)))).collect();
+            let lp = Loop::new(Symbol::text("defs"), k, items, TUnknown, shared_step);
+            lp.run();
+            Study::Shared(defs, lp)
+        }
+        "trie" | "shallow" => {
+            let depth = (variant == "shallow").then(|| h::depth_for(None, defs.len()).saturating_sub(3));
+            Study::Trie(setup(k, defs, depth))
+        }
+        _ => panic!("unknown variant {variant}"),
+    };
+    run.record(start);
+    for i in (0..cycles).flat_map(|_| [0, n / 2, n - 1]) {
+        for op in ["same", "new", "orig"] {
+            CHECKS.with(|c| c.set(0));
+            let e = edit_exp(i, op);
+            let start = std::time::Instant::now();
+            match &mut run {
+                Study::Trie(r) => edit(r, 2*i, e),
+                Study::Shared(defs, lp) => {
+                    defs[2*i].1 = Rc::new(e);
+                    lp.replace(2*i, defs[2*i].clone());
+                    lp.run();
+                }
+                Study::Direct(defs, lp) => {
+                    defs[2*i].1 = e;
+                    lp.replace(2*i, defs[2*i].clone());
+                    lp.run();
+                }
+            }
+            run.record(start);
+        }
+    }
+}
+
 fn run() {
     let a: Vec<String> = std::env::args().collect();
     match a[1].as_str() {
+        "study" => study(&a[2], a[3].parse().unwrap(), a[4].parse().unwrap(), &a[5], a.get(6).map_or(1, |s| s.parse().unwrap())),
         "history" => {
             let large = a[3] == "large";
             let (n, k): (usize, u64) = (a[4].parse().unwrap(), a[5].parse().unwrap());
