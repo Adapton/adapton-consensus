@@ -98,14 +98,14 @@ was compared, and what happened.
 |---|---|
 | the experiments, the four drivers, the comparison, this repository's CI on every push | in place |
 | `versions.json` and `HISTORY.md` | in place |
-| the standard committed as a file, with a version number (`standard/`, version 1) | in place |
+| the versioned standard in [`standard/`](standard), currently v4 | in place |
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for all nine registered members, including [Lean](https://github.com/Adapton/adapton-lean/blob/main/.github/workflows/ci.yml) |
 | core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports Fumola separately | in place ([HISTORY](HISTORY.md) entry 12) |
 | a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |
-| adapton-hs, adapton-rkt and adapton-mo run by this repository's CI | to do: each has, or will have, its own `consensus` check first |
+| central runs for Haskell, Racket, Motoko, TypeScript and Python | pending. Each runs its own `consensus` check |
 | the nightly run against the members' `main` branches | to do |
-| a second experiment: type checking (`typecheck`), with a hash trie and a loop in each library | in place: standard version 2 ([HISTORY](HISTORY.md) entries 6 and 7) |
-| a third experiment: the 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
+| type checking (`typecheck`), with a hash trie and a loop in each library | in place: standard version 2 ([HISTORY](HISTORY.md) entries 6 and 7) |
+| the proposed 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
 
 The `consensus-ref` file was first used for a change of driver rather than of semantics: when adapton-ml's library was
 renamed `adapton`, its pull request checked against a branch here whose OCaml driver linked the new name, and both
