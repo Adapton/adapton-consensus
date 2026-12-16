@@ -25,9 +25,9 @@ has its own notion of functions and values.
 
 ## The experiments
 
-The standard is **version 2** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 7): two experiments, named in
-[`experiments.json`](experiments.json), each run by all four in the same steps, in the same order, and agreed on item
-for item.
+The standard is **version 4** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 13): six experiments, named in
+[`experiments.json`](experiments.json), each run by every member in the same steps, in the same order, and agreed on
+item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
 
 **`mergesort`**: report 92's lazy incremental merge sort (balanced chunked, the whole output demanded), 300 elements,
 chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept and repaired. Its outputs (the
@@ -39,6 +39,17 @@ one definition at a time is edited: replaced by a term of the same type, by a Fl
 context is a **hash trie** read by **projected gets**, its definitions a **loop** (a level tree of thunks passing a
 value from step to step by destination), each definition's check a thunk. Its outputs (each definition's type and
 errors after each repair) must equal the statics from scratch ([`tools/typecheck_ref.py`](tools/typecheck_ref.py)).
+
+**`listtree-list`, `listtree-tree`** (version 3): the list-tree incremental isomorphism, the merge sort's treeFromList
+preparation step. A list of named cells becomes a chunked level tree by a DCG; `reduceUp` turns the tree into a chunk
+stream, and the stream becomes the output level tree. Then 24 edits, made to the list or to the tree, each repaired.
+The demand is the output tree. Timed spans mark `inputTree` and `outputTree`, then `edit` and `repair` for each edit.
+
+**`mergesort-tree`, `mergesort-list`** (version 4): the merge sort on the list tree: the same program with a merge
+where that one appends. Each leaf's chunk is sorted (`chunkSort(head)`), each node's two sorted sides are merged
+lazily (within `cmerge(symbol)`), and the sorted stream becomes the output level tree. The same 24 edits and spans;
+the outputs must equal a sort of the list as edited so far. The older `mergesort` experiment, whose edits walk the
+list, is kept.
 
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|

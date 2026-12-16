@@ -104,7 +104,7 @@ was compared, and what happened.
 | the standard committed as a file, with a version number (`standard/`, version 1) | in place |
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for Fumola, adapton-rs and adapton-ml; to do for adapton-lean |
 | core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports each secondary member as agreeing or lagging | in place ([HISTORY](HISTORY.md) entry 12) |
-| a tag for each version of the standard (`v3`, ...), for a lagging member's `consensus-ref` | to do: tag `v3` |
+| a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |
 | adapton-hs, adapton-rkt and adapton-mo run by this repository's CI | to do: each has, or will have, its own `consensus` check first |
 | the nightly run against the members' `main` branches | to do |
 | a second experiment: type checking (`typecheck`), with a hash trie and a loop in each library | in place: standard version 2 ([HISTORY](HISTORY.md) entries 6 and 7) |

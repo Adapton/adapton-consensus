@@ -6,19 +6,19 @@
         "name": "adapton-ml",
         "repository": "Adapton/adapton-ml",
         "language": "OCaml",
-        "standard": 3
+        "standard": 4
       },
       {
         "name": "adapton-rs",
         "repository": "Adapton/adapton-rs",
         "language": "Rust",
-        "standard": 3
+        "standard": 4
       },
       {
         "name": "adapton-lean",
         "repository": "Adapton/adapton-lean",
         "language": "Lean 4",
-        "standard": 3
+        "standard": 4
       }
     ]
   },
@@ -29,7 +29,7 @@
         "name": "Fumola",
         "repository": "Adapton/fumola",
         "language": "Fumola (interpreter in Rust)",
-        "standard": 3,
+        "standard": 4,
         "status": "member",
         "note": "secondary because its checks are slow; it would be core if it were faster"
       },

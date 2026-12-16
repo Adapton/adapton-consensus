@@ -1,4 +1,4 @@
-{"version": 3, "experiment": "mergesort-tree",
+{"version": 4, "experiment": "mergesort-tree",
 "events": [
 [1, "addNode", ["inputList(300)", "Now", 1]],
 [1, "addEdge", 1001],

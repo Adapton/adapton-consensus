@@ -2,6 +2,21 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 13. 2026-12-15: standard version 4 adopted: the merge sort on the list tree (core three of three; Fumola too)
+
+**Adopted** under entry 12's rule: the three core members reproduce the two experiments drafted in entry 9,
+`mergesort-tree` and `mergesort-list`, item for item, spans and counts included (33,624 and 35,831 events). adapton-ml's
+histories are the standard; adapton-rs agreed from its list-tree port; adapton-lean from Adapton/adapton-lean#5, on its
+first run. Fumola, a secondary member, reproduces them too (Adapton/fumola#167).
+
+**The standard is version 4:** six experiments. The first four are unchanged, and so are the three parts every member
+agrees on (history, span placement, counts). The older `mergesort` experiment is kept: entry 9 proposed that these
+replace it, and whether to drop it is left for a later version.
+
+**Pinned for the adoption run:** adapton-ml and adapton-rs at their `main`s (adapton-rs with Adapton/adapton-rs#7's
+speed edits, histories unchanged), adapton-lean and Fumola at their `mergesort-tree` branches. Each is pinned at its
+merge commit afterwards.
+
 ## 12. 2026-12-15: core and secondary members
 
 **Decided by Matthew:** the members are in two groups from now on. **Core:** adapton-ml (OCaml), adapton-rs (Rust) and
