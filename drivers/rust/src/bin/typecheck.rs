@@ -376,9 +376,135 @@ fn study(shape: &str, n: usize, k: u64, variant: &str, cycles: usize) {
     }
 }
 
+// Source variables carry both a resolved slot and the current spelling.
+type Operand = (usize, usize);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Rhs {
+    Integer,
+    Real,
+    Plus(Operand, Operand),
+}
+
+fn slot(i: usize) -> Symbol {
+    Symbol::text(&format!("slot{i}"))
+}
+
+fn read_operand((i, spelling): Operand) -> Ty {
+    let dest = loops::value_name(&Symbol::text("rename"), &slot(i));
+    let (actual, code) = get(&cell_at::<(usize, i64)>(dest));
+    assert_eq!(actual, spelling, "stale spelling");
+    if code >= 100 { TFloat } else { TInt }
+}
+
+fn check_rhs(rhs: &Rhs) -> i64 {
+    CHECKS.with(|c| c.set(c.get() + 1));
+    match *rhs {
+        Rhs::Integer => 0,
+        Rhs::Real => 100,
+        Rhs::Plus(a, b) => {
+            let left = read_operand(a);
+            let right = read_operand(b);
+            check(&|x| Some(if x == "l" { left } else { right }),
+                  &bin("+", Var("l".into()), Var("r".into()))).1
+        }
+    }
+}
+
+fn rename_step(_: &Cell<(usize, i64)>, s: &Symbol, input: &(usize, Rhs)) -> (usize, i64) {
+    (input.0, memo(s.tag("check"), check_rhs, input.1))
+}
+
+fn rename(spec: &str, k: u64, edits: &str, output: &str) {
+    use std::time::Instant;
+    let perf = output == "-";
+    set_history_mode(!perf);
+    let operand = |s: &str| {
+        let i: usize = s.parse().unwrap();
+        (i, i + 1)
+    };
+    let mut defs: Vec<_> = spec.split(',').enumerate().map(|(i, term)| {
+        let rhs = match term {
+            "I" => Rhs::Integer,
+            "F" => Rhs::Real,
+            _ => {
+                let (a, b) = term.split_once('.').unwrap();
+                Rhs::Plus(operand(a), operand(b))
+            }
+        };
+        (i + 1, rhs)
+    }).collect();
+    let start = Instant::now();
+    let items = defs.iter().enumerate().map(|(i, d)| (slot(i), *d)).collect();
+    let mut lp = Loop::new(Symbol::text("rename"), k, items, (0, 0), rename_step);
+    for (turn, edit) in std::iter::once(None).chain(edits.split(',').map(Some)).enumerate() {
+        let mut repair = start;
+        let mut rewrite = 0;
+        if let Some(index) = edit {
+            CHECKS.with(|c| c.set(0));
+            let t = Instant::now();
+            let target: usize = index.parse().unwrap();
+            let old = defs[target].0;
+            let fresh = defs.len() + turn;
+            let update = |(i, x)| (i, if x == old { fresh } else { x });
+            let mut changed = Vec::new();
+            for (j, (x, rhs)) in defs.iter_mut().enumerate() {
+                let body = match *rhs {
+                    Rhs::Plus(a, b) => Rhs::Plus(update(a), update(b)),
+                    other => other,
+                };
+                if target == j || body != *rhs {
+                    if target == j { *x = fresh; }
+                    *rhs = body;
+                    changed.push(j);
+                }
+            }
+            repair = Instant::now();
+            rewrite = repair.duration_since(t).as_nanos();
+            for j in changed { lp.replace(j, defs[j]); }
+        }
+        lp.run();
+        let elapsed = repair.elapsed().as_nanos();
+        if perf {
+            let t = Instant::now();
+            let mut env = std::collections::HashMap::with_capacity(defs.len());
+            let codes: Vec<_> = defs.iter().map(|(name, rhs)| {
+                let (ty, errors) = match *rhs {
+                    Rhs::Integer => (TInt, 0),
+                    Rhs::Real => (TFloat, 0),
+                    Rhs::Plus((_, a), (_, b)) => {
+                        let (left, right) = (env[&a], env[&b]);
+                        check(&|x| Some(if x == "l" { left } else { right }),
+                              &bin("+", Var("l".into()), Var("r".into())))
+                    }
+                };
+                env.insert(*name, ty);
+                100 * ty_code(ty) + errors
+            }).collect();
+            let plain = t.elapsed().as_nanos();
+            for (i, code) in codes.iter().enumerate() {
+                assert_eq!(*code, get(lp.value_after(i)).1);
+            }
+            println!("TIME {rewrite} {elapsed} {plain} {}", CHECKS.with(|c| c.get()));
+        }
+        let mut row = Vec::new();
+        for (i, (name, rhs)) in defs.iter().enumerate() {
+            let (x, code) = get(lp.value_after(i));
+            assert_eq!(x, *name);
+            let (a, b) = match rhs {
+                Rhs::Plus(a, b) => (a.1, b.1),
+                _ => (0, 0),
+            };
+            row.push(format!("{x},{a},{b},{code}"));
+        }
+        println!("OUT [{}]", row.join(","));
+    }
+    if !perf { std::fs::write(output, history::into_json(&history())).unwrap(); }
+}
+
 fn run() {
     let a: Vec<String> = std::env::args().collect();
     match a[1].as_str() {
+        "rename" => rename(&a[2], a[3].parse().unwrap(), &a[4], &a[5]),
         "study" => study(&a[2], a[3].parse().unwrap(), a[4].parse().unwrap(), &a[5], a.get(6).map_or(1, |s| s.parse().unwrap())),
         "history" => {
             let large = a[3] == "large";

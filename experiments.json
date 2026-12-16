@@ -464,5 +464,23 @@
         479
       ]
     ]
+  },
+  {
+    "name": "typecheck-rename-8",
+    "kind": "rename",
+    "about": "Rename a used binder and every occurrence to a fresh spelling, then force the loop once. Observe spelling, both uses and the type/error code at each stable slot.",
+    "n": 8,
+    "k": 0,
+    "seed": 27,
+    "renames": 5
+  },
+  {
+    "name": "typecheck-rename-17",
+    "kind": "rename",
+    "about": "Rename a used binder and every occurrence to a fresh spelling, then force the loop once. Observe spelling, both uses and the type/error code at each stable slot.",
+    "n": 17,
+    "k": 2,
+    "seed": 2026,
+    "renames": 5
   }
 ]

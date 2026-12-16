@@ -2,6 +2,15 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 17. 2026-12-16 · Version 5 adds two rename histories
+
+The unchanged [pins](versions.json) for OCaml `be22adc835`, Rust `0f490c5909` and Lean
+`c1b763e9f8` reproduced the five existing histories and agreed on both [rename cases](RENAME.md).
+The 8-definition case has 801 events, 124 node versions and 438 edges. The 17-definition
+case has 867 events, 109 node versions and 556 edges. All three agreed on every output.
+Names in the graph identify slots. A batch changes the spelling of a binder and all its uses
+before one loop demand. The five v4 files are unchanged. Secondary members remain at v4.
+
 ## 16. 2026-12-15: Julia and Elixir join at version 4
 
 [Julia](https://github.com/Adapton/adapton-jl/pull/1) at `d2345c0a10` and

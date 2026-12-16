@@ -3,14 +3,14 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-All thirteen registered members reproduce **v4**. Adoption requires agreement from the three core members.
+The three Core members reproduce **v5**. The ten secondary members remain at v4. Adoption requires agreement from the three core members.
 Secondary members can follow on their own schedule and record the version they reproduce.
 
 | Member | Language | Group | Standard |
 |---|---|---|---|
-| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v4 |
-| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v4 |
-| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v4 |
+| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v5 |
+| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v5 |
+| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v5 |
 | [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v4 |
 | [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v4 |
 | [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v4 |
@@ -48,9 +48,13 @@ separate from the consensus checks.
 
 ## The experiments
 
-The standard is **version 4** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 13): five experiments, named in
-[`experiments.json`](experiments.json), each run by every member in the same steps, in the same order, and agreed on
+The standard is **version 5** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 17): seven experiments, named in
+[`experiments.json`](experiments.json), each run by every Core member in the same steps, in the same order, and agreed on
 item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
+
+**`typecheck-rename-8` and `typecheck-rename-17`** run [seeded refactorings](RENAME.md) with stable slots.
+Each edit replaces a binder and all its uses before one demand. The oracle checks the rewritten program and its statics.
+[Report 002](https://adapton.github.io/adapton-consensus/reports/002/#rename) gives the larger performance runs.
 
 **`typecheck`**: a toy version of Hazel report 98's type-checking experiment. A program of top-level definitions (in a
 small language of integers, floats, variables, arithmetic, a comparison and `if`) has its statics kept up to date as
