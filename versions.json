@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "0c3151b4381bb824512d603ed1cc828404a09046",
-    "note": "the mergesort-tree branch (Adapton/fumola#167, to merge with this proposal if ready): the merge sort on the list tree"
+    "commit": "0833eb2440a22adca5338ebdffb31df7e13118ae",
+    "note": "main at Adapton/fumola#167's merge: the merge sort on the list tree (standard version 4), with #166's readability review"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
@@ -11,12 +11,12 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "57a1eaca0d02813c0841bc6406d436e5b9612dd5",
-    "note": "main, with Adapton/adapton-ml#5 merged: List_tree and its merge sort, timed spans with their counts, Timing mode (standard version 3)"
+    "commit": "be22adc835a7b253c8af45ea3886483bf2b586eb",
+    "note": "main at Adapton/adapton-ml#6's merge: the speed review (first runs x0.64, repairs x0.81, one same-job run) and #7, a removed edge no longer keeps what it saw alive"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "b83ac4af3d74407b550ed590100fafa020fb4a75",
-    "note": "the mergesort-tree branch (Adapton/adapton-lean#5, to merge with this proposal): the merge sort on the list tree"
+    "commit": "c1b763e9f81f86847772790e8725fb007f604b9d",
+    "note": "main at Adapton/adapton-lean#5's merge: the merge sort on the list tree (standard version 4), with #4's readability review"
   }
 }

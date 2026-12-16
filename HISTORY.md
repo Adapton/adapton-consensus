@@ -2,6 +2,20 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 14. 2026-12-15: every member pinned at its main, on standard version 4
+
+**Pinned:** Fumola `0833eb2440` (Adapton/fumola#167, its sort on the list tree, and #166), adapton-rs `0f490c5909`
+(Adapton/adapton-rs#7), adapton-ml `be22adc835` (Adapton/adapton-ml#6 and #7) and adapton-lean `c1b763e9f8`
+(Adapton/adapton-lean#5 and #4). Each `consensus-ref` is `main` again.
+
+**What changed in them since entry 13's adoption run:** no semantics. The four code reviews of 2026-12-15 (adapton-rs
+and adapton-ml for speed, adapton-lean and Fumola for readability) and adapton-ml#7, which fixes live-heap growth
+after the engine rework (a removed edge kept the value it had seen alive until its target's readers were compacted).
+Each passed its own `consensus` check against version 4.
+
+**Standing:** core three of three at version 4; Fumola, secondary, at version 4 too. adapton-hs and adapton-rkt have
+open pull requests that reproduce version 3; adapton-mo is not started.
+
 ## 13. 2026-12-15: standard version 4 adopted: the merge sort on the list tree (core three of three; Fumola too)
 
 **Adopted** under entry 12's rule: the three core members reproduce the two experiments drafted in entry 9,
