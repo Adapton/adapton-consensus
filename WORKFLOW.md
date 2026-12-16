@@ -15,12 +15,9 @@ reproduces it. Two are written for speed and one is a formalization, adapton-lea
 Lean 4, whose evaluator runs to give histories. It is an equal member, and its output is no more canonical than the
 others'.
 
-**The secondary members** are [Fumola](https://github.com/Adapton/fumola),
-[adapton-hs](https://github.com/Adapton/adapton-hs) (Haskell), [adapton-rkt](https://github.com/Adapton/adapton-rkt)
-(Racket) and [adapton-mo](https://github.com/Adapton/adapton-mo) (Motoko). **A secondary member follows when it can and
-never holds a version back.** Each records the version of the standard it reproduces; one that is behind the current
-version is **lagging**, and says so. Fumola is where Adapton's design is worked out, and it would be core if its checks
-were faster. adapton-rkt and adapton-mo are work in progress.
+**Secondary members** follow when they can and never hold a version back. See
+[the registry](members.json) for the current membership and the version each reproduces.
+A member behind the current version is **lagging**. Fumola is secondary because of its check time.
 
 - **Joining.** An implementation joins as a secondary member when it reproduces every experiment of the current
   standard and its repository has a `consensus` check.
@@ -53,7 +50,7 @@ that implementation's `main`:
 
 1. Each implementation repository has a required CI check, `consensus`. It checks out this repository at the
    standard's current version, builds its driver against the pull request's own code, runs every experiment, and
-   compares the result with the standard. (adapton-lean's check is still to do; see the table below.)
+   compares the result with the standard.
 2. A pull request whose history differs fails that check. The report names the first differing item in each of the
    three parts, with the items around it.
 3. The changed implementation agrees again before its pull request merges. The standard does not move.
@@ -101,14 +98,14 @@ was compared, and what happened.
 |---|---|
 | the experiments, the four drivers, the comparison, this repository's CI on every push | in place |
 | `versions.json` and `HISTORY.md` | in place |
-| the standard committed as a file, with a version number (`standard/`, version 1) | in place |
-| the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for Fumola, adapton-rs and adapton-ml; to do for adapton-lean |
-| core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports each secondary member as agreeing or lagging | in place ([HISTORY](HISTORY.md) entry 12) |
+| the versioned standard in [`standard/`](standard), currently v4 | in place |
+| the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for all nine registered members, including [Lean](https://github.com/Adapton/adapton-lean/blob/main/.github/workflows/ci.yml) |
+| core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports Fumola separately | in place ([HISTORY](HISTORY.md) entry 12) |
 | a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |
-| adapton-hs, adapton-rkt and adapton-mo run by this repository's CI | to do: each has, or will have, its own `consensus` check first |
+| central runs for Haskell, Racket, Motoko, TypeScript and Python | pending. Each runs its own `consensus` check |
 | the nightly run against the members' `main` branches | to do |
-| a second experiment: type checking (`typecheck`), with a hash trie and a loop in each library | in place: standard version 2 ([HISTORY](HISTORY.md) entries 6 and 7) |
-| a third experiment: the 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
+| type checking (`typecheck`), with a hash trie and a loop in each library | in place: standard version 2 ([HISTORY](HISTORY.md) entries 6 and 7) |
+| the proposed 500-element reallocation case (adapton-rs's `tests/repair_after_reallocation.rs`) | to do |
 
 The `consensus-ref` file was first used for a change of driver rather than of semantics: when adapton-ml's library was
 renamed `adapton`, its pull request checked against a branch here whose OCaml driver linked the new name, and both
