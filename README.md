@@ -1,14 +1,20 @@
 # adapton-consensus
 
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
-what each logged:
+what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-- [Fumola](https://github.com/Adapton/fumola), a language whose execution model is Adapton's, in Rust;
-- [adapton-rs](https://github.com/Adapton/adapton-rs), Adapton as a Rust library;
+**Core**: a new version of the standard needs all three.
 - [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library;
+- [adapton-rs](https://github.com/Adapton/adapton-rs), Adapton as a Rust library;
 - [adapton-lean](https://github.com/Adapton/adapton-lean), a formalization rather than an implementation: Adapton's
   graphical semantics in Lean 4, with a core calculus whose evaluator can be run to give concrete histories and reasoned
-  about in Lean. It joined in [HISTORY](HISTORY.md) entry 5, as an equal member.
+  about in Lean.
+
+**Secondary**: each follows when it can, and says which version it reproduces.
+- [Fumola](https://github.com/Adapton/fumola), a language whose execution model is Adapton's, in Rust: version 3;
+- [adapton-hs](https://github.com/Adapton/adapton-hs), in Haskell: joining;
+- [adapton-rkt](https://github.com/Adapton/adapton-rkt), in Racket: work in progress;
+- [adapton-mo](https://github.com/Adapton/adapton-mo), in Motoko: work in progress.
 
 Each keeps a **history** in its history mode: every event, every node version and every edge, in the order they
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks

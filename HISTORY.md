@@ -2,6 +2,33 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 12. 2026-12-15: core and secondary members
+
+**Decided by Matthew:** the members are in two groups from now on. **Core:** adapton-ml (OCaml), adapton-rs (Rust) and
+adapton-lean (Lean). A new version of the standard is adopted when these three reproduce it. **Secondary:** Fumola,
+adapton-hs (Haskell), adapton-rkt (Racket) and adapton-mo (Motoko). A secondary member follows when it can, records the
+version it reproduces, and is lagging when that is behind the current one. Fumola would be core if its checks were
+faster. adapton-rkt and adapton-mo are work in progress; adapton-hs reports all four version 3 experiments reproduced
+(Adapton/adapton-hs#1) and is to be checked and included.
+
+**Why:** with seven implementations, waiting for every one before a version moves would make the slowest one the
+pace of all. The core group is the threshold; the others show how far behind they are.
+
+**What changed here:** `members.json`; WORKFLOW.md and the README; `tools/run.py --secondary` (with the standard, the
+core members are compared with each other and with the standard, and that decides the run; each secondary member is
+compared with the standard on its own and reported as agreeing or lagging; an implementation run alone, as in its own
+`consensus` check, is still held to the standard strictly); this repository's CI no longer stops when Fumola's build
+fails. The standard itself is unchanged: version 3.
+
+## 11. 2026-12-15: adapton-rs pinned at its engine rework (Adapton/adapton-rs#6)
+
+**Pinned:** adapton-rs `5f2d10fa67`, `main` at Adapton/adapton-rs#6's merge: adapton-ml#4's engine rework (the ideas
+taken from Incremental), ported to Rust. The other three pins are unchanged.
+
+**What changed:** speed and memory only. #6's `consensus` check compared its histories, timed spans and counts with the
+standard on `main` (version 3) and found them the same, so no standard file changes. On CI, the merge sort on the tree
+at 100,000 elements: repair 3.3 -> 0.53 ms, peak memory 1,944 -> 296 MB.
+
 ## 10. 2026-12-15: standard version 3 adopted, four of four
 
 **Merged together, as WORKFLOW.md's situation 2 says:** this repository's #9 (the list-tree experiments, their
