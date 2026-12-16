@@ -55,8 +55,9 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
-      - name: Fumola (fumola-eval)
+      - name: Fumola (fumola-eval; a secondary member, so a failed build does not stop the run)
         working-directory: impl/fumola
+        continue-on-error: true
         run: cargo +nightly build --release -p fumola --bin fumola-eval
       - name: adapton-rs (the Rust driver)
         working-directory: drivers/rust
@@ -73,9 +74,12 @@ jobs:
           test: false
           lint: false
       - name: Run and compare
-        run: >
-          python3 tools/run.py --standard --out out --fumola impl/fumola --rust drivers/rust/target/release/consensus
-          --ocaml drivers/ocaml/_build/default/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
+        # (the core members decide the result: adapton-rs, adapton-ml, adapton-lean; Fumola, secondary, is compared
+        # with the standard on its own and reported as agreeing or lagging: members.json, WORKFLOW.md)
+        run: |
+          FUMOLA=""; [ -x impl/fumola/target/release/fumola-eval ] && FUMOLA="--fumola impl/fumola"
+          python3 tools/run.py --standard --secondary fumola --out out $FUMOLA --rust drivers/rust/target/release/consensus \
+            --ocaml drivers/ocaml/_build/default/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
       - name: The report
         if: always()
         run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true

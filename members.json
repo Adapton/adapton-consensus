@@ -1,0 +1,61 @@
+{
+  "core": {
+    "rule": "A new version of the standard is adopted when every core member reproduces it; their pull requests and the proposal merge together.",
+    "members": [
+      {
+        "name": "adapton-ml",
+        "repository": "Adapton/adapton-ml",
+        "language": "OCaml",
+        "standard": 3
+      },
+      {
+        "name": "adapton-rs",
+        "repository": "Adapton/adapton-rs",
+        "language": "Rust",
+        "standard": 3
+      },
+      {
+        "name": "adapton-lean",
+        "repository": "Adapton/adapton-lean",
+        "language": "Lean 4",
+        "standard": 3
+      }
+    ]
+  },
+  "secondary": {
+    "rule": "A secondary member follows when it can. Its `standard` is the version it reproduces; behind the current version, it is lagging. It never holds a version back.",
+    "members": [
+      {
+        "name": "Fumola",
+        "repository": "Adapton/fumola",
+        "language": "Fumola (interpreter in Rust)",
+        "standard": 3,
+        "status": "member",
+        "note": "secondary because its checks are slow; it would be core if it were faster"
+      },
+      {
+        "name": "adapton-hs",
+        "repository": "Adapton/adapton-hs",
+        "language": "Haskell",
+        "standard": null,
+        "status": "joining",
+        "note": "Adapton/adapton-hs#1 reports all four version 3 experiments reproduced; to be checked and included"
+      },
+      {
+        "name": "adapton-rkt",
+        "repository": "Adapton/adapton-rkt",
+        "language": "Racket",
+        "standard": null,
+        "status": "work in progress",
+        "note": "Adapton/adapton-rkt#1 open"
+      },
+      {
+        "name": "adapton-mo",
+        "repository": "Adapton/adapton-mo",
+        "language": "Motoko",
+        "standard": null,
+        "status": "work in progress"
+      }
+    ]
+  }
+}
