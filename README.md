@@ -101,12 +101,14 @@ until it catches up. See [WORKFLOW.md](WORKFLOW.md) for the adoption and joining
 
 ```
 python3 tools/run.py --standard --secondary fumola --fumola ../fumola --rust drivers/rust/target/release/consensus \
-    --ocaml drivers/ocaml/_build/default/consensus.exe --out out
+    --ocaml drivers/ocaml/_build/default/consensus.exe \
+    --lean impl/adapton-lean/.lake/build/bin/adapton-lean --out out
 ```
 
-with `../fumola` a Fumola checkout with `target/release/fumola-eval` built, `drivers/rust` built with adapton-rs at
-`impl/adapton-rs`, and `drivers/ocaml` built with adapton-ml at `drivers/ocaml/vendor/adapton-ml`. Any of them may
-be left out.
+Build the executables first. The [CI workflow](.github/workflows/consensus.yml) shows the checkout paths and
+build commands for all four. The example uses a sibling Fumola checkout and a local Lean build.
+Keep the Rust and OCaml list-tree and type-checking executables beside their respective consensus binaries.
+Omit a driver flag to run a subset. See `out/report.md` for the comparison.
 
 ## License
 

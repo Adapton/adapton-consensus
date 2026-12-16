@@ -50,7 +50,7 @@ that implementation's `main`:
 
 1. Each implementation repository has a required CI check, `consensus`. It checks out this repository at the
    standard's current version, builds its driver against the pull request's own code, runs every experiment, and
-   compares the result with the standard. (adapton-lean's check is still to do; see the table below.)
+   compares the result with the standard.
 2. A pull request whose history differs fails that check. The report names the first differing item in each of the
    three parts, with the items around it.
 3. The changed implementation agrees again before its pull request merges. The standard does not move.
@@ -99,7 +99,7 @@ was compared, and what happened.
 | the experiments, the four drivers, the comparison, this repository's CI on every push | in place |
 | `versions.json` and `HISTORY.md` | in place |
 | the standard committed as a file, with a version number (`standard/`, version 1) | in place |
-| the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for Fumola, adapton-rs and adapton-ml; to do for adapton-lean |
+| the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for all nine registered members, including [Lean](https://github.com/Adapton/adapton-lean/blob/main/.github/workflows/ci.yml) |
 | core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports Fumola separately | in place ([HISTORY](HISTORY.md) entry 12) |
 | a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |
 | adapton-hs, adapton-rkt and adapton-mo run by this repository's CI | to do: each has, or will have, its own `consensus` check first |
