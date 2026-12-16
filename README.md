@@ -32,6 +32,13 @@ at each put, poke, get, force, end of an evaluation and re-evaluation). Each wri
 order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, as well as edge status.
 It checks experiment outputs separately against from-scratch results.
 
+## Performance across languages
+
+[When does incremental sorting pay?](reports/crossover.html) follows nine ports from the first crossover plots
+to four investigations of equality, merging and graph storage. It includes before-and-after measurements,
+code and a checklist for new implementors. [Download the standalone HTML](https://github.com/Adapton/adapton-consensus/raw/refs/heads/main/reports/crossover.html)
+and open it in a browser. The timing experiments are separate from the consensus checks.
+
 ## The experiments
 
 The standard is **version 4** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 13): five experiments, named in
