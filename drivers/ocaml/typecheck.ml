@@ -246,9 +246,100 @@ let study shape n k variant cycles =
         record t) ["same"; "new"; "orig"]) [0; n/2; n-1]
   done
 
+(* A source occurrence records the resolved slot and its current spelling.
+   The generated language has unique binders and only backward references. *)
+type operand = int * int
+type rhs = Integer | Real | Plus of operand * operand
+
+let slot i = Symbol.text ("slot" ^ string_of_int i)
+let rename_loop = Symbol.text "rename"
+
+let read_operand (i, spelling) =
+  let actual, code = get (cell_at (Loop.value_name rename_loop (slot i))) in
+  if actual <> spelling then failwith "stale spelling";
+  if code >= 100 then TFloat else TInt
+
+let check_rhs rhs =
+  incr checks;
+  match rhs with
+  | Integer -> 0
+  | Real -> 100
+  | Plus (a, b) ->
+      let left = read_operand a in
+      let right = read_operand b in
+      let _, errors = check (fun x -> Some (if x = "l" then left else right))
+          (Bin ("+", Var "l", Var "r")) in
+      errors
+
+let rename_step _ s (name, rhs) =
+  (name, memo (Symbol.tag s "check") check_rhs rhs)
+
+let rename spec k edits output =
+  let perf = output = "-" in
+  set_mode (if perf then Performance else History);
+  let parse = function
+    | "I" -> Integer | "F" -> Real
+    | term ->
+        let use s = let i = int_of_string s in (i, i+1) in
+        match String.split_on_char '.' term with
+        | [a;b] -> Plus (use a, use b) | _ -> invalid_arg term
+  in
+  let defs = Array.mapi (fun j s -> j+1, parse s)
+      (Array.of_list (String.split_on_char ',' spec)) in
+  let start = Unix.gettimeofday () in
+  let lp = Loop.make ~name:rename_loop ~k ~init:(0,0)
+      (Array.mapi (fun i d -> slot i, d) defs) rename_step in
+  let observe rewrite t =
+    ignore (Loop.run lp);
+    let elapsed = Unix.gettimeofday () -. t in
+    if perf then (
+      let t0 = Unix.gettimeofday () in
+      let env = Hashtbl.create (Array.length defs) in
+      let codes = Array.map (fun (name, rhs) ->
+        let ty, errors = match rhs with
+          | Integer -> TInt, 0 | Real -> TFloat, 0
+          | Plus ((_,a),(_,b)) ->
+              let l = Hashtbl.find env a and r = Hashtbl.find env b in
+              check (fun x -> Some (if x = "l" then l else r)) (Bin ("+",Var "l",Var "r"))
+        in
+        Hashtbl.add env name ty;
+        100 * ty_code ty + errors) defs in
+      let plain = Unix.gettimeofday () -. t0 in
+      Array.iteri (fun i code ->
+        if snd (get (Loop.value_after lp i)) <> code then failwith "fresh mismatch") codes;
+      Printf.printf "TIME %.0f %.0f %.0f %d\n" (rewrite *. 1e9) (elapsed *. 1e9) (plain *. 1e9) !checks);
+    let rows = Array.mapi (fun i (spelling,rhs) ->
+      let name,code = get (Loop.value_after lp i) in
+      if spelling <> name then failwith "stale binder";
+      let a,b = match rhs with Plus ((_,a),(_,b)) -> a,b | _ -> 0,0 in
+      Printf.sprintf "%d,%d,%d,%d" name a b code) defs in
+    Printf.printf "OUT [%s]\n" (String.concat "," (Array.to_list rows))
+  in
+  observe 0. start;
+  String.split_on_char ',' edits |> Stdlib.List.iteri (fun turn index ->
+    checks := 0;
+    let t = Unix.gettimeofday () in
+    let target = int_of_string index in
+    let old = fst defs.(target) and fresh = Array.length defs + turn + 1 in
+    let update (i,x) = i, (if x = old then fresh else x) in
+    let changed = ref [] in
+    Array.iteri (fun j (x,rhs) ->
+      let body = match rhs with Plus (a,b) -> Plus (update a,update b) | _ -> rhs in
+      if j = target || body <> rhs then (
+        defs.(j) <- (if j = target then fresh else x), body;
+        changed := j :: !changed)) defs;
+    let t2 = Unix.gettimeofday () in
+    Stdlib.List.iter (fun j -> Loop.replace lp j defs.(j)) (Stdlib.List.rev !changed);
+    observe (t2 -. t) t2);
+  if not perf then (
+    let oc = open_out output in
+    output_string oc (History.to_json (history ()));
+    close_out oc)
+
 let () =
   let a = Sys.argv in
   match a.(1) with
+  | "rename" -> rename a.(2) (int_of_string a.(3)) a.(4) a.(5)
   | "study" -> study a.(2) (int_of_string a.(3)) (int_of_string a.(4)) a.(5)
       (if Array.length a > 6 then int_of_string a.(6) else 1)
   | "history" ->

@@ -84,7 +84,27 @@ def run_fumola(ex, d):
 all_ok, reports, summaries, lagging = True, [], [], {}
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
-    if ex.get("kind") == "typecheck":
+    if ex.get("kind") == "rename":
+        import rename_ref
+        terms, targets = rename_ref.generate(ex)
+        args = [",".join(terms), str(ex["k"]), ",".join(map(str,targets))]
+        for impl, binary in [("ocaml",a.ocaml), ("rust",a.rust), ("lean",a.lean)]:
+            if not binary:
+                continue
+            cwd = None
+            if impl == "lean":
+                # Use the selected Lean build's evaluator and library, like the
+                # OCaml/Rust drivers that live here alongside the standard.
+                cwd = os.path.abspath(os.path.join(os.path.dirname(binary), "../../.."))
+                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean","Rename.lean")]
+            else:
+                tc = "typecheck.exe" if impl == "ocaml" else "typecheck"
+                cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), "rename"]
+            path = os.path.abspath(os.path.join(d,impl+".json"))
+            r, elapsed = run([*cmd,*args,path],cwd=cwd,out=os.path.join(d,impl+".out"))
+            r.check_returncode()
+            print(f"{ex['name']}: {impl} {elapsed:.1f} s", flush=True)
+    elif ex.get("kind") == "typecheck":
         # (the type-checking experiment needs projected gets, a hash trie and a loop in the library: adapton-ml#3,
         # adapton-rs#4, fumola#164 and adapton-lean#1 each add them)
         edits = ",".join(f"{i}:{kind}" for i, kind in ex["edits"])

@@ -1,8 +1,10 @@
 # adapton-lean's driver
 
-There is no driver code here. adapton-lean is a formalization, and it drives itself.
+[Rename.lean](Rename.lean) builds the two rename cases as programs in the Core calculus.
+The runner calls `lake env lean --run` from the Lean checkout containing the supplied
+`.lake/build/bin/adapton-lean`. Keep Lake on PATH. The pinned evaluator supplies the history.
 
-Each experiment is a program written in adapton-lean's own core calculus, in the adapton-lean repository, so that its theorems can be stated about the very program the consensus runs:
+Each earlier experiment is a program written in adapton-lean's own core calculus, in the adapton-lean repository, so that its theorems can be stated about the very program the consensus runs:
 
 - the merge sort: [`AdaptonLean/Experiments/MergeSort.lean`](https://github.com/Adapton/adapton-lean/blob/main/AdaptonLean/MergeSort.lean)
 - the type checker: [`AdaptonLean/Experiments/Typecheck.lean`](https://github.com/Adapton/adapton-lean/blob/main/AdaptonLean/Typecheck.lean), on top of `Lib/HashTrie.lean` and `Lib/Loop.lean`

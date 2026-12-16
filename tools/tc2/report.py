@@ -143,6 +143,32 @@ content.append(f'''<h2 id="method">5. What the timings include</h2>
 python3 tools/tc2/report.py
 python3 tools/make_report_site.py _site</code></pre>
 <p><a href="#top">Back to top ↑</a> · <a href="../001/">Report 1 · Incremental sorting</a> · <a href="../">All reports</a></p></main></body></html>''')
+# The original session totals refer only to the nine-port study.
+with (here.parent / "rename.csv").open() as stream:
+    renames = [r for r in csv.DictReader(stream) if int(r["edit"])]
+assert len(renames)==648 and all(r["clients"]==r["checks"] for r in renames)
+panels=[]
+for k in levels:
+    rows=[]
+    for n in sizes:
+        for lang in ("OCaml","Rust"):
+            sample=[r for r in renames if (r["port"],int(r["defs"]),int(r["k"]))==(lang,n,k)]
+            assert len(sample)==27
+            def time_us(*keys):
+                times = [sum(int(r[key + "_ns"]) for key in keys) for r in sample]
+                return f"{median(times)/1000:.1f}"
+            rows.append([lang,fmt(n),median(int(r["checks"]) for r in sample),
+                         time_us("rewrite"),time_us("graph"),time_us("fresh"),
+                         time_us("rewrite","graph"),time_us("rewrite","fresh")])
+    t=table(["Port","Defs","Rechecked","Rewrite","DCG","Fresh","Rewrite + DCG","Rewrite + fresh"],rows)
+    panels.append(f'<details{" open" if k==2 else ""}><summary>K = {k} · median µs per rename</summary>{t}</details>')
+rename_figure=f"""<figure id="rename"><b>Renaming a binding and every use</b>
+<pre><code>slot 0    x1 = 1.5          →    x9 = 1.5
+slot 1    x2 = x1 + x1      →    x2 = x9 + x9
+          Int, 2 errors          Int, 2 errors</code></pre>
+{''.join(panels)}
+<figcaption><b>Figure 2.</b> The <a href="../003/">direct reads in Report 003</a> survive a capture-free rename when a stable slot identifies the binder. The cell holds its current spelling and static result. After one batch of replacements, a single demand checks that each use still names its binder. In all 648 edits the checker revisited exactly the definitions using the renamed binding. Two uses in one body cost one check. Each row covers nine random renames on each of three seeded programs. The source scan and rewrite are shared costs. Totals are medians of paired sums. Initial builds, output checks and printing are excluded. Shadowing and capture require independent name resolution. <a href="{repo}/blob/main/tools/rename.csv">Samples</a> · <a href="{repo}/blob/main/RENAME.md">Experiment</a></figcaption></figure>"""
+content.insert(next(i for i,part in enumerate(content) if part.startswith('<h2 id="method"')),rename_figure)
 out=reports/'002'
 out.mkdir(exist_ok=True)
 (out/'index.html').write_text('\n'.join(content)+'\n')

@@ -37,7 +37,7 @@ def measure(lang, shape, n, k, variant, cycles=1):
 def verify(lang, label):
     exe = Path(programs[lang]).with_name("consensus.exe" if lang == "ml" else "consensus")
     out = root / "out" / ("tc3-" + lang + "-" + label)
-    assert (root / "standard/VERSION").read_text().strip() == "4"
+    assert int((root / "standard/VERSION").read_text()) >= 4
     subprocess.run([sys.executable, "tools/run.py", "--standard",
                     "--ocaml" if lang == "ml" else "--rust", str(exe), "--out", out],
                    cwd=root, check=True)
