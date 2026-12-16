@@ -34,10 +34,12 @@ It checks experiment outputs separately against from-scratch results.
 
 ## Performance across languages
 
-[When does incremental sorting pay?](reports/crossover.html) follows nine ports from the first crossover plots
+The reports are a numbered series, published at **<https://adapton.github.io/adapton-consensus/reports/>**.
+
+Report 1, [When does incremental sorting pay?](https://adapton.github.io/adapton-consensus/reports/001/), follows nine ports from the first crossover plots
 to four investigations of equality, merging and graph storage. It includes before-and-after measurements,
-code and a checklist for new implementors. [Download the standalone HTML](https://github.com/Adapton/adapton-consensus/raw/refs/heads/main/reports/crossover.html)
-and open it in a browser. The timing experiments are separate from the consensus checks.
+code and a checklist for new implementors. Its source is the standalone page [reports/001/index.html](reports/001/index.html).
+To add a report, see [tools/make_report_site.py](tools/make_report_site.py). The timing experiments are separate from the consensus checks.
 
 ## The experiments
 

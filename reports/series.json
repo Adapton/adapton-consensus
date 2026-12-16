@@ -1,0 +1,10 @@
+[
+  {
+    "n": 1,
+    "title": "When does incremental sorting pay?",
+    "subtitle": "Using crossover plots to find implementation costs across nine languages",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "Nine ports reproduce the same v4 histories, yet at 32,768 values TypeScript needed eight edits to pull ahead, and Python, Elixir and Julia never did in sixteen. Crossover plots find four different costs, show where the curves moved, and end in a checklist for new implementations."
+  }
+]
