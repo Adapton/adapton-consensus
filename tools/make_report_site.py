@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the report series site that GitHub Pages serves.
+"""Build the report series, Adapton implementation notes, as the site that GitHub Pages serves.
 
   python3 tools/make_report_site.py _site
 
@@ -35,9 +35,9 @@ for r in sorted(series, key=lambda r: -r["n"]):
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reports · Adapton consensus</title>
-<meta property="og:title" content="Adapton consensus reports">
-<meta property="og:description" content="Reports on the Adapton standard and the implementations that agree on it.">
+<title>Adapton implementation notes</title>
+<meta property="og:title" content="Adapton implementation notes">
+<meta property="og:description" content="A numbered series of reports on implementing Adapton, from the Adapton consensus.">
 <style>
 :root{--bg:#fbfaf7;--paper:white;--ink:#1f2328;--muted:#56616d;--line:#e3e0d8;--accent:#6d28d9;--teal:#0e7490;--link:#1d4ed8}
 @media(prefers-color-scheme:dark){:root{--bg:#15171a;--paper:#1d2024;--ink:#e8e6e3;--muted:#b1b8c2;--line:#39414a;--accent:#c4b5fd;--teal:#67e8f9;--link:#93c5fd}}
@@ -51,15 +51,15 @@ article h2{font-size:1.35em;line-height:1.25;margin:0 0 4px}article p{margin:6px
 .thumb svg{width:100%;display:block}.thumb svg text{fill:var(--muted);font:13px system-ui}
 @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:1.72em}}
 </style></head><body><main>
-<p class="meta"><a href="https://github.com/Adapton/adapton-consensus">Adapton consensus</a> · Reports</p>
-<h1>Adapton consensus reports</h1>
-<p class="meta">On the Adapton standard and the implementations that agree on it. Newest first.</p>
+<p class="meta"><a href="https://github.com/Adapton/adapton-consensus">Adapton consensus</a> · Implementation notes</p>
+<h1>Adapton implementation notes</h1>
+<p class="meta">Reports on implementing Adapton: what the members measure, where their time goes, and what the next implementation should check. Newest first.</p>
 CARDS
 </main></body></html>
 """
 open(os.path.join(out, "reports", "index.html"), "w", encoding="utf-8").write(PAGE.replace("CARDS", "\n".join(cards)))
 open(os.path.join(out, "index.html"), "w").write(
     '<!doctype html><meta charset="utf-8"><title>Adapton consensus</title>'
-    '<meta http-equiv="refresh" content="0; url=reports/"><a href="reports/">Adapton consensus reports</a>\n')
+    '<meta http-equiv="refresh" content="0; url=reports/"><a href="reports/">Adapton implementation notes</a>\n')
 open(os.path.join(out, ".nojekyll"), "w").close()
 print(f"{out}: {len(cards)} report(s)")

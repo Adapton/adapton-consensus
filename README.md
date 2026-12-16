@@ -32,14 +32,15 @@ at each put, poke, get, force, end of an evaluation and re-evaluation). Each wri
 order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, as well as edge status.
 It checks experiment outputs separately against from-scratch results.
 
-## Performance across languages
+## Adapton implementation notes
 
-The reports are a numbered series, published at **<https://adapton.github.io/adapton-consensus/reports/>**.
+**[Adapton implementation notes](https://adapton.github.io/adapton-consensus/reports/)** is a numbered series of
+reports on implementing Adapton: what the members measure, where their time goes, and what the next
+implementation should check. The series page lists every report, newest first.
 
-Report 1, [When does incremental sorting pay?](https://adapton.github.io/adapton-consensus/reports/001/), follows nine ports from the first crossover plots
-to four investigations of equality, merging and graph storage. It includes before-and-after measurements,
-code and a checklist for new implementors. Its source is the standalone page [reports/001/index.html](reports/001/index.html).
-To add a report, see [tools/make_report_site.py](tools/make_report_site.py). The timing experiments are separate from the consensus checks.
+Each report is one standalone page, `reports/NNN/index.html`, listed in [reports/series.json](reports/series.json);
+[tools/make_report_site.py](tools/make_report_site.py) says how to add one. The reports' timing experiments are
+separate from the consensus checks.
 
 ## The experiments
 
