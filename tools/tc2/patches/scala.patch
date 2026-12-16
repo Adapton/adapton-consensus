@@ -1,0 +1,142 @@
+diff --git a/tests/Driver.scala b/tests/Driver.scala
+index bb1fc4b..432c85e 100644
+--- a/tests/Driver.scala
++++ b/tests/Driver.scala
+@@ -41,44 +41,33 @@ object Driver:
+   def emit(xs: Vector[Int]): Unit = println("OUT " + ujson.write(Arr.from(xs)))
+
+   def main(args: Array[String]): Unit =
+-    if args.isEmpty then checks()
+-    else
+-      val ex = ujson.read(args(0))
+-      val g = Engine(true)
+-      if ex("kind").str == "typecheck" then typecheck(g,ex)
+-      else Trees(g,ex).run()
+-      Files.writeString(Path.of(args(1)),g.history)
++    for line <- scala.io.Source.stdin.getLines() do
++      val Array(n,k,b)=line.split(" ").map(_.toInt)
++      typecheck(Engine(false),ujson.Obj("n"->n,"k"->k,"shape"->b))
+
+-  def checks(): Unit =
+-    for logging <- List(false,true) do
+-      val g = Engine(logging)
+-      val x = g.cell("x",(2,"a"))
+-      var runs = 0
+-      val parity = g.thunk("parity",x)(g.getAt(x,"first")(_._1) % 2)
+-      val view = g.thunk("view",parity) {
+-        runs += 1
+-        g.force(parity)
+-      }
+-      assert(runs == 0 && g.force(view) == 0)
+-      g.put(x,(2,"b"))
+-      assert(g.force(view) == 0 && g.counts(4) == 0)
+-      g.put(x,(4,"b"))
+-      assert(g.force(view) == 0 && runs == 1 && g.counts(4) == 1)
+-      g.put(x,(5,"b"))
+-      assert(g.force(view) == 1 && runs == 2 && g.counts(4) == 3)
+-      val numeric = g.cell[AnyVal]("numeric",1)
+-      val child = g.thunk("number",numeric)(g.get(numeric))
+-      val isLong = g.thunk("type",child)(g.force(child).isInstanceOf[Long])
+-      assert(!g.force(isLong))
+-      g.put(numeric,1L)
+-      assert(g.force(isLong))
+-      assert(g.memo("numericKey",1)("int") == "int")
+-      assert(g.memo("numericKey",1L)("long") == "long")
+-      assert(scala.util.Try(g.memo("bad",0){ g.cell("a",1); g.cell("a",2) }).isFailure)
++  enum E:
++    case Lit(t:Int)
++    case V(x:String)
++    case Bin(t:Int,l:E,r:E)
++    case Cond(c:E,l:E,r:E)
++    def infer(lookup:String=>Int):(Int,Int) = this match
++      case Lit(t)=>(t,0)
++      case V(x)=>(lookup(x),0)
++      case Bin(t,l,r)=>
++        val (a,u)=l.infer(lookup)
++        val (b,v)=r.infer(lookup)
++        (t,u+v+(if a==0 then 0 else 1)+(if b==0 then 0 else 1))
++      case Cond(c,l,r)=>
++        val (t,m)=c.infer(lookup)
++        val (a,u)=l.infer(lookup)
++        val (b,v)=r.infer(lookup)
++        (a,m+u+v+(if t==2 then 0 else 1)+(if a==b then 0 else 1))
+
+   def typecheck(g: Engine, ex: Value): Unit =
+     import g.*
+-    require(ex("shape").str == "small")
++    import E.*
++    val large=ex("shape").num.toInt
++    val k=ex("k").num.toInt
+     val n = ex("n").num.toInt
+     val depth = 32 - Integer.numberOfLeadingZeros(n-1)
+     type C = Cell[Context]
+@@ -109,11 +98,18 @@ object Driver:
+       getAt(bucket,"key "+x)(_.asInstanceOf[Bucket].entries.getOrElse(x,3))
+     def dest(x: String) = Cell[C](s"defs(def-$x-value)")
+     def errors(x: String) = Cell[Int](s"errors($x)")
+-    val init = cell("defs(init)",empty("/"))
+-    case class Step(i: Int, expr: String):
++
++    case class Step(i: Int, expr: E):
+       val x = (if i%2 == 0 then "a" else "b") + (i/2)
+       val symbol = "def-"+x
+-    val steps = Array.tabulate(2*n)(i => Step(i,"orig"))
++    val steps = Array.tabulate(2*n){ i =>
++      val a=V("a"+(i/2))
++      val b=if i==1 then Lit(0) else V("b"+(i/2-1))
++      def term=Cond(Bin(2,a,Lit(0)),Bin(0,Bin(0,a,Lit(0)),b),Bin(0,b,Lit(0)))
++      Step(i,if i%2==0 then Lit(0) else if large==0 then Bin(0,a,b) else (1 to 5).foldLeft[E](term)((x,_)=>Bin(0,x,term)))
++    }
++    var start=System.nanoTime()
++    val init = cell("defs(init)",empty("/"))
+     val starts = steps.indices.filter(i => i==0 || level(steps(i).symbol) >= ex("k").num*262144)
+     def make(a: Int): (String,Thunk[Unit]) =
+       val chunk = steps.slice(a,starts.find(_ > a).getOrElse(steps.length)).toVector
+@@ -124,10 +120,7 @@ object Driver:
+           val x = step.x
+           val prev = get(if i==0 then init else dest(steps(i-1).x))
+           val (ty,errs) = memo("check-"+x,(prev,step)) {
+-            if i%2==0 then (if expr=="new" then 1 else 0,0)
+-            else
+-              val operands = List("a"+(i/2)) ++ Option.when(i>1)("b"+(i/2-1))
+-              (0,operands.count(y => find(prev,y)!=0))
++            expr.infer(y=>find(prev,y))
+           }
+           put(errors(x),errs)
+           put(dest(x),insert(prev,x,ty))
+@@ -146,15 +139,24 @@ object Driver:
+         }
+       }
+     val root = tree(starts.map(make).toVector).get
+-    def observe(): Unit =
++    def observe(i:Int,op:String): Unit =
+       force(root)
+-      val last = dest(steps.last.x)
+-      get(last)
+-      val ctx = get(last)
+-      emit(steps.toVector.map(s => 100*find(ctx,s.x)+get(errors(s.x))))
+-    observe()
+-    for edit <- ex("edits").arr do
+-      val i = edit(0).num.toInt*2
+-      steps(i) = Step(i,edit(1).str)
+-      make(starts.filter(_<=i).last)
+-      observe()
++      val ctx=get(dest(steps.last.x))
++      val elapsed=System.nanoTime()-start
++      val t=System.nanoTime()
++      val env=scala.collection.mutable.Map.empty[String,Int]
++      val fresh=steps.map { s =>
++        val (ty,m)=s.expr.infer(env)
++        env(s.x)=ty
++        100*ty+m
++      }
++      val scratch=System.nanoTime()-t
++      require(fresh.sameElements(steps.map(s=>100*find(ctx,s.x)+get(errors(s.x)))))
++      println(s"scala,$large,${2*n},$k,$i,$op,$elapsed,$scratch")
++    observe(-1,"build")
++    for i <- List(0,n/2,n-1); op <- List("same","new","orig") do
++      val e=if op=="new" then Lit(1) else if op=="same" then Bin(0,Lit(0),Lit(0)) else Lit(0)
++      start=System.nanoTime()
++      steps(2*i)=Step(2*i,e)
++      make(starts.filter(_<=2*i).last)
++      observe(i,op)

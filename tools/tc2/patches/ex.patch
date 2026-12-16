@@ -1,0 +1,124 @@
+diff --git a/test/driver.exs b/test/driver.exs
+index 8391715..9e2d18b 100644
+--- a/test/driver.exs
++++ b/test/driver.exs
+@@ -88,10 +88,19 @@ defmodule Checker do
+   defp dest(g, x), do: cell_at(g, "defs(def-#{x}-value)")
+   defp errors(g, x), do: cell_at(g, "errors(#{x})")
+
+-  defp infer(g, c, {l, r}, depth) do
+-    {0, Enum.count([l, r], fn x -> is_binary(x) and lookup(g, c, x, depth) != 0 end)}
++  defp infer(g,c,{:if,test,l,r},d) do
++    {a,m}=infer(g,c,test,d)
++    {b,u}=infer(g,c,l,d)
++    {t,v}=infer(g,c,r,d)
++    {b,m+u+v+if(a==2,do: 0,else: 1)+if(b==t,do: 0,else: 1)}
+   end
+-
++  defp infer(g,c,{op,l,r},d) do
++    {a,m}=infer(g,c,l,d)
++    {b,u}=infer(g,c,r,d)
++    {op,m+u+if(a==0,do: 0,else: 1)+if(b==0,do: 0,else: 1)}
++  end
++  defp infer(nil,c,x,_) when is_binary(x), do: {Map.fetch!(c,x),0}
++  defp infer(g,c,x,d) when is_binary(x), do: {lookup(g,c,x,d),0}
+   defp infer(_, _, e, _), do: {if(is_float(e), do: 1, else: 0), 0}
+
+   defp make(g, [{name, _, _} | _] = steps, depth) do
+@@ -126,8 +135,15 @@ defmodule Checker do
+     end)
+   end
+
+-  def run(g, %{"shape" => "small", "n" => n, "k" => k, "edits" => edits}) do
++  def run(g, %{"shape" => large, "n" => n, "k" => k, "edits" => edits}) do
+     depth = if n == 1, do: 0, else: byte_size(Integer.to_string(n - 1, 2))
++    bodies=for i <- 0..(n-1) do
++      a="a#{i}"
++      b=if i==0, do: 0, else: "b#{i-1}"
++      term=fn j -> {:if,{2,a,j},{0,{0,a,j+2},b},{0,b,j}} end
++      if large==0, do: {0,a,b}, else: Enum.reduce(1..5,term.(0),fn j,x -> {0,x,term.(j)} end)
++    end |> List.to_tuple()
++    start=System.monotonic_time(:nanosecond)
+     init = cell(g, "defs(init)", empty(g, "/", depth))
+
+     steps =
+@@ -137,7 +153,7 @@ defmodule Checker do
+
+         [
+           {a, i, if(i == 0, do: init, else: dest(g, b))},
+-          {"b#{i}", {a, if(i == 0, do: 0, else: b)}, dest(g, a)}
++          {"b#{i}", elem(bodies,i), dest(g, a)}
+         ]
+       end)
+
+@@ -153,25 +169,34 @@ defmodule Checker do
+     root = tree(g, Enum.map(chunks, &make(g, &1, depth)))
+     last = dest(g, "b#{n - 1}")
+
+-    observe = fn ->
++    observe = fn t,i,op,cs ->
+       force(g, root)
+-      get(g, last)
+       ctx = get(g, last)
+-      emit(for {x, _, _} <- steps, do: 100 * lookup(g, ctx, x, depth) + get(g, errors(g, x)))
++      elapsed=System.monotonic_time(:nanosecond)-t
++      defs=Enum.concat(cs)
++      t=System.monotonic_time(:nanosecond)
++      {out,_}=Enum.map_reduce(defs,%{},fn {x,e,_},env ->
++        {ty,err}=infer(nil,env,e,depth)
++        {100*ty+err, Map.put(env,x,ty)}
++      end)
++      scratch=System.monotonic_time(:nanosecond)-t
++      ^out=(for {x, _, _} <- steps, do: 100 * lookup(g, ctx, x, depth) + get(g, errors(g, x)))
++      IO.puts("ex,#{large},#{2*n},#{k},#{i},#{op},#{elapsed},#{scratch}")
+     end
+
+-    observe.()
++    observe.(start,-1,"build",chunks)
+
+     Enum.reduce(edits, chunks, fn [i, op], chunks ->
+       x = "a#{i}"
+
+       e =
+         case op do
+-          "same" -> {i, 1000}
++          "same" -> {0,i,1000}
+           "new" -> 1.5
+           "orig" -> i
+         end
+
++      t=System.monotonic_time(:nanosecond)
+       updated =
+         Enum.map(chunks, fn chunk ->
+           case List.keyfind(chunk, x, 0) do
+@@ -185,21 +210,17 @@ defmodule Checker do
+           end
+         end)
+
+-      observe.()
++      observe.(t,i,op,updated)
+       updated
+     end)
+   end
+ end
+
+-Code.require_file("trees.exs", __DIR__)
+-[spec, path] = System.argv()
+-ex = JSON.decode!(spec)
+-
+-Adapton.with_graph([history: true], fn g ->
+-  case ex["kind"] do
+-    "typecheck" -> Checker.run(g, ex)
+-    "listtree" -> Trees.run(g, ex)
+-  end
+-
+-  File.write!(path, JSON.encode_to_iodata!(Adapton.history(g)))
+-end)
++for line <- IO.stream(:stdio,:line) do
++  :erlang.garbage_collect()
++  [n,k,large]=String.split(line) |> Enum.map(&String.to_integer/1)
++  edits=for i <- [0,div(n,2),n-1], op <- ["same","new","orig"], do: [i,op]
++  Adapton.with_graph([history: false], fn g ->
++    Checker.run(g,%{"shape"=>large,"n"=>n,"k"=>k,"edits"=>edits})
++  end)
++end

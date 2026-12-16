@@ -1,0 +1,172 @@
+diff --git a/app/Typecheck.hs b/app/Typecheck.hs
+index 327b7b8..7e3c5ae 100644
+--- a/app/Typecheck.hs
++++ b/app/Typecheck.hs
+@@ -1,5 +1,10 @@
+ {-# LANGUAGE LambdaCase #-}
+-module Typecheck (typeExperiment) where
++module Main where
++import Control.Exception (evaluate)
++import Control.DeepSeq (deepseq)
++import GHC.Clock (getMonotonicTimeNSec)
++import Data.List (intercalate)
++import System.IO (hFlush,stdout)
+ import Adapton
+ import Symbol
+ import Data.Bits (testBit)
+@@ -8,7 +13,7 @@ import Control.Monad (forM)
+ import qualified Data.Map.Strict as M
+
+ data Ty = TInt | TFloat | TBool | Unknown deriving (Eq,Show,Enum)
+-data Expr = Lit Int | Real Double | Var String | Add Expr Expr deriving (Eq,Show)
++data Expr = Lit Int | Real Double | Var String | Add Expr Expr | Gt Expr Expr | Cond Expr Expr Expr deriving (Eq,Show)
+ data Trie = Branch Root Root | Bucket (M.Map String Ty) deriving (Eq,Show)
+ type Root = Cell Trie
+
+@@ -49,13 +54,24 @@ check depth (root,expr) = do
+   where
+     vars (Var x) = [x]
+     vars (Add x y) = vars x ++ vars y
++    vars (Gt a b) = vars a ++ vars b
++    vars (Cond c a b) = vars c ++ vars a ++ vars b
+     vars _ = []
+-    infer _ (Lit _) = (TInt,0)
+-    infer _ (Real _) = (TFloat,0)
+-    infer env (Var x) = case lookup x env of
++
++infer :: [(String,Maybe Ty)] -> Expr -> (Ty,Int)
++infer env0 e0 = go env0 e0
++  where
++    go = calc
++    calc env (Gt x y) = (TBool,snd (infer env (Add x y)))
++    calc env (Cond c x y) =
++      let (t,u)=infer env c; (a,v)=infer env x; (b,w)=infer env y
++      in (a,u+v+w+fromEnum (t/=TBool)+fromEnum (a/=b))
++    calc _ (Lit _) = (TInt,0)
++    calc _ (Real _) = (TFloat,0)
++    calc env (Var x) = case lookup x env of
+       Just (Just t) -> (t,0)
+       _ -> (Unknown,1)
+-    infer env (Add a b) = (TInt,errors a + errors b) where
++    calc env (Add a b) = (TInt,errors a + errors b) where
+       errors e = let (t,n) = infer env e in n + fromEnum (t==TFloat || t==TBool)
+
+ type Step = (String,Expr,Cell Root,Cell Root)
+@@ -77,10 +93,15 @@ loopTree xs = do
+   r <- loopTree rs
+   Just <$> thunk (call "defs" (s++"-node")) (l,t,r) (\(a,b,c) -> mapM_ force a >> force b >> mapM_ force c)
+
+-typeExperiment :: Int -> Int -> [(Int,String)] -> A [[Int]]
+-typeExperiment n k edits = do
++main :: IO ()
++main = getContents >>= mapM_ (trial . map read . words) . lines
++
++trial :: [Int] -> IO ()
++trial [n,k,large] = do
+   let depth = head [d | d<-[0..],2^d >= n]
+-      defs = concat [[("a"++show i,Lit i),("b"++show i,Add (Var ("a"++show i))
++      body a b | large==0 = Add a b
++               | otherwise = foldl1 Add [Cond (Gt a (Lit j)) (Add (Add a (Lit (j+2))) b) (Add b (Lit j)) | j<-[0..5]]
++      defs = concat [[("a"++show i,Lit i),("b"++show i,body (Var ("a"++show i))
+                (if i==0 then Lit 0 else Var ("b"++show (i-1))))] | i<-[0..n-1]]
+       names = map fst defs
+       dests :: [Cell Root]
+@@ -92,28 +113,54 @@ typeExperiment n k edits = do
+         let s = symbol (head ss)
+         t <- thunk (call "defs" (s++"-step")) ss (mapM_ (step depth))
+         pure (s,t)
+-  start <- empty depth >>= cell "defs(init)"
+-  let steps = zipWith3 (\(x,e) a b -> (x,e,a,b)) defs (start:dests) dests
+-  root <- mapM make (chunk steps) >>= loopTree
+-  let observe = do
++      setup = do
++        start <- empty depth >>= cell "defs(init)"
++        let steps = zipWith3 (\(x,e) a b -> (x,e,a,b)) defs (start:dests) dests
++        root <- mapM make (chunk steps) >>= loopTree
+         mapM_ force root
+-        _ <- get (last dests)
+         ctx <- get (last dests)
+-        forM names $ \x -> do
+-          t <- findTy depth ctx x
+-          errs <- get (cellAt (call "errors" x))
+-          pure (100 * fromEnum (maybe Unknown id t) + errs)
+-      loop _ [] = pure []
+-      loop ss ((i,kind):rest) = do
+-        let e = case kind of
+-              "same" -> Add (Lit i) (Lit 1000)
+-              "new" -> Real 1.5
+-              "orig" -> Lit i
+-              _ -> error kind
+-            name = "a"++show i
+-            updated = [(x,if x==name then e else old,a,b)|(x,old,a,b)<-ss]
+-        _ <- make (head [cs|cs<-chunk updated,any (\(x,_,_,_)->x==name) cs])
+-        row <- observe
+-        (row:) <$> loop updated rest
+-  first <- observe
+-  (first:) <$> loop steps edits
++        pure (steps,root,ctx)
++      scratch = reverse . snd . foldl fresh (M.empty,[])
++      fresh (m,acc) (x,e,_,_) =
++        let result=checkPlain m e
++            checkPlain env (Var y)=(env M.! y,0)
++            checkPlain _ (Lit _)=(TInt,0)
++            checkPlain _ (Real _)=(TFloat,0)
++            checkPlain env (Cond c a b)=let (t,u)=checkPlain env c; (l,v)=checkPlain env a; (r,w)=checkPlain env b
++                                         in (l,u+v+w+fromEnum(t/=TBool)+fromEnum(l/=r))
++            checkPlain env (Gt a b)=(TBool,snd(checkPlain env (Add a b)))
++            checkPlain env (Add a b)=let (t,u)=checkPlain env a; (r,v)=checkPlain env b
++                                      in (TInt,u+v+fromEnum(t/=TInt)+fromEnum(r/=TInt))
++            (a,b)=result
++        in (M.insert x a m,(100*fromEnum a+b):acc)
++      loop state action i kind rest = do
++        t <- getMonotonicTimeNSec
++        let ((ss,root,ctx),g)=advance action state
++        _ <- evaluate (ctx `seq` g `seq` ())
++        u <- getMonotonicTimeNSec
++        let out=scratch ss
++        _ <- evaluate (out `deepseq` ())
++        v <- getMonotonicTimeNSec
++        let observe = forM names $ \x -> do
++              ty <- findTy depth ctx x
++              errs <- get (cellAt (call "errors" x))
++              pure (100*fromEnum (maybe Unknown id ty)+errs)
++            (row,g')=advance observe g
++        if row/=out then error "mismatch" else
++          putStrLn (intercalate "," ["hs",show large,show (2*n),show k,show i,kind,show (u-t),show (v-u)])
++        hFlush stdout
++        case rest of
++          [] -> pure ()
++          ((j,op):xs) -> do
++            let e=case op of { "new" -> Real 1.5; "same" -> Add (Lit j) (Lit 1000); _ -> Lit j }
++                name="a"++show j
++                updated=[(x,if x==name then e else old,a,b)|(x,old,a,b)<-ss]
++                repair=do
++                  _ <- make (head [cs|cs<-chunk updated,any (\(x,_,_,_)->x==name) cs])
++                  mapM_ force root
++                  c <- get (last dests)
++                  pure (updated,root,c)
++            loop g' repair j op xs
++  _ <- evaluate (length (show defs))
++  loop initial setup (-1::Int) "build" [(i,op)|i<-[0,n `div` 2,n-1],op<-["same","new","orig"]]
++trial _ = error "bad input"
+diff --git a/src/Adapton.hs b/src/Adapton.hs
+index e447360..784dc57 100644
+--- a/src/Adapton.hs
++++ b/src/Adapton.hs
+@@ -1,6 +1,6 @@
+ {-# LANGUAGE RoleAnnotations, ScopedTypeVariables, ExistentialQuantification, ConstraintKinds, GeneralizedNewtypeDeriving #-}
+ -- | Explicit demand. Each run owns an isolated graph, including the name supply.
+-module Adapton (A, Mode(..), run, Cell, cellAt, bump, Thunk, cell, put, get, getAt, peek,
++module Adapton (advance, initial, A, Mode(..), run, Cell, cellAt, bump, Thunk, cell, put, get, getAt, peek,
+                 thunk, force, memo, within, timed, call) where
+
+ import Control.Monad (when,foldM,forM_)
+@@ -357,3 +357,8 @@ bump x amount = do
+   install (x,m) node
+   atNode "pokeNode" (x,m)
+   when (isJust old) (signal (x,m) node)
++
++initial :: Graph
++initial = Graph Performance 0 1001 "" M.empty I.empty M.empty [] (replicate 6 0) [] [] []
++advance :: A a -> Graph -> (a,Graph)
++advance (A p) = runState p

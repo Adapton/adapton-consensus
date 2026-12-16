@@ -1,0 +1,121 @@
+diff --git a/test/driver.jl b/test/driver.jl
+index 77a6566..20b34cf 100644
+--- a/test/driver.jl
++++ b/test/driver.jl
+@@ -1,5 +1,5 @@
+ pushfirst!(LOAD_PATH, joinpath(@__DIR__, "json"))
+-using Adapton, JSON
++using Adapton
+
+ # SipHash-1-3, fixed zero key, with independent level lanes.
+ function hashname(s)
+@@ -38,8 +38,15 @@ end
+ emit(xs) = println("OUT ", JSON.json(xs))
+
+ function typecheck(g,ex)
+-    @assert ex["shape"] == "small"
+-    n,k = ex["n"],ex["k"]
++    n,k,large=ex
++    function body(i)
++        a,b="a$i",i==0 ? 0 : "b$(i-1)"
++        term(j)=Any[Any[a,j,:gt],Any[Any[a,j+2],b],Any[b,j],:ifelse]
++        large==0 && return Any[a,b]
++        foldl((x,j)->Any[x,term(j)],1:5,init=term(0))
++    end
++    bodies=map(body,0:n-1)
++    start=time_ns()
+     depth = ndigits(n-1,base=2,pad=0)
+     function emptyctx(path)
+         v = if length(path)>depth
+@@ -74,11 +81,25 @@ function typecheck(g,ex)
+     steps = Tuple[]
+     for i in 0:n-1
+         a,b = "a$i","b$(i-1)"
+-        push!(steps,(a,i,i==0 ? init : dest(b)),("b$i",(a,i==0 ? 0 : b),dest(a)))
++        push!(steps,(a,i,i==0 ? init : dest(b)),("b$i",bodies[i+1],dest(a)))
+     end
+     symbol(i) = "def-"*steps[i][1]
+     starts = [i for i in eachindex(steps) if i==1 || level(symbol(i)) >= k*262144]
+     ranges = [a:b-1 for (a,b) in zip(starts,[starts[2:end]; length(steps)+1])]
++    function infer(c,e)::Tuple{Int,Int}
++        if e isa String
++            return (c isa Dict ? c[e] : lookup(c,e),0)
++        elseif e isa Vector
++            a,m=infer(c,e[1])
++            b,u=infer(c,e[2])
++            if length(e)==4
++                d,v=infer(c,e[3])
++                return (b,m+u+v+(a!=2)+(b!=d))
++            end
++            return (length(e)==3 ? 2 : 0,m+u+(a!=0)+(b!=0))
++        end
++        (Int(e isa AbstractFloat),0)
++    end
+     function make(range)
+         s = symbol(first(range))
+         chunk = steps[range]
+@@ -86,11 +107,7 @@ function typecheck(g,ex)
+             for (x,e,before) in chunk
+                 prev = readcell(g,before)
+                 ty,errs = memo!(g,"check-"*x,(prev,e)) do
+-                    if e isa Tuple
+-                        (0,count(y -> y isa String && lookup(prev,y) != 0,e))
+-                    else
+-                        (Int(e isa AbstractFloat),0)
+-                    end
++                    infer(prev,e)
+                 end
+                 putcell!(g,errors(x),errs)
+                 putcell!(g,dest(x),insert(prev,x,ty))
+@@ -112,25 +129,32 @@ function typecheck(g,ex)
+     end
+     root = tree(map(make,ranges))
+     final = dest(steps[end][1])
+-    function observe()
++    for (i,op) in [(-1,"build"); [(i,j) for i in (0,n÷2,n-1) for j in ("same","new","orig")]]
++        if i>=0
++            idx=2i+1
++            x,_,before=steps[idx]
++            e=op=="same" ? Any[i,1000] : op=="new" ? 1.5 : i
++            start=time_ns()
++            steps[idx]=(x,e,before)
++            make(only(filter(r->idx in r,ranges)))
++        end
+         force!(g,root)
+-        readcell(g,final)
+-        ctx = readcell(g,final)
+-        emit([100*lookup(ctx,x)+readcell(g,errors(x)) for (x,_,_) in steps])
+-    end
+-    observe()
+-    for (i,op) in ex["edits"]
+-        idx = 2i+1
+-        x,_,before = steps[idx]
+-        e = op=="same" ? (i,1000) : op=="new" ? 1.5 : i
+-        steps[idx] = (x,e,before)
+-        make(only(filter(r -> idx in r,ranges)))
+-        observe()
++        ctx=readcell(g,final)
++        elapsed=time_ns()-start
++        t=time_ns()
++        env=Dict{String,Int}()
++        out=Int[]
++        for (x,e,_) in steps
++            ty,err=infer(env,e)
++            env[x]=ty
++            push!(out,100ty+err)
++        end
++        scratch=time_ns()-t
++        @assert out==[100*lookup(ctx,x)+readcell(g,errors(x)) for (x,_,_) in steps]
++        println(join(("jl",large,2n,k,i,op,elapsed,scratch),","))
++        flush(stdout)
+     end
+ end
+-
+-include("trees.jl")
+-ex = JSON.parse(ARGS[1])
+-g = Engine(history=true)
+-ex["kind"]=="typecheck" ? typecheck(g,ex) : trees(g,ex)
+-open(io -> JSON.print(io,g.log), ARGS[2],"w")
++for line in eachline(stdin)
++    typecheck(Engine(),parse.(Int,split(line)))
++end
