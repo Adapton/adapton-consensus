@@ -88,6 +88,22 @@
         "standard": 4,
         "status": "member",
         "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23)"
+      },
+      {
+        "name": "adapton-jl",
+        "repository": "Adapton/adapton-jl",
+        "language": "Julia",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3)"
+      },
+      {
+        "name": "adapton-ex",
+        "repository": "Adapton/adapton-ex",
+        "language": "Elixir",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1)"
       }
     ]
   }

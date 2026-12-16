@@ -2,6 +2,13 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 16. 2026-12-15: Julia and Elixir join at version 4
+
+[Julia](https://github.com/Adapton/adapton-jl/pull/1) at `d2345c0a10` and
+[Elixir](https://github.com/Adapton/adapton-ex/pull/1) at `9e23ec8eb4` join as secondary members.
+Each repository checks all five experiments against the v4 tag, including outputs, histories, spans
+and operation counts. The registry now has three core and ten secondary members.
+
 ## 15. 2026-12-15: seven more secondary members at version 4
 
 The [registry](members.json) now records eleven members at v4. Haskell, Racket, Motoko, TypeScript
