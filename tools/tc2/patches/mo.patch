@@ -1,0 +1,157 @@
+diff --git a/bench/main.py b/bench/main.py
+index d6e87ed..e13a54f 100644
+--- a/bench/main.py
++++ b/bench/main.py
+@@ -7,13 +7,17 @@ engine = wasm.Engine()
+ linker = wasm.Linker(engine)
+ linker.define_wasi()
+ cases = [tuple(map(int, line.split())) for line in sys.stdin]
+-for offset in range(0, len(cases), 6):
+-    batch = cases[offset:offset+6]
+-    with tempfile.TemporaryDirectory(dir="bench") as tmp:
++for offset in range(0, len(cases), 1):
++    batch = cases[offset:offset+1]
++    with tempfile.TemporaryDirectory(dir="tests") as tmp:
+         src = Path(tmp)/"Main.mo"
+         binary = src.with_suffix(".wasm")
+-        src.write_text('import B "../Bench";\n' + ''.join(
+-            f'B.trial({n},{seed},{m},{rot});\n' for n,seed,m,rot in batch))
++        def edits(n):
++            return [(-1,"build")]+[(i,op) for i in (0,n//2,n-1) for op in ("same","new","orig")]
++        def trial(n,k,b):
++            ops=",".join(f'({i},"{op}")' for i,op in edits(n)[1:])
++            return f'B.run({n},{k},{b},[{ops}]);\n'
++        src.write_text('import B "../Typecheck";\n' + ''.join(trial(*case) for case in batch))
+         subprocess.run(["moc","-wasi-system-api","-o",binary,src],check=True)
+         module = wasm.Module.from_file(engine,binary)
+     markers = []
+@@ -30,10 +34,9 @@ for offset in range(0, len(cases), 6):
+         store.set_wasi(config)
+         instance = linker.instantiate(store,module)
+         instance.exports(store)["_start"](store)
+-    assert [m[0] for m in markers]==[b"start",b"stop"]*4*len(batch), markers[:10]
+-    for i,(_,_,_,rot) in enumerate(batch):
+-        times = [0]*4
+-        for j in range(4):
+-            p = i*8+j*2
+-            times[(j+rot)%4] = markers[p+1][1]-markers[p][1]
+-        print(*times,flush=True)
++    assert [m[0] for m in markers]==[b"start",b"stop"]*20*len(batch)
++    it=iter(markers)
++    for n,k,b in batch:
++        for i,op in edits(n):
++            a,c,d,e=[next(it)[1] for _ in range(4)]
++            print("mo",b,2*n,k,i,op,c-a,e-d,sep=",",flush=True)
+diff --git a/tests/Typecheck.mo b/tests/Typecheck.mo
+index 6a0505e..83297ed 100644
+--- a/tests/Typecheck.mo
++++ b/tests/Typecheck.mo
+@@ -8,14 +8,14 @@ module {
+     #branch : (Text,Text); #bucket : [Binding]; #ref : Text;
+     #nat : Nat; #checked : (Nat,Nat); #unit
+   };
+-  type Expr = { #lit : Nat; #real : Float; #variable : Text; #add : (Expr,Expr) };
++  type Expr = { #lit : Nat; #real : Float; #variable : Text; #add : (Expr,Expr); #gt : (Expr,Expr); #cond : (Expr,Expr,Expr) };
+   type Step = (Text,Expr,Text);
+   func ref(v : V) : Text { let (#ref x) = v else return C.fail<Text>(); x };
+   func num(v : V) : Nat { let (#nat x) = v else return C.fail<Nat>(); x };
+   func bit(h : Nat64,i : Nat) : Bool = (h >> P.natToNat64(i)) & 1 != 0;
+
+-  public func run(n : Nat,k : Nat,edits : [C.Edit]) {
+-    let g = A.Engine<V>(func(a,b) = a == b,func x = debug_show x,?C.emit);
++  public func run(n : Nat,k : Nat,large : Nat,edits : [C.Edit]) {
++    let g = A.Engine<V>(func(a,b) = a == b,func _ = "",null);
+     var depth = 0;
+     while (2 ** depth < n) depth += 1;
+     func empty(path : Text,i : Nat) : Text {
+@@ -59,14 +59,25 @@ module {
+         #nat 3
+       },"key " # x))
+     };
++    var env : [var Binding] = [var];
++    func slot(x: Text) : Nat {
++      var j = P.nat64ToNat(C.hash(x)) % env.size();
++      while (env[j].0 != "" and env[j].0 != x) j := (j+1)%env.size();
++      j
++    };
+     func infer(root : Text,e : Expr) : (Nat,Nat) {
+       switch e {
+         case (#lit _) (0,0);
+         case (#real _) (1,0);
+         case (#variable x) {
+-          let t = find(root,x);
++          let t = if (root=="") env[slot(x)].1 else find(root,x);
+           (t,if (t == 3) 1 else 0)
+         };
++        case (#cond(c,l,r)) {
++          let (u,m)=infer(root,c); let (a,v)=infer(root,l); let (b,w)=infer(root,r);
++          (a,m+v+w+(if (u==2) 0 else 1)+(if (a==b) 0 else 1))
++        };
++        case (#gt(a,b)) { (2,infer(root,#add(a,b)).1) };
+         case (#add(a,b)) {
+           func errors((t,n) : (Nat,Nat)) : Nat = n + (if (t == 1 or t == 2) 1 else 0);
+           (0,errors(infer(root,a))+errors(infer(root,b)))
+@@ -81,6 +92,16 @@ module {
+       g.put(A.call("errors",x),#nat errors);
+       g.put(dest(x),#ref(insert(root,x,t)))
+     };
++    let bodies=P.Array_tabulate<Expr>(n,func(i) {
++      let a : Expr = #variable("a"#A.decimal(i));
++      let b : Expr = if (i==0) #lit 0 else #variable("b"#A.decimal(i-1));
++      func term(j: Nat) : Expr = #cond(#gt(a,#lit j),#add(#add(a,#lit(j+2)),b),#add(b,#lit j));
++      if (large==0) return #add(a,b);
++      var e=term(0); var j=1;
++      while (j < 6) { e := #add(e,term(j)); j+=1 };
++      e
++    });
++    P.debugPrint("start");
+     let init = g.cell("defs(init)",#ref(empty("/",0)));
+     let steps = P.Array_init<Step>(2*n,("",#lit 0,""));
+     var j = 0;
+@@ -88,8 +109,7 @@ module {
+       let a = "a" # A.decimal(j);
+       let prev = if (j == 0) "" else "b" # A.decimal(j-1);
+       steps[2*j] := (a,#lit j,if (j == 0) init else dest(prev));
+-      let rhs : Expr = if (j == 0) #lit 0 else #variable prev;
+-      steps[2*j+1] := ("b" # A.decimal(j),#add(#variable a,rhs),dest(a));
++      steps[2*j+1] := ("b" # A.decimal(j),bodies[j],dest(a));
+       j += 1
+     };
+     func symbol(i : Nat) : Text = "def-" # steps[i].0;
+@@ -130,14 +150,22 @@ module {
+     let last = dest(steps[steps.size()-1].0);
+     func observe() {
+       ignore g.force(root);
+-      ignore g.get(last);
++
+       let ctx = ref(g.get(last));
+-      var row = "";
++      P.debugPrint("stop");
++      P.debugPrint("start");
++      env := P.Array_init<Binding>(4*n,("",0));
++      let out=P.Array_tabulate<Nat>(2*n,func(i) {
++        let (x,e,_)=steps[i]; let (t,m)=infer("",e);
++        env[slot(x)] := (x,t);
++        100*t+m
++      });
++      P.debugPrint("stop");
++      var i=0;
+       for ((x,_,_) in steps.values()) {
+-        if (row != "") row #= ",";
+-        row #= A.decimal(100*find(ctx,x)+num(g.get(A.call("errors",x))))
+-      };
+-      C.send("OUT [" # row # "]")
++        assert(out[i]==100*find(ctx,x)+num(g.get(A.call("errors",x))));
++        i+=1
++      }
+     };
+     observe();
+     for ((i,kind) in edits.values()) {
+@@ -148,6 +176,7 @@ module {
+         case _ C.fail<Expr>()
+       };
+       let (x,_,before) = steps[2*i];
++      P.debugPrint("start");
+       steps[2*i] := (x,e,before);
+       for ((a,b,_) in chunks.values()) {
+         if (a <= 2*i and 2*i < b) ignore make(a,b)

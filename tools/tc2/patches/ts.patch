@@ -1,0 +1,107 @@
+diff --git a/src/typecheck.ts b/src/typecheck.ts
+index 9067a84..6d19e0e 100644
+--- a/src/typecheck.ts
++++ b/src/typecheck.ts
+@@ -1,6 +1,6 @@
+-import { Engine, call, type Cell, type Thunk } from "./index.js";
+-import { hash, level, boundary } from "./symbol.js";
+-import type { Typecheck } from "./experiments.js";
++import { Engine, call, type Cell, type Thunk } from "./index.ts";
++import { hash, level, boundary } from "./symbol.ts";
++import type { Typecheck } from "./experiments.ts";
+
+ type Trie = { l: Root; r: Root } | { bucket: Record<string, number> };
+ type Root = Cell<Trie>;
+@@ -9,6 +9,17 @@ type Step = { x: string; e: Expr; before: Cell<Root> };
+ type Chunk = { s: string; t: Thunk<void> };
+
+ export function typecheck(g: Engine, { n, k, edits }: Typecheck) {
++  const large = arguments[2];
++  const defs = [];
++  for(let i=0;i<n;i++){
++    const a="a"+i,b=i?"b"+(i-1):0;
++    const term=j=>[[a,j,">"],[[a,j+2],b],[b,j],"if"];
++    let e=[a,b];
++    if(large){ e=term(0); for(let j=1;j<6;j++) e=[e,term(j)] }
++    defs.push(i,e);
++  }
++  const now=()=>process.hrtime.bigint();
++  let start=now();
+   const depth = Math.ceil(Math.log2(n));
+   function empty(path: string): Root {
+     if (path.length === depth + 1)
+@@ -55,11 +66,15 @@ export function typecheck(g: Engine, { n, k, edits }: Typecheck) {
+   function infer(root: Root, e: Expr): [number, number] {
+     if (typeof e === "number") return [Number.isInteger(e) ? 0 : 1, 0];
+     if (typeof e === "string") {
+-      const t = find(root, e);
++      const t = root instanceof Map ? root.get(e) : find(root,e);
+       return [t, t === 3 ? 1 : 0];
+     }
+     const errors = ([t, n]: [number, number]) => n + Number(t === 1 || t === 2);
+-    return [0, errors(infer(root, e[0])) + errors(infer(root, e[1]))];
++    if(e.length===4){
++      const [c,m]=infer(root,e[0]), [a,u]=infer(root,e[1]), [b,v]=infer(root,e[2]);
++      return [a,m+u+v+Number(c!==2)+Number(a!==b)];
++    }
++    return [e.length===3?2:0, errors(infer(root, e[0])) + errors(infer(root, e[1]))];
+   }
+   const dest = (x: string) =>
+     g.cellAt<Root>(call("defs", "def-" + x + "-value"));
+@@ -71,7 +86,7 @@ export function typecheck(g: Engine, { n, k, edits }: Typecheck) {
+       b = "b" + (i - 1);
+     steps.push(
+       { x: a, e: i, before: i ? dest(b) : init },
+-      { x: "b" + i, e: [a, i ? b : 0], before: dest(a) },
++      { x: "b" + i, e: defs[2*i+1], before: dest(a) },
+     );
+   }
+   const sym = (i: number) => "def-" + steps[i].x;
+@@ -110,20 +125,33 @@ export function typecheck(g: Engine, { n, k, edits }: Typecheck) {
+   }
+   const root = tree(0, chunks.length)!;
+   const last = dest(steps.at(-1)!.x);
+-  function observe() {
++  for(const [i,kind] of [[-1,"build"],...edits]){
++    if(i>=0){
++      const e=kind==="new"?1.5:kind==="same"?[i,1000]:i;
++      start=now();
++      steps[2*i]={...steps[2*i],e};
++      make(starts.filter(x=>x<=2*i).length-1);
++    }
+     g.force(root);
+-    g.get(last);
+-    const ctx = g.get(last);
+-    return steps.map(({ x }) => 100 * find(ctx, x) + g.get(errors(x)));
+-  }
+-  const rows = [observe()];
+-  for (const [i, kind] of edits) {
+-    steps[i * 2] = {
+-      ...steps[i * 2],
+-      e: kind === "new" ? 1.5 : kind === "same" ? [i, 1000] : i,
+-    };
+-    make(starts.filter((x) => x <= i * 2).length - 1);
+-    rows.push(observe());
++    const ctx=g.get(last);
++    const elapsed=now()-start;
++    start=now();
++    const env=new Map(),out=[];
++    for (const {x,e} of steps){
++      const [t,m]=infer(env,e);
++      env.set(x,t);
++      out.push(100*t+m);
++    }
++    const scratch=now()-start;
++    steps.forEach(({x},j)=>{
++      if(out[j]!==100*find(ctx,x)+g.get(errors(x))) throw Error(x);
++    });
++    console.log(["ts",large,2*n,k,i,kind,elapsed,scratch].join(","));
+   }
+-  return rows;
++}
++import {readFileSync} from "node:fs";
++for(const line of readFileSync(0,"utf8").trim().split("\n")){
++  const [n,k,large]=line.split(" ").map(Number);
++  const edits=[0,n/2,n-1].flatMap(i=>["same","new","orig"].map(op=>[i,op]));
++  typecheck(new Engine(),{n,k,edits},large);
+ }

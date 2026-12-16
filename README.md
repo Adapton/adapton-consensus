@@ -38,6 +38,8 @@ It checks experiment outputs separately against from-scratch results.
 reports on implementing Adapton: what the members measure, where their time goes, and what the next
 implementation should check. The series page lists every report, newest first.
 
+[Report 002 · When does incremental type checking pay?](https://adapton.github.io/adapton-consensus/reports/002/) compares the standard’s toy checker across nine ports. The [benchmark and raw measurements](tools/tc2/) separate single-edit savings from repayment of the initial graph.
+
 Each report is one standalone page, `reports/NNN/index.html`, listed in [reports/series.json](reports/series.json);
 [tools/make_report_site.py](tools/make_report_site.py) says how to add one. The reports' timing experiments are
 separate from the consensus checks.

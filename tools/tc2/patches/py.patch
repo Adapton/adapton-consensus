@@ -1,0 +1,108 @@
+diff --git a/adapton/experiments.py b/adapton/experiments.py
+index 07d283b..f9206b1 100644
+--- a/adapton/experiments.py
++++ b/adapton/experiments.py
+@@ -422,9 +422,19 @@ class Branch(NamedTuple):
+
+ def typecheck(g, ex):
+     """Small type-checking language with a path-copied context per definition."""
+-    if ex["shape"] != "small":
+-        raise ValueError("Only the small typecheck workload is supported")
+-    n, k = ex["n"], ex["k"]
++    from time import perf_counter_ns as now
++    n,k,large=ex
++    defs=[]
++    for i in range(n):
++        a,b=f"a{i}",f"b{i-1}" if i else 0
++        def term(j):
++            return ((a,j,">"),((a,j+2),b),(b,j),"if")
++        e=(a,b)
++        if large:
++            e=term(0)
++            for j in range(1,6): e=(e,term(j))
++        defs.extend([(a,i),(f"b{i}",e)])
++    t=now()
+     depth = (n - 1).bit_length()
+
+     def empty(path):
+@@ -459,7 +469,7 @@ def typecheck(g, ex):
+
+     def infer(root, e):
+         if isinstance(e, str):
+-            ty = find(root, e)
++            ty = root[e] if isinstance(root,dict) else find(root, e)
+             return ty, int(ty == 3)
+         if isinstance(e, tuple):
+
+@@ -467,7 +477,12 @@ def typecheck(g, ex):
+                 ty, errs = infer(root, operand)
+                 return errs + int(ty in (1, 2))
+
+-            return 0, errors(e[0]) + errors(e[1])
++            if len(e)==4:
++                c,m=infer(root,e[0])
++                a,u=infer(root,e[1])
++                b,v=infer(root,e[2])
++                return a,m+u+v+(c!=2)+(a!=b)
++            return (2 if len(e)==3 else 0), errors(e[0]) + errors(e[1])
+         return int(isinstance(e, float)), 0
+
+     def dest(x):
+@@ -495,7 +510,7 @@ def typecheck(g, ex):
+     for i in range(n):
+         a, b = f"a{i}", f"b{i - 1}"
+         steps.append((a, i, dest(b) if i else init))
+-        steps.append((f"b{i}", (a, b if i else 0), dest(a)))
++        steps.append((f"b{i}", defs[2*i+1][1], dest(a)))
+
+     def symbol(i):
+         return "def-" + steps[i][0]
+@@ -517,19 +532,33 @@ def typecheck(g, ex):
+     root = tree([make(a, b) for a, b in ranges])
+     last = dest(steps[-1][0])
+
+-    def observe():
++
++    for i,kind in [(-1,"build")]+[(i,j) for i in (0,n//2,n-1) for j in ("same","new","orig")]:
++        if i>=0:
++            x,_,before=steps[2*i]
++            e={"same":(i,1000),"new":1.5,"orig":i}[kind]
++            defs[2*i]=(x,e)
++            t=now()
++            steps[2*i]=(x,e,before)
++            for a,b in ranges:
++                if a<=2*i<b:
++                    make(a,b)
++                    break
+         g.force(root)
+-        g.get(last)
+-        ctx = g.get(last)
+-        return [100 * find(ctx, x) + g.get(errors(x)) for x, _, _ in steps]
+-
+-    yield observe()
+-    for i, kind in ex["edits"]:
+-        x, _, before = steps[i * 2]
+-        e = {"same": (i, 1000), "new": 1.5, "orig": i}[kind]
+-        steps[i * 2] = (x, e, before)
+-        for a, b in ranges:
+-            if a <= i * 2 < b:
+-                make(a, b)
+-                break
+-        yield observe()
++        ctx=g.get(last)
++        elapsed=now()-t
++        t=now()
++        env={}
++        out=[]
++        for x,e in defs:
++            ty,errs=infer(env,e)
++            env[x]=ty
++            out.append(100*ty+errs)
++        scratch=now()-t
++        assert out==[100*find(ctx,x)+g.get(errors(x)) for x,e in defs]
++        print("py",large,2*n,k,i,kind,elapsed,scratch,sep=",",flush=True)
++
++if __name__=="__main__":
++    import sys
++    for line in sys.stdin:
++        typecheck(Engine(),tuple(map(int,line.split())))

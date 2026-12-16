@@ -1,0 +1,134 @@
+diff --git a/Sources/Driver/Checker.swift b/Sources/Driver/Checker.swift
+index 95006f7..884f132 100644
+--- a/Sources/Driver/Checker.swift
++++ b/Sources/Driver/Checker.swift
+@@ -1,4 +1,22 @@
+ import Adapton
++import Dispatch
++indirect enum Expr: Equatable {
++  case int, real, name(String), bin(Int,Expr,Expr), cond(Expr,Expr,Expr)
++  func infer(_ lookup:(String)->Int) -> Pair<Int,Int> {
++    switch self {
++    case .int: return Pair(0,0)
++    case .real: return Pair(1,0)
++    case .name(let x): return Pair(lookup(x),0)
++    case .bin(let t,let l,let r):
++      let a=l.infer(lookup), b=r.infer(lookup)
++      return Pair(t,a.b+b.b+(a.a==0 ? 0 : 1)+(b.a==0 ? 0 : 1))
++    case .cond(let c,let l,let r):
++      let m=c.infer(lookup), a=l.infer(lookup), b=r.infer(lookup)
++      return Pair(a.a,m.b+a.b+b.b+(m.a==2 ? 0 : 1)+(a.a==b.a ? 0 : 1))
++    }
++  }
++}
++func now()->UInt64 { DispatchTime.now().uptimeNanoseconds }
+
+ final class Checker {
+   typealias C = Cell<Context>
+@@ -8,7 +26,7 @@ final class Checker {
+   }
+   struct Step: Equatable {
+     let i: Int
+-    var expr = "orig"
++    var expr: Expr = .int
+     var x: String { (i % 2 == 0 ? "a" : "b") + String(i / 2) }
+     var symbol: String { "def-" + x }
+   }
+@@ -19,11 +37,19 @@ final class Checker {
+   let starts: [Int]
+   var initial: Cell<C>!
+   init(_ g: Engine, _ ex: Experiment) {
+-    precondition(ex.shape == "small")
++
+     self.g = g
+     self.ex = ex
+     depth = Int.bitWidth - (ex.n - 1).leadingZeroBitCount
+-    let all = (0..<(2 * ex.n)).map { Step(i: $0) }
++    let all = (0..<(2 * ex.n)).map { i -> Step in
++      if i%2==0 { return Step(i:i) }
++      let a=Expr.name("a"+String(i/2)), b:Expr=i==1 ? .int : .name("b"+String(i/2-1))
++      func term()->Expr { .cond(.bin(2,a,.int),.bin(0,.bin(0,a,.int),b),.bin(0,b,.int)) }
++      var e=Expr.bin(0,a,b)
++      if ex.shape=="1" { e=term(); for _ in 1...5 { e = .bin(0,e,term()) } }
++      return Step(i:i,expr:e)
++    }
++    start=now()
+     steps = all
+     starts = all.indices.filter { $0 == 0 || level(all[$0].symbol) >= ex.k * 262144 }
+   }
+@@ -76,9 +102,7 @@ final class Checker {
+         let i = step.i
+         let prev = g.get(i == 0 ? initial! : dest(steps[i - 1].x))
+         let result = g.memo("check-" + step.x, Pair(prev, step)) { [self] _ in
+-          if i % 2 == 0 { return Pair(step.expr == "new" ? 1 : 0, 0) }
+-          let operands = ["a" + String(i / 2)] + (i > 1 ? ["b" + String(i / 2 - 1)] : [])
+-          return Pair(0, operands.filter { find(prev, $0) != 0 }.count)
++          return step.expr.infer { find(prev,$0) }
+         }
+         g.put(errors(step.x), result.b)
+         g.put(dest(step.x), insert(prev, step.x, result.a))
+@@ -101,22 +125,33 @@ final class Checker {
+       return true
+     }
+   }
++  var start:UInt64=0
+   func run() {
+     initial = g.cell("defs(init)", empty("/"))
+     let root = tree(starts.map(make)[...])!
+-    func observe() {
++    func observe(_ i:Int,_ op:String) {
+       _ = g.force(root)
+       let last = dest(steps.last!.x)
+-      _ = g.get(last)
+       let ctx = g.get(last)
+-      emit(steps.map { 100 * find(ctx, $0.x) + g.get(errors($0.x)) })
++      let elapsed=now()-start
++      let t=now()
++      var env=[String:Int](), out=[Int]()
++      for step in steps {
++        let result=step.expr.infer { env[$0]! }
++        env[step.x]=result.a
++        out.append(result.a*100+result.b)
++      }
++      let scratch=now()-t
++      precondition(out==steps.map { 100 * find(ctx, $0.x) + g.get(errors($0.x)) })
++      print("swift",ex.shape!,2*ex.n,ex.k,i,op,elapsed,scratch,separator:",")
+     }
+-    observe()
++    observe(-1,"build")
+     for edit in ex.edits {
+       let i = 2 * edit.position
+-      steps[i].expr = edit.operation!
++      start=now()
++      steps[i].expr = edit.operation=="new" ? .real : edit.operation=="same" ? .bin(0,.int,.int) : .int
+       _ = make(starts.last { $0 <= i }!)
+-      observe()
++      observe(edit.position,edit.operation!)
+     }
+   }
+ }
+diff --git a/Sources/Driver/main.swift b/Sources/Driver/main.swift
+index 21268e5..5a8cd57 100644
+--- a/Sources/Driver/main.swift
++++ b/Sources/Driver/main.swift
+@@ -83,8 +83,15 @@ func level(_ s: String) -> Int {
+   return result
+ }
+
+-let args = CommandLine.arguments
+-let ex = try JSONDecoder().decode(Experiment.self, from: Data(args[1].utf8))
+-let graph = Engine(history: true)
+-if ex.kind == "typecheck" { Checker(graph, ex).run() } else { Trees(graph, ex).run() }
+-try graph.history().write(to: URL(fileURLWithPath: args[2]))
++
++while let line = readLine() {
++  let args = line.split(separator:" ").map { Int($0)! }
++  let n=args[0], k=args[1], large=args[2]
++  let edits=[0,n/2,n-1].flatMap { i in ["same","new","orig"].map { "[\(i),\"\($0)\"]" } }.joined(separator:",")
++  let spec = """
++  {"kind":"typecheck","shape":"\(large)","n":\(n),"k":\(k),"edits":[\(edits)]}
++  """
++  let ex=try JSONDecoder().decode(Experiment.self,from:Data(spec.utf8))
++  let graph=Engine()
++  withExtendedLifetime(graph) { Checker(graph,ex).run() }
++}
