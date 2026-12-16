@@ -16,9 +16,12 @@ if ex.get("kind") == "listtree":
     # position's neighbours, positions by symbol) is kept here, outside the semantics: the cell before an element is
     # named, not found by a walk. Symbols are positions + 1, as randomInput numbers them. The OUT lines read the output
     # tree with peek.)
-    if ex["mode"] not in ("list", "tree"):
+    if ex["mode"] not in ("list", "tree", "sort-list", "sort-tree"):
         sys.exit(3)
-    n, k, seed, tree_mode = ex["n"], ex["k"], ex["seed"], ex["mode"] == "tree"
+    n, k, seed = ex["n"], ex["k"], ex["seed"]
+    # (sort-list, sort-tree: the merge sort on the list tree, LT.sortTree where the others have LT.outTree)
+    sort, tree_mode = ex["mode"].startswith("sort-"), ex["mode"] in ("tree", "sort-tree")
+    made = (lambda t: f"LT.sortTree({k}, MS.natLe, {t})") if sort else (lambda t: f"LT.outTree({t})")
     out = 'prim "print" ("OUT " # debug_show (LT.peekVals(o)));'
     prev, nxt = list(range(-1, n - 1)), [i + 1 if i + 1 < n else -1 for i in range(n)]
     cell = lambda i: "head" if i < 0 else f"A.pointer(`inputList({i + 1}))"
@@ -37,15 +40,15 @@ if ex.get("kind") == "listtree":
             if nxt[p] >= 0: prev[nxt[p]] = prev[p]
     if tree_mode:
         first = ('  let root = `treeRoot := force tree;\n  let _ = A.timeEnd("inputTree");\n'
-                 '  let out = `OutTree := thunk { do within space `outputTree { LT.outTree(@ root) } };')
+                 '  let out = `OutTree := thunk { do within space `outputTree { ' + made("@ root") + ' } };')
     else:
         first = ('  let _ = force tree;\n  let _ = A.timeEnd("inputTree");\n'
-                 '  let out = `OutTree := thunk { do within space `outputTree { LT.outTree(force tree) } };')
+                 '  let out = `OutTree := thunk { do within space `outputTree { ' + made("force tree") + ' } };')
     nl = "\n"
     print(f'''import A "fumola/system/adapton";
 import LT "fumola/collections/listTree";
 import List "fumola/collections/List";
-import R "fumola/collections/randomInput";
+import R "fumola/collections/randomInput";{nl + 'import MS "fumola/examples/mergeSort/mergeSort";' if sort else ""}
 do {{
   A.reset();
   func pos(s : Nat) : Nat {{ s - 1 }};

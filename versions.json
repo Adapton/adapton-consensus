@@ -1,13 +1,13 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "eeece48df692b238a460457ea848502c9ca24b15",
-    "note": "main, with Adapton/fumola#165 merged: timed spans with their counts, listTree.fumola (standard version 3)"
+    "commit": "0c3151b4381bb824512d603ed1cc828404a09046",
+    "note": "the mergesort-tree branch (Adapton/fumola#167, to merge with this proposal if ready): the merge sort on the list tree"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "5f2d10fa674ee03f9bf7fd32c4e5301ddd392264",
-    "note": "main at Adapton/adapton-rs#6's merge: adapton-ml#4's engine rework, ported (histories unchanged)"
+    "commit": "0f490c59095e6af158b29ab7768b3e3903592280",
+    "note": "main at Adapton/adapton-rs#7's merge: the code review's speed edits (histories unchanged)"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
@@ -16,7 +16,7 @@
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "f341af0b365b6d89a9c558ef945f0bf177d9792e",
-    "note": "main, with Adapton/adapton-lean#3 merged: spans as a Span rule, counts from the derivation, the list-tree program (standard version 3)"
+    "commit": "b83ac4af3d74407b550ed590100fafa020fb4a75",
+    "note": "the mergesort-tree branch (Adapton/adapton-lean#5, to merge with this proposal): the merge sort on the list tree"
   }
 }

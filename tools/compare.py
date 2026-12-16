@@ -210,7 +210,7 @@ def compare(ex, d):
         good = parts[m]["outs"] == want
         summary["outputs"][m] = good
         ok &= good
-        report.append(f"- **{m}'s outputs:** " + (({"typecheck": "every one right (the statics from scratch of the program as edited so far)", "listtree": "every one right (the list as edited so far)"}.get(ex.get("kind"), "every one right (the sort from scratch of the input as edited so far)")) if good else
+        report.append(f"- **{m}'s outputs:** " + (({"typecheck": "every one right (the statics from scratch of the program as edited so far)", "listtree": "every one right (the sort of the list as edited so far)" if ex.get("mode", "").startswith("sort-") else "every one right (the list as edited so far)"}.get(ex.get("kind"), "every one right (the sort from scratch of the input as edited so far)")) if good else
                       f"**WRONG**: {sum(1 for a, b in zip(parts[m]['outs'], want) if a != b)} of {len(want)} differ, or the count differs ({len(parts[m]['outs'])} of {len(want)})"))
     report.append("")
     for i, a in enumerate(present):

@@ -1,35 +1,5 @@
 [
   {
-    "name": "mergesort",
-    "about": "report 92's lazy incremental merge sort (balanced chunked, the whole output demanded): 300 elements, chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept and repaired",
-    "n": 300,
-    "k": 3,
-    "sticky_above": 3,
-    "seed": 10,
-    "removals": [
-      190,
-      162,
-      203,
-      106,
-      50,
-      175,
-      24,
-      12,
-      86,
-      209,
-      45,
-      131,
-      174,
-      183,
-      142,
-      68,
-      259,
-      6,
-      296,
-      245
-    ]
-  },
-  {
     "name": "typecheck",
     "kind": "typecheck",
     "about": "Hazel report 98's type-checking experiment, as a toy: a program of 2N top-level definitions (a_i = i; b_i = a_i + b_{i-1}), its statics kept up to date across edits to one definition at a time. The context is a hash trie (keys the variables, values their types; a version per definition), the definitions a Loop (a level tree of thunks, chunked at whole level K), each definition's check a thunk of its own. Each edit replaces a_i: same (i + 1000, its type kept), new (1.5, a Float: b_i gets an error) or orig (i again); then the loop's root is forced.",
@@ -179,6 +149,220 @@
     "kind": "listtree",
     "mode": "tree",
     "about": "the list-tree incremental isomorphism, the treeFromList preparation step before the merge sort: a list of named cells becomes a chunked level tree (chunks cut at whole level K) by a DCG; reduceUp turns the tree into a chunk stream (each node lazily appending its left stream to its right one); the stream becomes the output level tree, as the merge sort's sorted stream does. Then 24 edits (removals, and replacements with a new value), each made and repaired. The input list is read once, to build the tree; the edits go to the tree itself (remove and replace, descending from its root), as editing the list and building the tree again from scratch would leave it; the DCG repairs the output. The demand is the output tree. Timed spans (timeBegin/timeEnd) mark inputTree and outputTree, then edit and repair for each edit.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
+  },
+  {
+    "name": "mergesort-tree",
+    "kind": "listtree",
+    "mode": "sort-tree",
+    "about": "the merge sort on the list-tree incremental isomorphism, as Matthew's lazyMergeSort built it before 2026-09 plus the output tree: the input list becomes a chunked level tree by a DCG (the treeFromList preparation step); reduceUp sorts each leaf's chunk and merges each node's sides lazily (within cmerge(symbol)), the merged stream re-cut into chunks at whole level K; the sorted stream becomes the output level tree. The same 24 edits as listtree-*. The edits go to the input tree (remove and replace, descending from its root). The demand is the output tree; spans inputTree, outputTree, then edit and repair per edit.",
+    "n": 300,
+    "k": 2,
+    "seed": 10,
+    "edits": [
+      [
+        0,
+        "remove"
+      ],
+      [
+        107,
+        753
+      ],
+      [
+        19,
+        244
+      ],
+      [
+        9,
+        824
+      ],
+      [
+        76,
+        "remove"
+      ],
+      [
+        190,
+        346
+      ],
+      [
+        240,
+        "remove"
+      ],
+      [
+        145,
+        "remove"
+      ],
+      [
+        179,
+        878
+      ],
+      [
+        107,
+        "remove"
+      ],
+      [
+        164,
+        947
+      ],
+      [
+        266,
+        "remove"
+      ],
+      [
+        237,
+        "remove"
+      ],
+      [
+        256,
+        578
+      ],
+      [
+        188,
+        "remove"
+      ],
+      [
+        165,
+        "remove"
+      ],
+      [
+        236,
+        "remove"
+      ],
+      [
+        34,
+        "remove"
+      ],
+      [
+        10,
+        546
+      ],
+      [
+        91,
+        "remove"
+      ],
+      [
+        9,
+        506
+      ],
+      [
+        80,
+        "remove"
+      ],
+      [
+        53,
+        "remove"
+      ],
+      [
+        212,
+        479
+      ]
+    ]
+  },
+  {
+    "name": "mergesort-list",
+    "kind": "listtree",
+    "mode": "sort-list",
+    "about": "the merge sort on the list-tree incremental isomorphism, as Matthew's lazyMergeSort built it before 2026-09 plus the output tree: the input list becomes a chunked level tree by a DCG (the treeFromList preparation step); reduceUp sorts each leaf's chunk and merges each node's sides lazily (within cmerge(symbol)), the merged stream re-cut into chunks at whole level K; the sorted stream becomes the output level tree. The same 24 edits as listtree-*. The edits go to the input list (the cell before the element put, found without a walk); the DCG repairs the tree. The demand is the output tree; spans inputTree, outputTree, then edit and repair per edit.",
     "n": 300,
     "k": 2,
     "seed": 10,

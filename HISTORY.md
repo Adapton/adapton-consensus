@@ -2,6 +2,24 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 13. 2026-12-15: standard version 4 adopted: the merge sort on the list tree (core three of three; Fumola too)
+
+**Adopted** under entry 12's rule: the three core members reproduce the two experiments drafted in entry 9,
+`mergesort-tree` and `mergesort-list`, item for item, spans and counts included (33,624 and 35,831 events). adapton-ml's
+histories are the standard; adapton-rs agreed from its list-tree port; adapton-lean from Adapton/adapton-lean#5, on its
+first run. Fumola, a secondary member, reproduces them too (Adapton/fumola#167).
+
+**The standard is version 4:** five experiments: `typecheck`, `listtree-list`, `listtree-tree`, `mergesort-tree` and
+`mergesort-list`. The three older ones that stay are unchanged, and so are the three parts every member agrees on
+(history, span placement, counts). **The `mergesort` experiment of versions 1 to 3 is removed** (Matthew, 2026-12-15:
+"the mergesort that does the linear scans should be replaced with the one that uses trees to do edits and demands
+quickly"): its edits walked the input list and its cuts re-read it. Each library keeps that sort, and the benches
+still time it, but no member is held to its history any more.
+
+**Pinned for the adoption run:** adapton-ml and adapton-rs at their `main`s (adapton-rs with Adapton/adapton-rs#7's
+speed edits, histories unchanged), adapton-lean and Fumola at their `mergesort-tree` branches. Each is pinned at its
+merge commit afterwards.
+
 ## 12. 2026-12-15: core and secondary members
 
 **Decided by Matthew:** the members are in two groups from now on. **Core:** adapton-ml (OCaml), adapton-rs (Rust) and
@@ -49,6 +67,21 @@ building the tree again. Each performance-oriented member has three modes: Timin
 
 **Next:** the merge sort on the list tree (`mergesort-tree`, `mergesort-list`, drafted in #10, HISTORY entry 9), to
 replace the `mergesort` experiment.
+
+## 9. 2026-12-15: drafted, the merge sort on the list tree (on standard version 3; adapton-ml and adapton-rs)
+
+**Drafted,** to follow entry 8 once it is settled: two experiments, `mergesort-tree` and `mergesort-list`, the merge
+sort as Matthew's lazyMergeSort built it before 2026-09, with the output tree added since. The input list becomes a
+chunked level tree by a DCG (the treeFromList preparation step, entry 8); `reduceUp` sorts each leaf's chunk
+(`chunkSort(head)`) and merges each node's two sorted sides lazily within `cmerge(symbol)`, the merged stream re-cut
+into chunks at whole level K; the sorted stream becomes the output level tree. It is entry 8's program with a merge
+where that one appends. The same 24 edits as `listtree-*`, made to the tree (`mergesort-tree`) or to the list
+(`mergesort-list`); the same spans; outputs checked against a sort of the edited list. These would replace the
+`mergesort` experiment (standard versions 1 and 2), whose edits walk the list and whose cuts re-read it.
+
+**Pinned:** adapton-ml's `list-tree` branch (`List_tree.sorted_stream`, `sort_tree`). The proposed standards are its
+histories (33,624 and 35,831 events). On the laptop, 100,000 elements, K = 3: each repair 0.3 to 0.8 ms, against 17 to
+25 ms for OCaml's stable sort of the edited input.
 
 ## 8. 2026-12-15: proposed, the list-tree incremental isomorphism, timed spans and their counts (4 of 4)
 
