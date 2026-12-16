@@ -38,6 +38,8 @@ It checks experiment outputs separately against from-scratch results.
 reports on implementing Adapton: what the members measure, where their time goes, and what the next
 implementation should check. The series page lists every report, newest first.
 
+[Report 004 · How much of a type checker should change after a rename?](https://adapton.github.io/adapton-consensus/reports/004/) compares incremental scope indexes in Hazel. [Measurements and reproduction](tools/tc4/).
+
 [Report 003 · What does a type checker need to remember?](https://adapton.github.io/adapton-consensus/reports/003/) measures 90-edit sessions in OCaml and Rust. [Reproduce the Core study](tools/tc3/).
 
 [Report 002 · When does incremental type checking pay?](https://adapton.github.io/adapton-consensus/reports/002/) compares the standard’s toy checker across nine ports. The [benchmark and raw measurements](tools/tc2/) separate single-edit savings from repayment of the initial graph.

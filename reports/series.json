@@ -22,5 +22,13 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "We replay 90 edits to measure when a graph earns back its first check. With fixed bindings, reading types directly cut the median crossover from 67 edits to 12 in OCaml and 45 to 16 in Rust. Sharing Rust expressions brought it to four."
+  },
+  {
+    "n": 4,
+    "title": "How much of a type checker should change after a rename?",
+    "subtitle": "Binding identities, scope and the cost of keeping an index",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "Renaming a binding in 5,000 large Hazel definitions took 94 ms with a hash table and 100 ms with an Adapton hash trie, down from 2,394 ms with a full scan. Traceable data types suggest how to handle edits that change scope."
   }
 ]

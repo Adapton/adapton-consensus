@@ -1,0 +1,43 @@
+<figure id="viewer" hidden>
+<form id="settings">
+<label>Body <select name="body"><option>small</option><option selected>large</option></select></label>
+<label>Definitions <select name="size"><option>100</option><option>400</option><option>1000</option><option>2000</option><option selected>5000</option></select></label>
+<label>Run <select name="run"><option>A</option><option>B</option></select></label>
+<label>Cost <select name="cost"><option>Setup + edits</option><option>Edits only</option></select></label>
+</form>
+<div class="scroll" id="curve"></div><div id="totals" aria-live="polite"></div>
+<figcaption>Figure 2. Each line follows one measured sequence. Change the program and run, or exclude setup to inspect edit costs alone. Hover a point for the binder position and elapsed time. Look for a steep step at edit four, the tail rename. A runtime pause can also cause a jump.</figcaption>
+</figure>
+<script>
+window.addEventListener("DOMContentLoaded",()=>{
+ const rows=JSON.parse(document.getElementById("measurements").textContent).records
+ const runs=[...new Set(rows.map(r=>r.run))].sort()
+ const form=document.getElementById("settings"), ctl=form.elements
+ function render(){
+  const matches=rows.filter(r=>r.body===ctl.body.value&&r.definitions===Number(ctl.size.value)&&r.run===runs[ctl.run.selectedIndex])
+  const lines=[["full","all","Full + DCG","#89929e"],["table","paired","Table + DefStatics","#ce7c26"],["table","all","Table + DCG","#10817b"],["trie","all","Trie + DCG","#8961cd"]].map(([mode,key,label,color])=>{
+   const seq=matches.filter(r=>r.mode===mode)
+   let acc=ctl.cost.selectedIndex?0:seq[0].setup+(key==="paired"?seq[0].base:seq[0].graph)
+   const times=[acc,...seq.map(r=>acc+=r[key])]
+   return {times,seq,label,color}
+  })
+  const max=Math.max(...lines.map(l=>l.times[16]))
+  const X=i=>87+43*i,Y=t=>275-235*t/max
+  let plot='<svg viewBox="0 0 806 322" role="img" aria-label="Cumulative milliseconds through sixteen renames"><text x="10" y="18">Elapsed ms</text>'
+  for(let j=0;j<=4;j++){
+   const t=j*max/4
+   plot+='<path d="M87 '+Y(t)+'H775" stroke="var(--line)"/><text x="77" text-anchor="end" y="'+(5+Y(t))+'">'+t.toFixed(max<100?1:0)+'</text>'
+  }
+  for(let i=0;i<=16;i+=2)plot+='<text x="'+X(i)+'" y="297" text-anchor="middle">'+i+'</text>'
+  for(const l of lines){
+   plot+='<polyline fill="none" stroke="'+l.color+'" stroke-width="2.8" points="'+l.times.map((v,i)=>X(i)+','+Y(v)).join(' ')+'"/>'
+   l.times.forEach((v,i)=>{plot+='<circle r="4" fill="'+l.color+'" cx="'+X(i)+'" cy="'+Y(v)+'"><title>'+l.label+' · '+(i?'edit '+i+' at '+l.seq[i-1].pos:'start')+' · '+v.toFixed(2)+' ms</title></circle>'})
+  }
+  document.getElementById('curve').innerHTML=plot+'<text x="430" y="318" text-anchor="middle">Edits completed</text></svg>'
+  document.getElementById('totals').innerHTML=lines.map(l=>'<span style="border-left:5px solid '+l.color+';padding-left:7px">'+l.label+' · <b>'+l.times[16].toFixed(1)+' ms</b></span>').join('')
+ }
+ document.getElementById('viewer').hidden=false
+ form.addEventListener('change',render)
+ render()
+})
+</script>
