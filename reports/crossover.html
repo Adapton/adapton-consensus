@@ -1,0 +1,260 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When does incremental sorting pay? · Adapton consensus</title>
+<style>
+:root{--bg:#fbfaf7;--paper:white;--ink:#1f2328;--muted:#56616d;--line:#e3e0d8;--accent:#6d28d9;--teal:#0e7490;--link:#1d4ed8;--old:#ac510a}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--paper:#1d2024;--ink:#e8e6e3;--muted:#b1b8c2;--line:#39414a;--accent:#c4b5fd;--teal:#67e8f9;--link:#93c5fd;--old:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,sans-serif}main{max-width:1020px;margin:auto;padding:32px 16px 80px}
+h1{font-size:2em;line-height:1.2;margin:0 0 8px}h2{font-size:1.35em;margin:44px 0 10px;border-top:2px solid var(--line);padding-top:9px}h2 a{text-decoration:none;color:var(--muted)}h3{font-size:1.07em;margin:22px 0 4px}
+p,li{max-width:78ch}a{color:var(--link);text-underline-offset:3px}li{margin:7px 0}small,figcaption,.meta,th{color:var(--muted)}.meta{margin:0 0 10px;font-size:.93em}
+aside,figure,pre{background:var(--paper);border:1px solid var(--line);padding:14px 17px;margin:18px 0;border-radius:9px;break-inside:avoid}aside{border-left:4px solid var(--accent)}aside p{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:.91em;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:7px 9px;white-space:nowrap;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}tr:hover{background:var(--paper)}
+.scroll,pre{overflow:auto}code{font: .9em/1.55 ui-monospace,monospace}pre code{font-size:14px}summary{cursor:pointer;color:var(--link)}.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}svg{width:100%;display:block}svg text{fill:var(--muted);font:13px system-ui}figcaption{font-size:.9em;margin-top:9px}.plots b{margin-left:12px}nav{line-height:2}nav a{margin-right:13px}
+@media(max-width:710px){.plots{grid-template-columns:1fr}figure{padding:9px}h1{font-size:1.72em}}
+@media print{:root{--bg:white;--ink:black;--paper:white;--muted:#444;--line:#ccc;--accent:#452490;--old:#974400;--teal:#07596a;--link:#234}body{font-size:11pt}pre{white-space:pre-wrap}h2,h3{break-after:avoid}.scroll{overflow:visible}table{font-size:9pt}td,th{padding:4px}}
+</style></head><body><main id="top">
+<p class="meta"><a href="https://github.com/Adapton/adapton-consensus">Adapton consensus</a> · Implementation report · 16 December 2026</p>
+<h1>When does incremental sorting pay?</h1>
+<p class="meta">Using crossover plots to find implementation costs across nine languages</p>
+<aside><p>At 32,768 values, TypeScript needed eight edits to pull ahead. Python, Elixir and Julia never pulled ahead in sixteen. Yet all four reproduced the same v4 histories. Where was the time going?</p>
+<p><strong>Four different answers emerged.</strong> TypeScript enumerated array keys. Python used a general heap merge. Elixir copied cached lists across a storage boundary. Julia spent most of its time in the inner merge loop.</p></aside>
+<nav><a href="#method">Experiment</a><a href="#survey">Nine ports</a><a href="#results">Before and after</a><a href="#ts">TypeScript</a><a href="#py">Python</a><a href="#ex">Elixir</a><a href="#jl">Julia</a><a href="#check">Porting checklist</a></nav>
+<h2 id="method">1. What should a repair cost? <a href="#method" aria-label="Link to section">#</a></h2>
+<p>Start with a prediction about work. Split 32,768 integers into 128 blocks of 256. Each leaf sorts a block. Each internal thunk merges the sorted outputs of its children. Change one block and demand the root again. Only one leaf and seven ancestor merges need fresh results. The remaining subtrees can supply cached values.</p>
+<figure><svg viewBox="0 0 620 174" role="img" aria-label="One changed leaf triggers two merges. Its sibling and the opposite subtree are reused.">
+<path d="M280 33L150 83L80 139" fill="none" stroke="var(--accent)" stroke-width="4"/>
+<path d="M150 83L220 139M280 33L410 83L340 139M410 83L480 139" stroke="var(--teal)" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+<rect x="242" y="10" width="76" height="30" rx="6" stroke="var(--accent)" stroke-width="2" fill="var(--paper)"/><text x="280" y="30" text-anchor="middle">1,024</text><rect x="112" y="66" width="76" height="30" rx="6" stroke="var(--accent)" stroke-width="2" fill="var(--paper)"/><text x="150" y="86" text-anchor="middle">512</text><rect x="372" y="66" width="76" height="30" rx="6" stroke="var(--teal)" stroke-width="2" fill="var(--paper)"/><text x="410" y="86" text-anchor="middle">512</text><rect x="42" y="124" width="76" height="30" rx="6" stroke="var(--accent)" stroke-width="2" fill="var(--paper)"/><text x="80" y="144" text-anchor="middle">256</text><rect x="182" y="124" width="76" height="30" rx="6" stroke="var(--teal)" stroke-width="2" fill="var(--paper)"/><text x="220" y="144" text-anchor="middle">256</text><rect x="302" y="124" width="76" height="30" rx="6" stroke="var(--teal)" stroke-width="2" fill="var(--paper)"/><text x="340" y="144" text-anchor="middle">256</text><rect x="442" y="124" width="76" height="30" rx="6" stroke="var(--teal)" stroke-width="2" fill="var(--paper)"/><text x="480" y="144" text-anchor="middle">256</text><text x="455" y="22" style="fill:var(--accent)">Solid · recompute</text><text x="455" y="44" style="fill:var(--teal)">Dashed · reuse</text></svg>
+<figcaption>Figure 1. Four leaves illustrate the repair path. Numbers count values. Reading a cached sibling still has a cost, especially if the runtime copies its contents.</figcaption></figure>
+<p>For full demand, those seven merges write 512 + 1,024 + … + 32,768 = <strong>65,024 values per edit</strong>. The root alone writes a fresh array or list of length n. A logarithmic number of changed thunks still does linear work. With a prefix cap k, each merge emits at most k values.</p>
+<h3>Predict a crossover before looking at the plots</h3>
+<p>Let B be the initial graph build and demand, R the cost of one edit and repair, and S the cost of one fresh sort. After e edits compare <code>B + eR</code> with <code>(e + 1)S</code>. If R &lt; S, the graph wins when <code>e &gt; (B − S)/(S − R)</code>. For example, B = 12 ms, S = 5 ms and R = 2 ms predict a win at edit 3, first observable at checkpoint 4. If R ≥ S and B ≥ S, extending the run alone cannot rescue this model.</p>
+<p>The model guides diagnosis. A large initial gap suggests inspecting construction. Nearly parallel curves suggest inspecting per-edit work. Actual repair costs vary with the edit, allocation, compilation and garbage collection. Measure build and individual repairs separately before attributing a slope to a particular function.</p>
+<h3>What the nine READMEs measure</h3>
+<p>Every strategy starts with prepared blocks. Edit i replaces the first value in block (11 + 37i) modulo the block count with −i−1. This deliberately changes every requested prefix. Each checkpoint starts fresh, retains the outputs and includes applying edits. Verification happens afterward. History logging is off. The runner rotates strategy order, shuffles checkpoints, discards a warm-up round and takes medians across seeds 11–15.</p>
+<p>We call the first measured edit count that wins strictly and remains ahead at every later sample the <strong>sustained crossover</strong>. Samples are 0, 1, 2, 4, 8 and 16. A win at 16 has no later confirmation. Zero means the first demand already wins. A dash means the run supplied no sustained win.</p>
+<p>The demanded computation graph (DCG) caches values and records their dependencies. The full-output comparison asks both sides for identical results. The first 256 and first 10% compare reduced demand against a complete fresh sort. To isolate reuse, add a fresh top-k baseline and a rebuilt merge tree with the same cap.</p>
+<p>These fixed-block experiments differ from <a href="https://matthewhammer.org/hazel/reports/094/">Hazel report 94</a> and the <a href="https://github.com/Adapton/adapton-consensus/tree/v4">v4 conformance suite</a>. The latter checks outputs and histories for type checking, list-tree conversion and sorting. A port can agree on every recorded graph event while doing extra work inside a single event. No type-checking crossover follows from these sorting measurements.</p><h2 id="survey">2. The first signal across nine ports <a href="#survey" aria-label="Link to section">#</a></h2><p>Original full-output crossovers, in edits. Each language links to its original samples. The final column divides fresh-sort time by graph time at 32,768 values and 16 edits. Compare strategies within each row. Hosts, runtime behavior and baseline algorithms vary.</p><div class="scroll"><table><thead><tr><th>Language</th><th>Fresh sort</th><th>4,096</th><th>8,192</th><th>16,384</th><th>32,768</th><th>Speedup</th></tr></thead><tbody><tr><td><a href="https://github.com/Adapton/adapton-hs/blob/8895ea3427f98fcb170de56677eca38ee70184f3/bench/samples.csv">Haskell</a></td><td>Data.List.sort</td><td>1</td><td>2</td><td>4</td><td>2</td><td>2.49×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-rkt/blob/ad22019d89405656bbf42cf39bb19f4be603b345/bench/samples.csv">Racket</a></td><td>sort</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2.67×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-mo/blob/7cce80d3a33f20a59f9c20bc20e5009af982aa19/bench/samples.csv">Motoko</a></td><td>custom bottom-up merge sort</td><td>1</td><td>1</td><td>1</td><td>1</td><td>3.48×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-scala/blob/ae0e4c9a371ca338543ea2ec083db7ee4a4aead9/bench/samples.csv">Scala</a></td><td>Vector.sorted</td><td>16</td><td>1</td><td>1</td><td>2</td><td>2.73×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-swift/blob/6d0647a1eb5da95477f5e38cc72327058a09a430/bench/samples.csv">Swift</a></td><td>Array.sorted</td><td>2</td><td>1</td><td>1</td><td>1</td><td>3.08×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-ts/blob/3005d2c71b38f71b15c4e2a998d9d3caef1a4fdc/bench/samples.csv">TypeScript</a></td><td>Array.sort, numeric comparator</td><td>—</td><td>1</td><td>2</td><td>8</td><td>1.05×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-py/blob/7c75938455f312e57890c6137f38699602616637/bench/samples.csv">Python</a></td><td>sorted</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.87×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-ex/blob/a465b794e7cde25f51534fa7f138401247c79891/bench/samples.csv">Elixir</a></td><td>Enum.sort</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.77×</td></tr><tr><td><a href="https://github.com/Adapton/adapton-jl/blob/e3ae7a62e4f961d209c45a450c68f1f4d003d5b6/bench/samples.csv">Julia</a></td><td>sort!</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.55×</td></tr></tbody></table></div><h3>Five useful controls</h3><p>These five ports supplied points of comparison. The following checks are guidance for implementors. Only Haskell’s separate history probe measured the effect of toggling one of these choices.</p>
+<ul><li><strong>Haskell.</strong> Force the demanded list before stopping the clock. In a <a href="https://github.com/Adapton/adapton-hs/blob/8895ea3427f98fcb170de56677eca38ee70184f3/bench/history.csv">separate probe</a> with 4,096 values and four edits, enabling history raised full-output time from 5.47 to 712.81 ms. That included generating and traversing JSON. Record serialization separately when measuring graph maintenance.</li>
+<li><strong>Racket.</strong> The merge constructs the result with one cons per emitted value. At larger sizes, measure allocation and collection time as the prefix grows. Count the live list cells retained by the observer separately from those held by the graph.</li>
+<li><strong>Motoko.</strong> A custom bottom-up merge sort provides the baseline. The host times paired WASI output markers. Measure empty marker pairs before interpreting small gaps. These times say little about canister instruction counts.</li>
+<li><strong>Scala.</strong> The 4,096-value crossover appears only at the last sample, while the next size wins after one edit. Repeat small sizes across fresh JVMs and longer warm-ups before attributing this pattern to the algorithm.</li>
+<li><strong>Swift.</strong> The merge reserves space for at most the requested output. Compare array growth with and without that reservation. When retaining old observations, measure copying triggered by mutations of shared buffers.</li></ul><h2 id="results">3. Where the curves moved <a href="#results" aria-label="Link to section">#</a></h2><p>Each point divides cumulative DCG time by cumulative fresh-sort time for the same run and checkpoint. <strong>Below 1 means the graph wins.</strong> The two runs can have different baseline times. The raw times below make that variation visible.</p>
+<figure><div><b style="color:var(--old)">– – Original</b> &nbsp; <b style="color:var(--teal)">━━ Revised</b> &nbsp; · &nbsp; Full demand, 32,768 values</div><div class="plots"><div><b>TypeScript</b><svg viewBox="0 0 442 210" role="img" aria-label="TypeScript DCG time divided by fresh-sort time over edits"><text x="31" y="169.0" text-anchor="end">0×</text><path d="M42 164.0H410" stroke="var(--line)"/><text x="31" y="98.0" text-anchor="end">1×</text><path d="M42 93.0H410" stroke="var(--muted)"/><text x="31" y="27.0" text-anchor="end">2×</text><path d="M42 22.0H410" stroke="var(--line)"/><text x="42" y="182" text-anchor="middle">0</text><text x="65" y="182" text-anchor="middle">1</text><text x="88" y="182" text-anchor="middle">2</text><text x="134" y="182" text-anchor="middle">4</text><text x="226" y="182" text-anchor="middle">8</text><text x="410" y="182" text-anchor="middle">16</text><polyline points="42,72.33 65,87.14 88,94.72 134,92.22 226,103.58 410,96.10" fill="none" stroke="var(--old)" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="42" cy="72.33" r="3.6" fill="var(--old)"><title>0 edits · 1.291×</title></circle><circle cx="65" cy="87.14" r="3.6" fill="var(--old)"><title>1 edits · 1.083×</title></circle><circle cx="88" cy="94.72" r="3.6" fill="var(--old)"><title>2 edits · 0.976×</title></circle><circle cx="134" cy="92.22" r="3.6" fill="var(--old)"><title>4 edits · 1.011×</title></circle><circle cx="226" cy="103.58" r="3.6" fill="var(--old)"><title>8 edits · 0.851×</title></circle><circle cx="410" cy="96.10" r="3.6" fill="var(--old)"><title>16 edits · 0.956×</title></circle><polyline points="42,75.73 65,114.39 88,126.93 134,133.99 226,141.88 410,145.88" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-dasharray="none"/><circle cx="42" cy="75.73" r="3.6" fill="var(--teal)"><title>0 edits · 1.243×</title></circle><circle cx="65" cy="114.39" r="3.6" fill="var(--teal)"><title>1 edits · 0.699×</title></circle><circle cx="88" cy="126.93" r="3.6" fill="var(--teal)"><title>2 edits · 0.522×</title></circle><circle cx="134" cy="133.99" r="3.6" fill="var(--teal)"><title>4 edits · 0.423×</title></circle><circle cx="226" cy="141.88" r="3.6" fill="var(--teal)"><title>8 edits · 0.312×</title></circle><circle cx="410" cy="145.88" r="3.6" fill="var(--teal)"><title>16 edits · 0.255×</title></circle><text x="220" y="203" text-anchor="middle">Edits after initial demand</text></svg></div><div><b>Python</b><svg viewBox="0 0 442 210" role="img" aria-label="Python DCG time divided by fresh-sort time over edits"><text x="31" y="169.0" text-anchor="end">0×</text><path d="M42 164.0H410" stroke="var(--line)"/><text x="31" y="140.6" text-anchor="end">1×</text><path d="M42 135.6H410" stroke="var(--muted)"/><text x="31" y="27.0" text-anchor="end">5×</text><path d="M42 22.0H410" stroke="var(--line)"/><text x="42" y="182" text-anchor="middle">0</text><text x="65" y="182" text-anchor="middle">1</text><text x="88" y="182" text-anchor="middle">2</text><text x="134" y="182" text-anchor="middle">4</text><text x="226" y="182" text-anchor="middle">8</text><text x="410" y="182" text-anchor="middle">16</text><polyline points="42,41.23 65,94.45 88,102.18 134,118.89 226,128.54 410,131.31" fill="none" stroke="var(--old)" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="42" cy="41.23" r="3.6" fill="var(--old)"><title>0 edits · 4.323×</title></circle><circle cx="65" cy="94.45" r="3.6" fill="var(--old)"><title>1 edits · 2.449×</title></circle><circle cx="88" cy="102.18" r="3.6" fill="var(--old)"><title>2 edits · 2.177×</title></circle><circle cx="134" cy="118.89" r="3.6" fill="var(--old)"><title>4 edits · 1.588×</title></circle><circle cx="226" cy="128.54" r="3.6" fill="var(--old)"><title>8 edits · 1.249×</title></circle><circle cx="410" cy="131.31" r="3.6" fill="var(--old)"><title>16 edits · 1.151×</title></circle><polyline points="42,103.01 65,132.08 88,138.16 134,146.75 226,152.08 410,154.38" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-dasharray="none"/><circle cx="42" cy="103.01" r="3.6" fill="var(--teal)"><title>0 edits · 2.148×</title></circle><circle cx="65" cy="132.08" r="3.6" fill="var(--teal)"><title>1 edits · 1.124×</title></circle><circle cx="88" cy="138.16" r="3.6" fill="var(--teal)"><title>2 edits · 0.910×</title></circle><circle cx="134" cy="146.75" r="3.6" fill="var(--teal)"><title>4 edits · 0.608×</title></circle><circle cx="226" cy="152.08" r="3.6" fill="var(--teal)"><title>8 edits · 0.420×</title></circle><circle cx="410" cy="154.38" r="3.6" fill="var(--teal)"><title>16 edits · 0.339×</title></circle><text x="220" y="203" text-anchor="middle">Edits after initial demand</text></svg></div><div><b>Elixir</b><svg viewBox="0 0 442 210" role="img" aria-label="Elixir DCG time divided by fresh-sort time over edits"><text x="31" y="169.0" text-anchor="end">0×</text><path d="M42 164.0H410" stroke="var(--line)"/><text x="31" y="133.5" text-anchor="end">1×</text><path d="M42 128.5H410" stroke="var(--muted)"/><text x="31" y="27.0" text-anchor="end">4×</text><path d="M42 22.0H410" stroke="var(--line)"/><text x="42" y="182" text-anchor="middle">0</text><text x="65" y="182" text-anchor="middle">1</text><text x="88" y="182" text-anchor="middle">2</text><text x="134" y="182" text-anchor="middle">4</text><text x="226" y="182" text-anchor="middle">8</text><text x="410" y="182" text-anchor="middle">16</text><polyline points="42,32.21 65,73.87 88,108.48 134,103.08 226,118.03 410,117.84" fill="none" stroke="var(--old)" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="42" cy="32.21" r="3.6" fill="var(--old)"><title>0 edits · 3.712×</title></circle><circle cx="65" cy="73.87" r="3.6" fill="var(--old)"><title>1 edits · 2.539×</title></circle><circle cx="88" cy="108.48" r="3.6" fill="var(--old)"><title>2 edits · 1.564×</title></circle><circle cx="134" cy="103.08" r="3.6" fill="var(--old)"><title>4 edits · 1.716×</title></circle><circle cx="226" cy="118.03" r="3.6" fill="var(--old)"><title>8 edits · 1.295×</title></circle><circle cx="410" cy="117.84" r="3.6" fill="var(--old)"><title>16 edits · 1.300×</title></circle><polyline points="42,58.18 65,111.76 88,127.58 134,126.93 226,140.80 410,143.49" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-dasharray="none"/><circle cx="42" cy="58.18" r="3.6" fill="var(--teal)"><title>0 edits · 2.981×</title></circle><circle cx="65" cy="111.76" r="3.6" fill="var(--teal)"><title>1 edits · 1.472×</title></circle><circle cx="88" cy="127.58" r="3.6" fill="var(--teal)"><title>2 edits · 1.026×</title></circle><circle cx="134" cy="126.93" r="3.6" fill="var(--teal)"><title>4 edits · 1.044×</title></circle><circle cx="226" cy="140.80" r="3.6" fill="var(--teal)"><title>8 edits · 0.654×</title></circle><circle cx="410" cy="143.49" r="3.6" fill="var(--teal)"><title>16 edits · 0.578×</title></circle><text x="220" y="203" text-anchor="middle">Edits after initial demand</text></svg></div><div><b>Julia · local experiment</b><svg viewBox="0 0 442 210" role="img" aria-label="Julia DCG time divided by fresh-sort time over edits"><text x="31" y="169.0" text-anchor="end">0×</text><path d="M42 164.0H410" stroke="var(--line)"/><text x="31" y="145.33333333333334" text-anchor="end">1×</text><path d="M42 140.33333333333334H410" stroke="var(--muted)"/><text x="31" y="27.0" text-anchor="end">6×</text><path d="M42 22.0H410" stroke="var(--line)"/><text x="42" y="182" text-anchor="middle">0</text><text x="65" y="182" text-anchor="middle">1</text><text x="88" y="182" text-anchor="middle">2</text><text x="134" y="182" text-anchor="middle">4</text><text x="226" y="182" text-anchor="middle">8</text><text x="410" y="182" text-anchor="middle">16</text><polyline points="42,34.04 65,84.48 88,89.17 134,111.28 226,118.95 410,120.76" fill="none" stroke="var(--old)" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="42" cy="34.04" r="3.6" fill="var(--old)"><title>0 edits · 5.491×</title></circle><circle cx="65" cy="84.48" r="3.6" fill="var(--old)"><title>1 edits · 3.360×</title></circle><circle cx="88" cy="89.17" r="3.6" fill="var(--old)"><title>2 edits · 3.162×</title></circle><circle cx="134" cy="111.28" r="3.6" fill="var(--old)"><title>4 edits · 2.227×</title></circle><circle cx="226" cy="118.95" r="3.6" fill="var(--old)"><title>8 edits · 1.903×</title></circle><circle cx="410" cy="120.76" r="3.6" fill="var(--old)"><title>16 edits · 1.827×</title></circle><polyline points="42,79.02 65,115.82 88,116.00 134,134.33 226,146.25 410,151.62" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-dasharray="none"/><circle cx="42" cy="79.02" r="3.6" fill="var(--teal)"><title>0 edits · 3.591×</title></circle><circle cx="65" cy="115.82" r="3.6" fill="var(--teal)"><title>1 edits · 2.036×</title></circle><circle cx="88" cy="116.00" r="3.6" fill="var(--teal)"><title>2 edits · 2.028×</title></circle><circle cx="134" cy="134.33" r="3.6" fill="var(--teal)"><title>4 edits · 1.254×</title></circle><circle cx="226" cy="146.25" r="3.6" fill="var(--teal)"><title>8 edits · 0.750×</title></circle><circle cx="410" cy="151.62" r="3.6" fill="var(--teal)"><title>16 edits · 0.523×</title></circle><text x="220" y="203" text-anchor="middle">Edits after initial demand</text></svg></div></div><figcaption>Figure 2. Lines connect measured checkpoints. Vertical scales vary. Julia compares the published run with a local prototype. The other three revisions are merged.</figcaption></figure><div class="scroll"><table><thead><tr><th>Port</th><th>Old DCG / sort (ms)</th><th>New DCG / sort (ms)</th><th>New speedup</th><th>Full crossover, 4K → 32K</th><th>256 / 10% crossover</th></tr></thead><tbody><tr><td><a href="#ts">TypeScript</a></td><td>135.08 / 141.24</td><td><a href="https://github.com/Adapton/adapton-ts/blob/f62991e913108c86440f384abc47e8a0a0d6a4ff/bench/samples.csv">35.59 / 139.43</a></td><td>3.92×</td><td>1 · 1 · 1 · 1</td><td>0 / 0</td></tr><tr><td><a href="#py">Python</a></td><td>132.42 / 115.05</td><td><a href="https://github.com/Adapton/adapton-py/blob/df7e29869b03456923e3737e41b28c853d15a5bb/bench/samples.csv">46.75 / 138.08</a></td><td>2.95×</td><td>1 · 1 · 1 · 2</td><td>2 / 2</td></tr><tr><td><a href="#ex">Elixir</a></td><td>94.39 / 72.59</td><td><a href="https://github.com/Adapton/adapton-ex/blob/562623aebbfb10d9ce35a158d01d7ee6dbe1acbc/bench/samples.csv">59.70 / 103.34</a></td><td>1.73×</td><td>4 · 4 · 4 · 8</td><td>1 / 2</td></tr><tr><td><a href="#jl">Julia</a></td><td>11.07 / 6.06</td><td><a href="#samples">4.00 / 7.64</a></td><td>1.91×</td><td>4 · 4 · 8 · 8</td><td>1 / 4</td></tr></tbody></table></div><p class="meta">Times and speedup use 32,768 values and 16 edits. The four full crossovers follow the size columns above. Prefix crossovers use 32,768 values. Revised times link to samples.</p><h2 id="ts">4. TypeScript · the cost before the first comparison <a href="#ts" aria-label="Link to section">#</a></h2><p class="meta"><a href="https://github.com/Adapton/adapton-ts/blob/3005d2c71b38f71b15c4e2a998d9d3caef1a4fdc/src/index.ts">Original source</a> · <a href="https://github.com/Adapton/adapton-ts/pull/4">Merged patch</a> · <a href="https://github.com/Adapton/adapton-ts/tree/f62991e913108c86440f384abc47e8a0a0d6a4ff/bench">Measurements</a></p>
+<p>Each repair compares a newly observed child result with the value saved on the old edge. The first elements of [12, 23, 35, …] and [−1, 12, 23, …] already prove inequality. The original comparator first called <code>Reflect.ownKeys</code> on both arrays. Even an immediate mismatch in two dense arrays of length 16,384 generated 32,770 key entries including the two length properties.</p>
+<h3>A bounded rejection test</h3>
+<p>The merged code first checks identity, prototype, array kind and length. It then probes up to 32 positions. The full own-key comparison still runs on inconclusive cases.</p><pre><code>for (let i = 0; i &lt; Math.min(a.length, 32); i++) {
+      const present = Object.hasOwn(a, i);
+      if (present !== Object.hasOwn(b, i)) return false;
+      if (!present) break;
+      const x = a[i], y = b[i];
+      if (Object.is(x, y)) continue;
+      if (!x || !y || typeof x !== &quot;object&quot; || typeof y !== &quot;object&quot;) return false;
+      break;
+    }</code></pre>
+<p>Distinct references can denote structurally equal nested values. The initial diagnostic shortcut compared the first elements by identity alone and would have rejected those values. The production check leaves them to the recursive comparator. It distinguishes a hole from an explicit undefined, preserves signed zero and NaN behavior, and still checks symbols and hidden properties. The bound avoids walking enormous sparse lengths.</p>
+<p><strong>Try this in another port.</strong> Compare equal arrays and arrays differing at the first, middle and final positions. Count key enumerations and allocations. Include sparse arrays, distinct but equal records and extra metadata. Run a random-rank edit workload too. Always inserting a new minimum favors early rejection.</p><h2 id="py">5. Python · a general merge in a two-run workload <a href="#py" aria-label="Link to section">#</a></h2><p class="meta"><a href="https://github.com/Adapton/adapton-py/blob/7c75938455f312e57890c6137f38699602616637/bench/main.py">Original source</a> · <a href="https://github.com/Adapton/adapton-py/pull/4">Merged patch</a> · <a href="https://github.com/Adapton/adapton-py/tree/df7e29869b03456923e3737e41b28c853d15a5bb/bench">Measurements</a></p>
+<p>The profile pointed to <code>heapq.merge</code> and heap replacement. The graph repeatedly fed just two sorted runs into a general multiway iterator. Every emitted element incurred generator and heap work. The baseline already used CPython’s native adaptive sort.</p><pre><code>def join(g, left, right, cap):
+    a, b = g.force(left), g.force(right)
+    if len(a) + len(b) &lt;= cap:
+        # Let the native adaptive sort merge the two already sorted runs.
+        return sorted(a + b)
+    return list(islice(merge(a, b), cap))</code></pre>
+<p>When both child runs fit, concatenation gives the native sorter two ordered runs. When demand stops inside a merge, the iterator can stop early. The decision applies independently at every node. A prefix query can therefore use complete merges near the leaves and streaming merges near the root.</p>
+<p><strong>What changed.</strong> This is a benchmark algorithm improvement. The Python engine and consensus drivers are unchanged. Concatenation and sorting can allocate two lists. Measure peak memory as well as time, and compare a specialized two-way merge for small caps. At 32K the first-256 timing actually increased from 20.50 to 29.98 ms across runs. Repeat that comparison under matched load before drawing a conclusion about prefix performance.</p><h2 id="ex">6. Elixir · the cost of reading a cached value <a href="#ex" aria-label="Link to section">#</a></h2><p class="meta"><a href="https://github.com/Adapton/adapton-ex/blob/a465b794e7cde25f51534fa7f138401247c79891/lib/adapton.ex">Original source</a> · <a href="https://github.com/Adapton/adapton-ex/pull/4">Merged patch</a> · <a href="https://github.com/Adapton/adapton-ex/tree/562623aebbfb10d9ce35a158d01d7ee6dbe1acbc/bench">Measurements</a></p>
+<p>Nodes carry results. Edges carry previously observed values. Reading a whole record from private ETS can copy a long list into the owner’s heap even when the caller only needs its dirty flag. The graph can count a cache hit while the runtime moves the payload.</p><pre><code># Before, all records passed through ETS.
+defp fetch(g, k), do: :ets.lookup_element(g, k, 2)
+
+# After, node and edge reads share terms on the owner heap.
+defp fetch(g, {kind, _} = k) when kind in [:node, :edge],
+  do: Map.fetch!(records(g), k)</code></pre>
+<p>The owner stores one persistent map per graph under <code>{Adapton, g}</code> in its process dictionary. Closing removes that entry and deletes the private table. ETS still holds metadata and optional history. The graph already had a single owner. An application that sends large results to another process can still incur copying.</p>
+<p><strong>Test the lifetime as well as the speed.</strong> Nest graphs with identical node names, force an exception in the inner one, then verify that its entry disappears and the outer graph still works. Test cross-process access and both logging modes. For a new port, time reads of one flag while varying the cached payload size. The storage experiment supports the copying diagnosis, although it also changes lookup and garbage collection costs.</p><h2 id="jl">7. Julia · how much work fits in a merge loop? <a href="#jl" aria-label="Link to section">#</a></h2>
+<p class="meta">Local investigation · Julia 1.11.7 · <a href="https://github.com/Adapton/adapton-jl/blob/e3ae7a62e4f961d209c45a450c68f1f4d003d5b6/bench/main.jl">Original benchmark</a> · No upstream change</p>
+<p>In one instrumented 10.57 ms run, merging occupied 9.49 ms and integer-vector equality about 0.013 ms. A first attempt to replace the selection branch while checking both input ends on every iteration gave no clear gain. We then moved the exhaustion checks outside a bounded group of iterations.</p>
+<h3>Two independent ends of the same merge</h3>
+<p>For a full merge, write the smaller head to the front and the larger tail to the back. A group of m iterations can consume up to 2m elements from either child. Set m to half the shorter remaining length, rounded down. The two reads cannot cross within the group. Resolve ties from the left at the front and from the right at the back. A scalar loop finishes the middle. Truncated merges use a forward-only loop to avoid producing an unwanted tail.</p><pre><code>x = a[i]; y = b[j]; left = x &lt;= y
+p = a[u]; q = b[v]; right = p &gt; q
+out[t] = ifelse(left, x, y)
+out[n + 1 - t] = ifelse(right, p, q)
+i += left;  j += !left
+u -= right; v -= !right</code></pre>
+<p>We rotated five strategies over ten measured rounds after warm-up, cycling seeds 11–15. At 32,768 values and 16 edits the full-output medians were as follows. The allocation column counts cumulative bytes allocated in a timed call, including graph construction and retained outputs.</p><div class="scroll"><table><thead><tr><th>Strategy</th><th>Median ms</th><th>Median allocated bytes</th></tr></thead><tbody><tr><td>Repeated sort!</td><td>5.99</td><td>8,973,160</td></tr><tr><td>Original graph</td><td>9.67</td><td>11,350,800</td></tr><tr><td>Native sort! of concatenated runs</td><td>17.66</td><td>21,962,944</td></tr><tr><td>Forward in bounded groups</td><td>5.45</td><td>11,350,800</td></tr><tr><td>Two-ended full merge</td><td>3.63</td><td>11,350,800</td></tr></tbody></table></div><p>Allocation volume stayed the same for the original and two-ended graph. This points to the loop itself. Hardware counters would be needed to separate branch prediction from instruction scheduling. Julia’s native re-sort of concatenated runs was slower here, a useful warning against transferring the Python recommendation blindly.</p>
+<p>A separate sweep with the standard runner found full crossover at 4, 4, 8 and 8 edits. Its 32K baseline was 7.64 ms versus 5.74 ms in a local control sweep. The rotated comparison above is the stronger evidence for a faster loop. The exact crossover still needs replication.</p>
+<details><summary>Experimental Julia code and reproduction steps</summary><p>In the linked benchmark, add these functions before build and replace the internal call to mergeprefix with dual. Use ordinary one-based integer vectors and a nonnegative cap. The native variant is a control. Run the commands from the Julia repository root. Test with bounds checks enabled before timing in normal mode.</p><pre><code>function blocked(a,b,k)
+    n=min(length(a)+length(b),k)
+    out=Vector{Int}(undef,n)
+    i=j=h=1
+    @inbounds while h&lt;=n
+        m=min(length(a)-i+1,length(b)-j+1,n-h+1)
+        if m==0
+            return i&gt;length(a) ? copyto!(out,h,b,j,n-h+1) : copyto!(out,h,a,i,n-h+1)
+        end
+        for t=h:h+m-1
+            x=a[i]; y=b[j]; left=x&lt;=y
+            out[t]=ifelse(left,x,y)
+            i+=left; j+=!left
+        end
+        h+=m
+    end
+    out
+end
+function dual(a,b,k)
+    n=length(a)+length(b)
+    n&gt;k &amp;&amp; return blocked(a,b,k)
+    out=Vector{Int}(undef,n)
+    i=j=h=1
+    u=length(a); v=length(b)
+    @inbounds while h&lt;=n÷2
+        m=min(u-i+1,v-j+1)÷2
+        m==0 &amp;&amp; break
+        for t=h:h+m-1
+            x=a[i]; y=b[j]; left=x&lt;=y
+            p=a[u]; q=b[v]; right=p&gt;q
+            out[t]=ifelse(left,x,y)
+            out[n+1-t]=ifelse(right,p,q)
+            i+=left; j+=!left
+            u-=right; v-=!right
+        end
+        h+=m
+    end
+    for t=h:n+1-h
+        if j&gt;v || (i&lt;=u &amp;&amp; a[i]&lt;=b[j])
+            out[t]=a[i]; i+=1
+        else
+            out[t]=b[j]; j+=1
+        end
+    end
+    out
+end
+native(a,b,k)=length(a)+length(b)&lt;=k ? sort!(vcat(a,b)) : blocked(a,b,k)</code></pre><pre><code>python3 bench/run.py julia --check-bounds=yes --project bench/main.jl
+python3 bench/run.py julia --project bench/main.jl
+python3 bench/plot.py</code></pre><p>We checked output prefixes against fresh sorts and tested lengths 0–19 in both inputs with duplicate integers and caps 0, 1, 5, 30 and 40. A production patch should add permanent tests and repeat the v4 checks.</p></details>
+<details id="samples"><summary>Julia prototype · 120 raw checkpoint measurements (CSV)</summary><pre><code>size,round,edits,rotation,sort_ns,one_ns,tenth_ns,all_ns
+4096,1,1,1,646805,537333,601019,1043709
+4096,1,0,2,553858,416988,598439,854549
+4096,1,8,3,3535122,1655379,11375432,2878637
+4096,1,4,0,399847,345397,158336,187277
+4096,1,16,1,987611,469855,372621,803391
+4096,1,2,2,113160,174299,225773,153834
+4096,2,8,2,593604,287973,261062,249470
+4096,2,4,3,240074,365089,149628,375974
+4096,2,1,0,85938,106276,115397,119761
+4096,2,16,1,1895369,256774,491510,591019
+4096,2,2,2,240212,117642,2686682,280699
+4096,2,0,3,36885,186802,140462,167733
+4096,3,8,3,471586,170404,460015,284618
+4096,3,0,0,89658,98877,245892,108574
+4096,3,2,1,539143,148115,111761,132016
+4096,3,16,2,825641,297511,385565,524685
+4096,3,1,3,68325,87944,98373,147445
+4096,3,4,0,218781,183703,129875,166759
+4096,4,16,0,1793435,452597,687938,1417754
+4096,4,4,1,272824,141782,309698,182760
+4096,4,8,2,390899,214029,194535,326079
+4096,4,0,3,32682,83132,683616,688614
+4096,4,2,0,114659,230367,245248,141729
+4096,4,1,1,75706,112408,134324,368420
+4096,5,16,1,778302,268129,656367,1381141
+4096,5,2,2,97480,101330,135549,241907
+4096,5,0,3,36664,78922,94679,101452
+4096,5,1,0,64441,213498,108236,118155
+4096,5,8,1,358828,156847,163699,475632
+4096,5,4,2,789118,130250,498686,165809
+8192,1,0,1,68226,318263,188112,413725
+8192,1,8,2,807772,1251682,461271,435694
+8192,1,1,3,134537,308380,207191,251300
+8192,1,2,0,225921,193811,201590,242071
+8192,1,4,1,366283,204427,316406,364323
+8192,1,16,2,2057511,390538,502970,1324930
+8192,2,8,2,800725,373293,383672,429706
+8192,2,4,3,880034,579395,252974,659621
+8192,2,2,0,209789,191741,269079,480345
+8192,2,1,1,134234,175083,251652,242177
+8192,2,16,2,2391809,1262174,561609,817223
+8192,2,0,3,65112,282121,403285,525786
+8192,3,8,3,3049115,424347,462916,1595937
+8192,3,4,0,664592,223654,233838,934802
+8192,3,2,1,695116,375636,257841,253894
+8192,3,1,2,194233,213228,693623,422061
+8192,3,16,3,1418000,514981,1041888,1329320
+8192,3,0,0,227787,184459,187257,190553
+8192,4,8,0,1333432,330120,450183,434222
+8192,4,1,1,272680,175055,196797,311779
+8192,4,4,2,787324,370844,809792,520951
+8192,4,16,3,1307221,381332,456276,833384
+8192,4,0,0,173512,163394,181562,287609
+8192,4,2,1,206633,849356,387586,467172
+8192,5,1,1,130825,278631,215554,232356
+8192,5,16,2,1545495,367504,448281,725556
+8192,5,8,3,666980,312047,354349,914474
+8192,5,0,0,67747,167628,497932,199945
+8192,5,4,1,377189,243520,232427,300216
+8192,5,2,2,235997,175998,276112,252721
+16384,1,4,1,790205,440574,605269,723213
+16384,1,16,2,3786496,794629,1168150,2110631
+16384,1,8,3,8830155,818804,773727,5636281
+16384,1,0,0,503437,381709,13154862,738868
+16384,1,2,1,730006,434598,701836,844832
+16384,1,1,2,287498,486515,59256961,572316
+16384,2,0,2,148853,371302,491705,418962
+16384,2,4,3,1121108,453484,1171830,964401
+16384,2,16,0,6571947,1401653,2081522,7083665
+16384,2,1,1,312733,581032,656483,766488
+16384,2,2,2,1835681,1235643,1186576,896223
+16384,2,8,3,8424816,774458,1215126,7119557
+16384,3,16,3,3937531,866127,891963,1811709
+16384,3,0,0,141750,411079,1048094,417648
+16384,3,8,1,1861450,872587,964630,1395820
+16384,3,1,2,262457,462256,552479,462112
+16384,3,4,3,755352,624327,698251,1922799
+16384,3,2,0,568278,1238129,480502,566807
+16384,4,8,0,2412986,633463,916189,2289690
+16384,4,1,1,629498,659994,541617,526031
+16384,4,0,2,136210,436663,516525,765257
+16384,4,16,3,4128518,755918,1017862,2523679
+16384,4,2,0,732406,365121,575221,1156525
+16384,4,4,1,1203675,451191,669092,1736065
+16384,5,2,1,1316446,617695,958115,897304
+16384,5,1,2,427741,1461441,693857,708288
+16384,5,8,3,2630287,594770,946740,1051594
+16384,5,4,0,1309009,477452,595408,1185798
+16384,5,0,1,149022,330878,537934,637268
+16384,5,16,2,4430300,798218,1081203,1658957
+32768,1,8,1,4187929,862580,1413484,5158218
+32768,1,0,2,868017,939425,1695278,923477
+32768,1,2,3,1152198,1023241,2023687,2107768
+32768,1,16,0,7436258,1586785,2459308,4020767
+32768,1,4,1,4716883,1403254,1426880,3346105
+32768,1,1,2,548664,736121,2619705,1182642
+32768,2,8,2,3177978,1041775,1804510,2933176
+32768,2,4,3,1856885,831031,1115549,2110387
+32768,2,1,0,801698,1665479,876560,1901582
+32768,2,0,1,275831,649464,937604,969205
+32768,2,2,2,999544,788226,1156169,2779757
+32768,2,16,3,6169247,1749121,1928915,3571974
+32768,3,8,3,5363623,1115045,57455018,13043290
+32768,3,1,0,904943,809203,1140369,1745057
+32768,3,0,1,276527,684609,849609,1041387
+32768,3,2,2,1021250,826052,2457837,1168150
+32768,3,16,3,10348457,2701819,2112219,3211930
+32768,3,4,0,8279050,1400547,2411506,2613944
+32768,4,8,0,6637177,1074275,1515766,2149009
+32768,4,2,1,1814767,853846,1254970,2336618
+32768,4,0,2,290010,1347307,977342,1063899
+32768,4,16,3,7642488,1145906,2180799,3997952
+32768,4,4,0,2668886,839214,1526138,9374228
+32768,4,1,1,1265396,763552,1072921,68291187
+32768,5,0,1,359205,886095,1071490,1209303
+32768,5,1,2,857170,848916,1041632,1552811
+32768,5,16,3,8709017,1283667,2735794,4776472
+32768,5,4,0,2589217,1112718,1555565,3405533
+32768,5,2,1,1641118,1062980,2277219,3955163
+32768,5,8,2,6456855,1132614,2942703,4021989</code></pre></details><h2 id="check">8. A checklist for the next implementation <a href="#check" aria-label="Link to section">#</a></h2>
+<ol><li><strong>Establish agreement.</strong> Record the implementation revision, standard version and runtime. Check every output and normalized history, including operation counts and spans. Repeat after changing the engine.</li>
+<li><strong>Predict the work.</strong> Draw the affected path. Count comparisons, output writes and changed dependencies separately. Estimate how many bytes a cache hit must touch.</li>
+<li><strong>Preserve the controls.</strong> Keep input preparation, output retention, edit order, demand and verification consistent. Run an optimized native baseline. Add a fresh version of the same algorithm to separate reuse from algorithm choice.</li>
+<li><strong>Separate the phases.</strong> Time build, edit, repair and observation. Compare history on and off. Count allocations, copies and GC pauses. Use a profile to choose one intervention, then time without profiling.</li>
+<li><strong>Challenge the edit distribution.</strong> Move a mismatch from first to last. Include unchanged edits, duplicates, random ranks and edits outside the demanded prefix. Change chunk size independently of input size.</li>
+<li><strong>Check the conclusion.</strong> Rotate alternatives in one process when possible, report medians and variation, retain the raw samples and rerun near ties. Report the measured range when no crossover appears. A missing crossover is a question worth pursuing.</li></ol>
+<p class="meta">The three merged patches passed their port tests, the five v4 checks and CI. This report records a performance investigation. Its timings impose no additional conformance requirement.</p><a href="#top">Back to the top ↑</a></main></body></html>
