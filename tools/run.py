@@ -9,7 +9,13 @@
   --rust BIN     the Rust driver (drivers/rust), built against adapton-rs
   --ocaml BIN    the OCaml driver (drivers/ocaml), built against adapton-ml
 
-Any of the three may be left out (a partial comparison of the others). Writes out/NAME/{fumola,rust,ocaml}.json (the
+  --lean BIN     adapton-lean's executable
+  --secondary L  the secondary members among them, comma separated (default: fumola; see members.json and WORKFLOW.md).
+                 With --standard, the core members are compared with each other and with the standard, and that alone
+                 decides the exit status; each secondary member is compared with the standard on its own and reported
+                 as agreeing or lagging.
+
+Any of them may be left out (a partial comparison of the others). Writes out/NAME/{fumola,rust,ocaml}.json (the
 histories), .out (their outputs), report.md and summary.json, and out/report.md and out/summary.json over all
 experiments. Exits 1 if any experiment disagrees or any output is wrong."""
 import argparse, glob, json, os, subprocess, sys, time
@@ -21,12 +27,28 @@ import compare
 ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 ap.add_argument("--fumola"); ap.add_argument("--rust"); ap.add_argument("--ocaml"); ap.add_argument("--lean")
 ap.add_argument("--only"); ap.add_argument("--out", default="out")
+ap.add_argument("--secondary", default="fumola")
 ap.add_argument("--standard", nargs="?", const=os.path.join(ROOT, "standard"),
                 help="check each implementation given against the standard (default: this repository's standard/), as an "
                      "implementation's own consensus check does, instead of only against the others")
 ap.add_argument("--experiments", default=os.path.join(ROOT, "experiments.json"))
 a = ap.parse_args()
 EXS = [e for e in json.load(open(a.experiments)) if not a.only or e["name"] == a.only]
+SECONDARY = [m for m in a.secondary.split(",") if m]
+# (an implementation's own consensus check runs it alone: with no core member given, the ones given are held to the
+# standard strictly, secondary or not)
+if not any(getattr(a, m) for m in ("rust", "ocaml", "lean")): SECONDARY = []
+MEMBER = {"fumola": "Fumola", "rust": "adapton-rs", "ocaml": "adapton-ml", "lean": "adapton-lean"}
+
+
+def view(d, impls, name):
+    """a directory holding only these implementations' files of d (links), so that compare.py sees them alone"""
+    v = os.path.join(d, name); os.makedirs(v, exist_ok=True)
+    for m in impls:
+        for ext in ("json", "out"):
+            src, dst = os.path.join(d, f"{m}.{ext}"), os.path.join(v, f"{m}.{ext}")
+            if os.path.exists(src) and not os.path.lexists(dst): os.symlink(os.path.abspath(src), dst)
+    return v
 
 
 def run(cmd, cwd=None, out=None, timeout=3600):
@@ -59,7 +81,7 @@ def run_fumola(ex, d):
     print(f"{ex['name']}: fumola {s:.1f} s" + ("" if hist else ", NO HISTORY"), flush=True)
 
 
-all_ok, reports, summaries = True, [], []
+all_ok, reports, summaries, lagging = True, [], [], {}
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
     if ex.get("kind") == "typecheck":
@@ -113,18 +135,35 @@ for ex in EXS:
             r, s = run([os.path.abspath(a.lean), "mergesort", ex["name"], str(ex["n"]), str(ex["k"]), str(ex["sticky_above"]), str(ex["seed"]),
                         ",".join(map(str, ex["removals"])), os.path.join(d, "lean.json")], out=os.path.join(d, "lean.out"))
             print(f"{ex['name']}: lean {s:.1f} s", flush=True)
-    ok, text, summary = compare.compare(ex, d)
     if a.standard:
-        sok, stext, ssum = compare.against_standard(ex, d, a.standard)
+        # (the core members, with each other and with the standard: this decides the run; then each secondary member
+        # that ran, with the standard, on its own)
+        core = view(d, [m for m in compare.IMPLS if m not in SECONDARY], "core")
+        ok, text, summary = compare.compare(ex, core)
+        sok, stext, ssum = compare.against_standard(ex, core, a.standard)
         ok &= sok; text = stext + "\n" + text; summary["standard"] = ssum
+        for m in SECONDARY:
+            if not os.path.exists(os.path.join(d, f"{m}.json")): lagging.setdefault(m, []).append((ex["name"], "did not run")); continue
+            sec = view(d, [m], f"secondary-{m}")
+            mok, mtext, _ = compare.compare(ex, sec)
+            msok, mstext, _ = compare.against_standard(ex, sec, a.standard)
+            if not (mok and msok): lagging.setdefault(m, []).append((ex["name"], "differs"))
+            else: lagging.setdefault(m, [])
+            text += f"\n\n### Secondary: {MEMBER.get(m, m)}\n\n" + mstext + "\n" + mtext
+    else:
+        ok, text, summary = compare.compare(ex, d)
     open(os.path.join(d, "report.md"), "w").write(text + "\n")
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     all_ok &= ok; reports.append(text); summaries.append(summary)
 
 versions = json.load(open(os.path.join(ROOT, "versions.json")))
-head = "# Consensus: " + ("**AGREE**" if all_ok else "**DISAGREE**") + "\n\n" + "\n".join(
+version = open(os.path.join(a.standard, "VERSION")).read().strip() if a.standard and os.path.exists(os.path.join(a.standard, "VERSION")) else "?"
+sec_lines = "".join(
+    f"- secondary, {MEMBER.get(m, m)}: " + (f"agrees with version {version}" if not bad else "**lagging** (" + ", ".join(f"{n}: {why}" for n, why in bad) + ")") + "\n"
+    for m, bad in sorted(lagging.items()))
+head = "# Consensus" + (" (core members)" if a.standard else "") + ": " + ("**AGREE**" if all_ok else "**DISAGREE**") + "\n\n" + sec_lines + "\n".join(
     f"- {k}: [`{v['commit'][:10]}`](https://github.com/{v['repository']}/commit/{v['commit']}) ({v.get('note', '')})" for k, v in versions.items()) + "\n"
 open(os.path.join(a.out, "report.md"), "w").write(head + "\n" + "\n".join(reports) + "\n")
-json.dump({"agree": all_ok, "versions": versions, "experiments": summaries}, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
+json.dump({"agree": all_ok, "lagging": {m: bad for m, bad in lagging.items()}, "versions": versions, "experiments": summaries}, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
 print(head)
 sys.exit(0 if all_ok else 1)
