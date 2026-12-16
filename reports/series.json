@@ -14,5 +14,13 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "At 5,000 definitions, all nine ports repaired local edits faster than a fresh check at K = 0. How long does it take to earn back the initial graph? Measured nine-edit sessions and projected crossovers tell different parts of the story."
+  },
+  {
+    "n": 3,
+    "title": "What does a type checker need to remember?",
+    "subtitle": "Incremental type checking in OCaml and Rust",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "We replay 90 edits to measure when a graph earns back its first check. With fixed bindings, reading types directly cut the median crossover from 67 edits to 12 in OCaml and 45 to 16 in Rust. Sharing Rust expressions brought it to four."
   }
 ]

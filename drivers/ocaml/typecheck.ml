@@ -33,6 +33,9 @@
          prints "OUT [...]": for each definition in order, its type's code times 100 plus its errors (Int 0, Float 1,
          Bool 2, Unknown 3), as tools/typecheck_ref.py computes it from scratch. Writes the history to the file named.
 
+     typecheck.exe study SHAPE N K (trie|shallow|direct) [CYCLES]
+         Performance study with a full output check per observation. See tools/tc3.
+
      typecheck.exe bench SHAPE N K [DEPTH]
          (SHAPE small, large, or chain: each b_i has b_(i-1)'s type, so a new type at a_0 reaches every definition)
          Performance mode, no history: one JSON line per edit, with the definitions re-checked, the repair's time, and
@@ -169,9 +172,85 @@ let parse_edits s =
     (fun p -> match String.split_on_char ':' p with [ i; kind ] -> Some (int_of_string i, kind) | _ -> None)
     (String.split_on_char ',' s)
 
+(* Study the fixed-scope workload without changing the history or bench commands.
+   Each name is unique and every reference is to an earlier definition. The only
+   replacements are closed expressions, so the binding graph stays valid. *)
+let binding x : ty cell =
+  cell_at (Loop.value_name (Symbol.text "defs") (Symbol.text ("def-" ^ x)))
+
+let direct_check e =
+  incr checks;
+  let found = Stdlib.List.map (fun x -> (x, get (binding x))) (vars_of e) in
+  check (fun x -> Stdlib.List.assoc_opt x found) e
+
+let direct_step _ _ (x, e) =
+  let t, errs = memo (Symbol.text ("check-" ^ x)) direct_check e in
+  put (cell_at (Symbol.call (Symbol.text "errors") (Symbol.text x))) errs;
+  t
+
+(* A plain, non-incremental check. Collect all types and errors, as in report 002. *)
+let fresh defs =
+  let env = Hashtbl.create (Array.length defs) in
+  Array.map
+    (fun (x, e) ->
+      let t, n = check (Hashtbl.find_opt env) e in
+      Hashtbl.replace env x t;
+      100 * ty_code t + n)
+    defs
+
+let study shape n k variant cycles =
+  if n < 2 || cycles < 1 || not (Stdlib.List.mem shape ["small"; "large"]) then invalid_arg "study shape or size";
+  set_mode Performance;
+  let defs = program (shape = "large") n in
+  let start = Unix.gettimeofday () in
+  let depth = H.depth_for (Array.length defs) in
+  let replace, read, chunks =
+    match variant with
+    | "direct" ->
+        let items = Array.map (fun (x, e) -> (Symbol.text ("def-" ^ x), (x, e))) defs in
+        let lp = Loop.make ~name:(Symbol.text "defs") ~k items ~init:TUnknown direct_step in
+        ignore (Loop.run lp);
+        ((fun j -> Loop.replace lp j defs.(j); ignore (Loop.run lp)),
+         (fun j -> get (Loop.value_after lp j)), Loop.chunk_count lp)
+    | "trie" | "shallow" ->
+        if variant = "shallow" then trie_depth := Some (max 0 (depth - 3));
+        let r = setup ~k defs in
+        ((fun j -> edit r j (snd defs.(j))),
+         (fun j ->
+           let ctx = get (Loop.value_after r.lp (Array.length defs - 1)) in
+           Option.get (H.find ctx (Symbol.text (fst defs.(j))))), Loop.chunk_count r.lp)
+    | _ -> invalid_arg "study variant"
+  in
+  let record start =
+    let elapsed = Unix.gettimeofday () -. start in
+    let count = !checks in
+    let t = Unix.gettimeofday () in
+    let codes = fresh defs in
+    let plain = Unix.gettimeofday () -. t in
+    Array.iteri (fun j (x, _) ->
+      let err = get (cell_at (Symbol.call (Symbol.text "errors") (Symbol.text x))) in
+      if 100 * ty_code (read j) + err <> codes.(j) then failwith ("inconsistent " ^ x)) defs;
+    Printf.printf "%.0f %.0f %d %d " (elapsed *. 1e9) (plain *. 1e9) count chunks;
+    Array.iter (Printf.printf "%d,") codes;
+    print_newline ()
+  in
+  record start;
+  for _ = 1 to cycles do
+    Stdlib.List.iter (fun i ->
+      Stdlib.List.iter (fun op ->
+        checks := 0;
+        let e = edit_exp i op in
+        let t = Unix.gettimeofday () in
+        defs.(2*i) <- (fst defs.(2*i), e);
+        replace (2*i);
+        record t) ["same"; "new"; "orig"]) [0; n/2; n-1]
+  done
+
 let () =
   let a = Sys.argv in
   match a.(1) with
+  | "study" -> study a.(2) (int_of_string a.(3)) (int_of_string a.(4)) a.(5)
+      (if Array.length a > 6 then int_of_string a.(6) else 1)
   | "history" ->
       let large = a.(3) = "large" and n = int_of_string a.(4) and k = int_of_string a.(5) in
       set_mode History;
