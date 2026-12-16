@@ -3,7 +3,7 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-All nine registered members reproduce **v4**. Adoption requires agreement from the three core members.
+All eleven registered members reproduce **v4**. Adoption requires agreement from the three core members.
 Secondary members can follow on their own schedule and record the version they reproduce.
 
 | Member | Language | Group | Standard |
@@ -17,6 +17,8 @@ Secondary members can follow on their own schedule and record the version they r
 | [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v4 |
 | [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v4 |
 | [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v4 |
+| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v4 |
+| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v4 |
 
 Lean 4 formalizes Adapton’s graphical semantics. Its executable evaluator produces histories for programs in
 its core calculus. Fumola is a language whose execution model is Adapton.
@@ -55,13 +57,15 @@ longer in the standard.
 
 ## Drivers and checks
 
-Central CI runs the three core members and reports Fumola separately. The other five members run
+Central CI runs the three core members and reports Fumola separately. The other seven members run
 the shared checker in their own repositories. See the adapters for
 [Haskell](https://github.com/Adapton/adapton-hs/blob/main/test/check.py),
 [Racket](https://github.com/Adapton/adapton-rkt/blob/main/tests/check.py),
 [Motoko](https://github.com/Adapton/adapton-mo/blob/main/tests/check.py),
-[TypeScript](https://github.com/Adapton/adapton-ts/blob/main/tests/check.py) and
-[Python](https://github.com/Adapton/adapton-py/blob/main/tests/check.py).
+[TypeScript](https://github.com/Adapton/adapton-ts/blob/main/tests/check.py),
+[Python](https://github.com/Adapton/adapton-py/blob/main/tests/check.py),
+[Scala](https://github.com/Adapton/adapton-scala/blob/main/tests/check.py) and
+[Swift](https://github.com/Adapton/adapton-swift/blob/main/tests/check.py).
 
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|

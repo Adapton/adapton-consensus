@@ -72,6 +72,22 @@
         "standard": 4,
         "status": "member",
         "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38)"
+      },
+      {
+        "name": "adapton-scala",
+        "repository": "Adapton/adapton-scala",
+        "language": "Scala",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29)"
+      },
+      {
+        "name": "adapton-swift",
+        "repository": "Adapton/adapton-swift",
+        "language": "Swift",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23)"
       }
     ]
   }

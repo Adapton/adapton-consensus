@@ -2,6 +2,14 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 15. 2026-12-15: seven more secondary members at version 4
+
+The [registry](members.json) now records eleven members at v4. Haskell, Racket, Motoko, TypeScript
+and Python joined in [e614e17](https://github.com/Adapton/adapton-consensus/commit/e614e179b7f4d4edf37e560a84b1c883865a9498).
+[Scala](https://github.com/Adapton/adapton-scala/pull/1) and [Swift](https://github.com/Adapton/adapton-swift/pull/1)
+join at `407af1c91c` and `5f6ec2c014`. These seven repositories each run all five experiments against the
+v4 tag in their own CI. The standard, the three core members and the four central build pins are unchanged.
+
 ## 14. 2026-12-15: every member pinned at its main, on standard version 4
 
 **Pinned:** Fumola `0833eb2440` (Adapton/fumola#167, its sort on the list tree, and #166), adapton-rs `0f490c5909`
