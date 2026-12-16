@@ -3,25 +3,30 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-**Core**: a new version of the standard needs all three.
-- [adapton-ml](https://github.com/Adapton/adapton-ml), Adapton as an OCaml library;
-- [adapton-rs](https://github.com/Adapton/adapton-rs), Adapton as a Rust library;
-- [adapton-lean](https://github.com/Adapton/adapton-lean), a formalization rather than an implementation: Adapton's
-  graphical semantics in Lean 4, with a core calculus whose evaluator can be run to give concrete histories and reasoned
-  about in Lean.
+All nine registered members reproduce **v4**. Adoption requires agreement from the three core members.
+Secondary members can follow on their own schedule and record the version they reproduce.
 
-**Secondary**: each follows when it can, and says which version it reproduces.
-- [Fumola](https://github.com/Adapton/fumola), a language whose execution model is Adapton's, in Rust: version 3;
-- [adapton-hs](https://github.com/Adapton/adapton-hs), in Haskell: joining;
-- [adapton-rkt](https://github.com/Adapton/adapton-rkt), in Racket: work in progress;
-- [adapton-mo](https://github.com/Adapton/adapton-mo), in Motoko: work in progress.
+| Member | Language | Group | Standard |
+|---|---|---|---|
+| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v4 |
+| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v4 |
+| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v4 |
+| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v4 |
+| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v4 |
+| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v4 |
+| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v4 |
+| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v4 |
+| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v4 |
+
+Lean 4 formalizes Adapton’s graphical semantics. Its executable evaluator produces histories for programs in
+its core calculus. Fumola is a language whose execution model is Adapton.
 
 Each keeps a **history** in its history mode: every event, every node version and every edge, in the order they
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
 at each put, poke, get, force, end of an evaluation and re-evaluation). Each writes it in the JSON of Fumola's
 `IntoJSON` (`{ "events": [...], "nodes": [...], "edges": [...] }`). **Agreement** means the same items, in the same
-order, with the same identities and shapes. Only how a language shows a value or a thunk's body is set aside: each
-has its own notion of functions and values.
+order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, as well as edge status.
+It checks experiment outputs separately against from-scratch results.
 
 ## The experiments
 
@@ -46,12 +51,21 @@ where that one appends. Each leaf's chunk is sorted (`chunkSort(head)`), each no
 lazily (within `cmerge(symbol)`), and the sorted stream becomes the output level tree. The same 24 edits and spans;
 the outputs must equal a sort of the list as edited so far. These replace the `mergesort` experiment of versions 1
 to 3 (report 92's sort, 300 elements, 20 removals), whose edits walked the list and whose cuts re-read it: it is no
-longer in the standard, though each library keeps that sort and the benches still time it.
+longer in the standard.
+
+## Drivers and checks
+
+Central CI runs the three core members and reports Fumola separately. The other five members run
+the shared checker in their own repositories. See the adapters for
+[Haskell](https://github.com/Adapton/adapton-hs/blob/main/test/check.py),
+[Racket](https://github.com/Adapton/adapton-rkt/blob/main/tests/check.py),
+[Motoko](https://github.com/Adapton/adapton-mo/blob/main/tests/check.py),
+[TypeScript](https://github.com/Adapton/adapton-ts/blob/main/tests/check.py) and
+[Python](https://github.com/Adapton/adapton-py/blob/main/tests/check.py).
 
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|
-| merge sort driver | [`drivers/fumola/gen.py`](drivers/fumola/gen.py) writes the program; `fumola-eval` runs it | [`drivers/rust`](drivers/rust/src/main.rs) | [`drivers/ocaml/consensus.ml`](drivers/ocaml/consensus.ml) | its executable, `adapton-lean mergesort ...` (no driver code: [`drivers/lean`](drivers/lean/README.md) says why) |
-| the sort | `fumola/collections/levelTree.fumola` | `src/level_tree.rs` | `src/level_tree.ml` | `AdaptonLean/Experiments/MergeSort.lean`, in its core calculus |
+| list-tree and merge sort drivers | [generator](drivers/fumola/gen.py) and `fumola-eval` | [listtree.rs](drivers/rust/src/bin/listtree.rs) | [listtree.ml](drivers/ocaml/listtree.ml) | [Lean executable](drivers/lean/README.md) with the `listtree` command |
 | typecheck driver | `gen.py` writes it (`fumola/examples/typecheck/typecheck.fumola`) | [`drivers/rust/src/bin/typecheck.rs`](drivers/rust/src/bin/typecheck.rs) | [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml) | its executable: `adapton-lean typecheck history ...` |
 | projected gets | `getAt` (`adapton.fumola`) | `src/proj.rs`, `get_at` | `src/proj.ml`, `get_at` | in the calculus and its derivation rules |
 | the hash trie | `fumola/collections/hashTrie.fumola` | `src/hash_trie.rs` | `src/hash_trie.ml` | `AdaptonLean/Lib/HashTrie.lean` |
@@ -72,22 +86,21 @@ but are not timed.
 
 ## Versions
 
-[`versions.json`](versions.json) pins each implementation to a commit. **Each version of this repository bumps one or
-more of them**; [CI](.github/workflows/consensus.yml) builds the four at their pins, runs the experiments, compares,
-and reports in the run's summary (and the `consensus` artifact, with the four histories and their outputs).
-[`HISTORY.md`](HISTORY.md) records each time the experiments are redone, and what happened.
+[`members.json`](members.json) records membership and the standard each member reproduces.
+[`versions.json`](versions.json) pins the four repositories built by [central CI](.github/workflows/consensus.yml).
+The run summary and `consensus` artifact report the comparison.
+[`HISTORY.md`](HISTORY.md) records changes to the standard.
 
 ## How consensus is kept
 
-[`WORKFLOW.md`](WORKFLOW.md): no implementation is canonical; the agreed history is the standard. A change that makes
-one implementation drift is caught by its own CI and made to agree again; a new semantics is proposed here, by any of the four,
-and adopted only when all four reproduce it. It also says which of these pieces are in place and which are still to
-build.
+Any member may propose a change. The agreed history is the standard. A proposal can be adopted when
+OCaml, Rust and Lean 4 all reproduce it. A secondary member can keep checking against an earlier tag
+until it catches up. See [WORKFLOW.md](WORKFLOW.md) for the adoption and joining procedures.
 
 ## Running it here
 
 ```
-python3 tools/run.py --fumola ../fumola --rust drivers/rust/target/release/consensus \
+python3 tools/run.py --standard --secondary fumola --fumola ../fumola --rust drivers/rust/target/release/consensus \
     --ocaml drivers/ocaml/_build/default/consensus.exe --out out
 ```
 

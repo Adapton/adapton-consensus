@@ -15,12 +15,9 @@ reproduces it. Two are written for speed and one is a formalization, adapton-lea
 Lean 4, whose evaluator runs to give histories. It is an equal member, and its output is no more canonical than the
 others'.
 
-**The secondary members** are [Fumola](https://github.com/Adapton/fumola),
-[adapton-hs](https://github.com/Adapton/adapton-hs) (Haskell), [adapton-rkt](https://github.com/Adapton/adapton-rkt)
-(Racket) and [adapton-mo](https://github.com/Adapton/adapton-mo) (Motoko). **A secondary member follows when it can and
-never holds a version back.** Each records the version of the standard it reproduces; one that is behind the current
-version is **lagging**, and says so. Fumola is where Adapton's design is worked out, and it would be core if its checks
-were faster. adapton-rkt and adapton-mo are work in progress.
+**Secondary members** follow when they can and never hold a version back. See
+[the registry](members.json) for the current membership and the version each reproduces.
+A member behind the current version is **lagging**. Fumola is secondary because of its check time.
 
 - **Joining.** An implementation joins as a secondary member when it reproduces every experiment of the current
   standard and its repository has a `consensus` check.
@@ -103,7 +100,7 @@ was compared, and what happened.
 | `versions.json` and `HISTORY.md` | in place |
 | the standard committed as a file, with a version number (`standard/`, version 1) | in place |
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for Fumola, adapton-rs and adapton-ml; to do for adapton-lean |
-| core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports each secondary member as agreeing or lagging | in place ([HISTORY](HISTORY.md) entry 12) |
+| core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports Fumola separately | in place ([HISTORY](HISTORY.md) entry 12) |
 | a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |
 | adapton-hs, adapton-rkt and adapton-mo run by this repository's CI | to do: each has, or will have, its own `consensus` check first |
 | the nightly run against the members' `main` branches | to do |
