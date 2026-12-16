@@ -37,24 +37,41 @@
         "name": "adapton-hs",
         "repository": "Adapton/adapton-hs",
         "language": "Haskell",
-        "standard": null,
-        "status": "joining",
-        "note": "Adapton/adapton-hs#1 reports all four version 3 experiments reproduced; to be checked and included"
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8)"
       },
       {
         "name": "adapton-rkt",
         "repository": "Adapton/adapton-rkt",
         "language": "Racket",
-        "standard": null,
-        "status": "work in progress",
-        "note": "Adapton/adapton-rkt#1 open"
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe)"
       },
       {
         "name": "adapton-mo",
         "repository": "Adapton/adapton-mo",
         "language": "Motoko",
-        "standard": null,
-        "status": "work in progress"
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405)"
+      },
+      {
+        "name": "adapton-ts",
+        "repository": "Adapton/adapton-ts",
+        "language": "TypeScript",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf)"
+      },
+      {
+        "name": "adapton-py",
+        "repository": "Adapton/adapton-py",
+        "language": "Python",
+        "standard": 4,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38)"
       }
     ]
   }
