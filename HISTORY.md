@@ -9,9 +9,12 @@ Each time the experiment is redone: the versions pinned, what was compared, and 
 histories are the standard; adapton-rs agreed from its list-tree port; adapton-lean from Adapton/adapton-lean#5, on its
 first run. Fumola, a secondary member, reproduces them too (Adapton/fumola#167).
 
-**The standard is version 4:** six experiments. The first four are unchanged, and so are the three parts every member
-agrees on (history, span placement, counts). The older `mergesort` experiment is kept: entry 9 proposed that these
-replace it, and whether to drop it is left for a later version.
+**The standard is version 4:** five experiments: `typecheck`, `listtree-list`, `listtree-tree`, `mergesort-tree` and
+`mergesort-list`. The three older ones that stay are unchanged, and so are the three parts every member agrees on
+(history, span placement, counts). **The `mergesort` experiment of versions 1 to 3 is removed** (Matthew, 2026-12-15:
+"the mergesort that does the linear scans should be replaced with the one that uses trees to do edits and demands
+quickly"): its edits walked the input list and its cuts re-read it. Each library keeps that sort, and the benches
+still time it, but no member is held to its history any more.
 
 **Pinned for the adoption run:** adapton-ml and adapton-rs at their `main`s (adapton-rs with Adapton/adapton-rs#7's
 speed edits, histories unchanged), adapton-lean and Fumola at their `mergesort-tree` branches. Each is pinned at its

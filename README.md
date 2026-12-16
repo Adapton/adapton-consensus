@@ -25,13 +25,9 @@ has its own notion of functions and values.
 
 ## The experiments
 
-The standard is **version 4** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 13): six experiments, named in
+The standard is **version 4** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 13): five experiments, named in
 [`experiments.json`](experiments.json), each run by every member in the same steps, in the same order, and agreed on
 item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
-
-**`mergesort`**: report 92's lazy incremental merge sort (balanced chunked, the whole output demanded), 300 elements,
-chunk level K = 3, sticky level K + 3, then 20 removals at random positions, each kept and repaired. Its outputs (the
-sorted output after each force) must equal a sort from scratch of the input as edited so far.
 
 **`typecheck`**: a toy version of Hazel report 98's type-checking experiment. A program of top-level definitions (in a
 small language of integers, floats, variables, arithmetic, a comparison and `if`) has its statics kept up to date as
@@ -48,8 +44,9 @@ The demand is the output tree. Timed spans mark `inputTree` and `outputTree`, th
 **`mergesort-tree`, `mergesort-list`** (version 4): the merge sort on the list tree: the same program with a merge
 where that one appends. Each leaf's chunk is sorted (`chunkSort(head)`), each node's two sorted sides are merged
 lazily (within `cmerge(symbol)`), and the sorted stream becomes the output level tree. The same 24 edits and spans;
-the outputs must equal a sort of the list as edited so far. The older `mergesort` experiment, whose edits walk the
-list, is kept.
+the outputs must equal a sort of the list as edited so far. These replace the `mergesort` experiment of versions 1
+to 3 (report 92's sort, 300 elements, 20 removals), whose edits walked the list and whose cuts re-read it: it is no
+longer in the standard, though each library keeps that sort and the benches still time it.
 
 | | Fumola | adapton-rs | adapton-ml | adapton-lean |
 |---|---|---|---|---|
