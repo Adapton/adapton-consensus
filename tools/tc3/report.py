@@ -103,7 +103,7 @@ page=f'''{head}
 <h1>{title}</h1>
 <p class="meta">Incremental type checking in OCaml and Rust · From a context per definition to a type per binding</p>
 <aside><p><b>Only two definitions changed. Why build thousands of environments?</b> In the standard’s toy programs, names stay fixed across edits. We used that fact to let a variable read the cell holding its binding’s type. On a program of 5,000 large definitions, the median session crossover fell from 67 to 12 edits in OCaml and from 45 to 16 in Rust. Sharing immutable expressions in Rust brought it to four.</p></aside>
-<nav><a href="#sessions">90 edits</a><a href="#ml">OCaml</a><a href="#rs">Rust</a><a href="#share">Sharing</a><a href="#agreement">Agreement</a><a href="#method">Method</a></nav>
+<nav><a href="#sessions">90 edits</a> <a href="#ml">OCaml</a> <a href="#rs">Rust</a> <a href="#share">Sharing</a> <a href="#agreement">Agreement</a> <a href="#method">Method</a></nav>
 <h2 id="sessions">1. Follow the whole session</h2>
 <p><a href="../002/">Report 002</a> found that quick repairs can take a long time to recover a costly first check. Here we ran the editor loop for 90 edits, repeating the nine operations ten times on the same graph. Every line starts below zero because building the graph costs more than one fresh check. Once it rises above zero the graph has saved time overall.</p>
 <figure>{plot()}<figcaption>Figure 1. Cumulative fresh time minus cumulative graph time, including the first check. Each point is the median difference across three measured runs. Both panels use 5,000 definitions, large bodies and K = 2. Hover over a point for the measured difference.</figcaption></figure>
