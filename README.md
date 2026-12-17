@@ -34,7 +34,7 @@ It checks experiment outputs separately against from-scratch results.
 
 ## Adapton implementation notes
 
-[Browse the report index](https://adapton.github.io/adapton-consensus/reports/)
+[Browse the report index](https://adapton.github.io/adapton-reports/)
 
 ## Illustrating a DCG
 
@@ -48,7 +48,7 @@ item for item: the history, where each timed span begins and ends, and the engin
 
 **`typecheck-rename-8` and `typecheck-rename-17`** run [seeded refactorings](RENAME.md) with stable slots.
 Each edit replaces a binder and all its uses before one demand. The oracle checks the rewritten program and its statics.
-[Report 002](https://adapton.github.io/adapton-consensus/reports/002/#rename) gives the larger performance runs.
+[Report 002](https://adapton.github.io/adapton-reports/002/#rename) gives the larger performance runs.
 
 **`typecheck`**: a toy version of Hazel report 98's type-checking experiment. A program of top-level definitions (in a
 small language of integers, floats, variables, arithmetic, a comparison and `if`) has its statics kept up to date as

@@ -1,10 +1,10 @@
 name: pages
 on:
   pull_request:
-    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", ".github/workflows/pages.yml"]
+    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", "tools/make_report_redirects.py", ".github/workflows/pages.yml"]
   push:
     branches: [main]
-    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", ".github/workflows/pages.yml"]
+    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", "tools/make_report_redirects.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check the report index and build the static site
-        run: python3 tools/make_report_site.py _site
+      - name: Build redirects to Adapton Reports
+        run: python3 tools/make_report_redirects.py
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
