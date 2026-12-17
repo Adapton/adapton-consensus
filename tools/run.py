@@ -84,10 +84,15 @@ def run_fumola(ex, d):
 all_ok, reports, summaries, lagging = True, [], [], {}
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
-    if ex.get("kind") == "rename":
-        import rename_ref
-        terms, targets = rename_ref.generate(ex)
-        args = [",".join(terms), str(ex["k"]), ",".join(map(str,targets))]
+    if ex.get("kind") in ("rename", "scope"):
+        if ex["kind"] == "scope":
+            args = [",".join(ex["states"]), str(ex["k"])]
+            driver = "Scope.lean"
+        else:
+            import rename_ref
+            terms, targets = rename_ref.generate(ex)
+            args = [",".join(terms), str(ex["k"]), ",".join(map(str,targets))]
+            driver = "Rename.lean"
         for impl, binary in [("ocaml",a.ocaml), ("rust",a.rust), ("lean",a.lean)]:
             if not binary:
                 continue
@@ -96,10 +101,10 @@ for ex in EXS:
                 # Use the selected Lean build's evaluator and library, like the
                 # OCaml/Rust drivers that live here alongside the standard.
                 cwd = os.path.abspath(os.path.join(os.path.dirname(binary), "../../.."))
-                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean","Rename.lean")]
+                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean",driver)]
             else:
                 tc = "typecheck.exe" if impl == "ocaml" else "typecheck"
-                cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), "rename"]
+                cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), ex["kind"]]
             path = os.path.abspath(os.path.join(d,impl+".json"))
             r, elapsed = run([*cmd,*args,path],cwd=cwd,out=os.path.join(d,impl+".out"))
             r.check_returncode()
@@ -176,6 +181,22 @@ for ex in EXS:
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     all_ok &= ok; reports.append(text); summaries.append(summary)
 
+# Each Core repository invokes this same entry point with its own binary.
+# A targeted --only run is diagnostic and never constitutes a complete release check.
+grid_note = ""
+if a.standard and not a.only and int(open(os.path.join(a.standard, "VERSION")).read()) >= 6:
+    selected = [m for m in ("ocaml","rust","lean") if getattr(a,m) and m not in SECONDARY]
+    if selected:
+        cmd = [sys.executable, os.path.join(ROOT,"tools","check_grid.py"),
+               "--out", os.path.join(a.out,"grid"), "--jobs", "2",
+               "--fixture", os.path.join(a.standard,"grid.json")]
+        for m in selected:
+            cmd.extend(["--"+m,getattr(a,m)])
+        passed = subprocess.run(cmd).returncode == 0
+        all_ok &= passed
+        grid_note = "General chunking · 155 histories and 4,499 demands per port · " + ("PASS" if passed else "FAIL")
+        summaries.append({"name":"general-chunking","ports":selected,"agree":passed})
+
 versions = json.load(open(os.path.join(ROOT, "versions.json")))
 version = open(os.path.join(a.standard, "VERSION")).read().strip() if a.standard and os.path.exists(os.path.join(a.standard, "VERSION")) else "?"
 sec_lines = "".join(
@@ -183,6 +204,7 @@ sec_lines = "".join(
     for m, bad in sorted(lagging.items()))
 head = "# Consensus" + (" (core members)" if a.standard else "") + ": " + ("**AGREE**" if all_ok else "**DISAGREE**") + "\n\n" + sec_lines + "\n".join(
     f"- {k}: [`{v['commit'][:10]}`](https://github.com/{v['repository']}/commit/{v['commit']}) ({v.get('note', '')})" for k, v in versions.items()) + "\n"
+if grid_note: head += "\n" + grid_note + "\n"
 open(os.path.join(a.out, "report.md"), "w").write(head + "\n" + "\n".join(reports) + "\n")
 json.dump({"agree": all_ok, "lagging": {m: bad for m, bad in lagging.items()}, "versions": versions, "experiments": summaries}, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
 print(head)

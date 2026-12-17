@@ -2,6 +2,10 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
+## General chunking
+
+A full Core run includes [155 bounded histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).
+
 ## Drawing a demanded computation graph
 
 This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its illustrations.

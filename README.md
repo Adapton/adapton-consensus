@@ -3,14 +3,14 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-The three Core members reproduce **v5**. The ten secondary members remain at v4. Adoption requires agreement from the three core members.
+The three Core members reproduce **v6**. See the [port rollout plan](V6-ROLLOUT.md). The ten secondary members remain at v4. Adoption requires agreement from the three core members.
 Secondary members can follow on their own schedule and record the version they reproduce.
 
 | Member | Language | Group | Standard |
 |---|---|---|---|
-| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v5 |
-| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v5 |
-| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v5 |
+| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v6 |
+| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v6 |
+| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v6 |
 | [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v4 |
 | [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v4 |
 | [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v4 |
@@ -42,9 +42,13 @@ The standard includes an [optional visual language for agents and implementors](
 
 ## The experiments
 
-The standard is **version 5** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 17): seven experiments, named in
+The standard is **version 6** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 18): eight experiments, named in
 [`experiments.json`](experiments.json), each run by every Core member in the same steps, in the same order, and agreed on
 item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
+
+**`typecheck-scope`** checks [binding identity across scope changes](SCOPE.md).
+Insert a same-type shadow, move it, retype it, then delete and restore bindings.
+The oracle checks each use even when the type stays the same. The [general chunking suite](standard/general-chunking.md) adds 155 required histories, including nine K/B settings for this trace and the bounded workloads from Reports 010 and 011. Each full Core check compares 4,499 additional demands. Timings never determine agreement.
 
 **`typecheck-rename-8` and `typecheck-rename-17`** run [seeded refactorings](RENAME.md) with stable slots.
 Each edit replaces a binder and all its uses before one demand. The oracle checks the rewritten program and its statics.
@@ -69,7 +73,7 @@ the outputs must equal a sort of the list as edited so far. These replace the `m
 to 3 (report 92's sort, 300 elements, 20 removals), whose edits walked the list and whose cuts re-read it: it is no
 longer in the standard.
 
-The [scope-change experiment sketch](tools/tc789/candidate.md) is a proposal only. Its from-scratch observations exercise same-type shadowing and moves. V5 remains unchanged.
+The [original scope sketch](tools/tc789/candidate.md) documents the motivation for the v6 trace.
 
 ## Drivers and checks
 

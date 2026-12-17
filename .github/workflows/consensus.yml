@@ -7,6 +7,12 @@ on:
     branches: [ "main" ]
     paths:
       - '**'
+      - '!**/*.md'
+      - '!**/*.svg'
+      - '!**/*.png'
+      - '!.github/**'
+      - '.github/workflows/consensus.yml'
+      - '!tools/make_report_redirects.py'
       - '!reports/**'
       - '!tools/tc[0-9]*/**'
       - '!tools/make_report_site.py'
@@ -16,6 +22,12 @@ on:
   pull_request:
     paths:
       - '**'
+      - '!**/*.md'
+      - '!**/*.svg'
+      - '!**/*.png'
+      - '!.github/**'
+      - '.github/workflows/consensus.yml'
+      - '!tools/make_report_redirects.py'
       - '!reports/**'
       - '!tools/tc[0-9]*/**'
       - '!tools/make_report_site.py'
@@ -30,6 +42,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Check the general chunking model against the scope oracle
+        run: python3 tools/check_general.py
       - name: The pins
         id: pins
         run: |

@@ -501,9 +501,54 @@ fn rename(spec: &str, k: u64, edits: &str, output: &str) {
     if !perf { std::fs::write(output, history::into_json(&history())).unwrap(); }
 }
 
+// The fixture reads only x. Its binder and type travel together (SCOPE.md).
+type Scope = ((u64, u64), (u64, u64, u64, u64));
+
+fn scope_step(before: &Cell<Scope>, _: &Symbol, &tag: &u64) -> Scope {
+    let (ctx @ (id, ty), _) = get(before);
+    let cost = u64::from(ty != 1);
+    match tag {
+        0 | 7 => (ctx, (tag, 0, 0, 0)),
+        1 | 2 => ((tag, 1), (tag, 0, 0, 0)),
+        3 => ((2, 2), (tag, 0, 0, 100)),
+        4 => (ctx, (tag, id, id, 2 * cost)),
+        5 => ((3, 1), (tag, id, 0, cost)),
+        6 => (ctx, (tag, id, 0, if id == 0 { 301 } else { (ty - 1) * 100 })),
+        _ => panic!("invalid scope tag"),
+    }
+}
+
+fn scope(spec: &str, k: u64, output: &str) {
+    set_history_mode(true);
+    let tags = |s: &str| s.bytes().map(|c| u64::from(c - b'0')).collect::<Vec<_>>();
+    let mut defs = tags(spec.split(',').next().unwrap());
+    let items = defs.iter().enumerate().map(|(i, &d)| (slot(i), d)).collect();
+    let mut lp = Loop::new(Symbol::text("scope"), k, items, Scope::default(), scope_step);
+    for state in spec.split(',') {
+        for (i, tag) in tags(state).into_iter().enumerate() {
+            if defs[i] != tag {
+                lp.replace(i, tag);
+                defs[i] = tag;
+            }
+        }
+        lp.run();
+        let mut row = Vec::new();
+        for i in 0..defs.len() {
+            let (_, (tag, a, b, code)) = get(lp.value_after(i));
+            row.extend([tag, a, b, code]);
+        }
+        println!("OUT {row:?}");
+    }
+    std::fs::write(output, history::into_json(&history())).unwrap();
+}
+
+#[path = "../grid.rs"]
+mod grid;
 fn run() {
     let a: Vec<String> = std::env::args().collect();
     match a[1].as_str() {
+        "grid" => grid::run(&a[2], &a[3]),
+        "scope" => scope(&a[2], a[3].parse().unwrap(), &a[4]),
         "rename" => rename(&a[2], a[3].parse().unwrap(), &a[4], &a[5]),
         "study" => study(&a[2], a[3].parse().unwrap(), a[4].parse().unwrap(), &a[5], a.get(6).map_or(1, |s| s.parse().unwrap())),
         "history" => {
