@@ -29,7 +29,7 @@ Each keeps a **history** in its history mode: every event, every node version an
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
 at each put, poke, get, force, end of an evaluation and re-evaluation). Each writes it in the JSON of Fumola's
 `IntoJSON` (`{ "events": [...], "nodes": [...], "edges": [...] }`). **Agreement** means the same items, in the same
-order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, as well as edge status.
+order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, and omits edge status in the eight historical manifest fixtures. The 155 grid fingerprints include edge status.
 It checks experiment outputs separately against from-scratch results.
 
 ## Adapton implementation notes
@@ -78,7 +78,7 @@ The [original scope sketch](tools/tc789/candidate.md) documents the motivation f
 ## Drivers and checks
 
 Central CI runs the three core members and reports Fumola separately. The other nine members run
-the shared checker in their own repositories. See the adapters for
+the shared checker in their own repositories. [Fumola’s adapter](https://github.com/Adapton/fumola/pull/169) also checks the full grid and the exported edge status in its own CI. See the adapters for
 [Haskell](https://github.com/Adapton/adapton-hs/blob/main/test/check.py),
 [Racket](https://github.com/Adapton/adapton-rkt/blob/main/tests/check.py),
 [Motoko](https://github.com/Adapton/adapton-mo/blob/main/tests/check.py),
