@@ -1,5 +1,6 @@
-"""Rebuild Report 010 with python3 tools/tc10/report.py. No benchmark input."""
+"""Rebuild Report 010 with python3 tools/tc10/report.py. Reads the checked-in trials."""
 from pathlib import Path
+from charts import results
 import json, sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
@@ -37,8 +38,8 @@ def cuts():
 
 title='How many times should a chunk read a trie node?'
 subtitle='Chunk-local caching in hash_trie and loop for incremental typing and evaluation'
-blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. A design proposal for typing and evaluation.'
-body=(here/'body.html').read_text().replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts())
+blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check.'
+body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts())
 page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Adapton consensus</title><style>{css}
@@ -49,14 +50,14 @@ pre{{white-space:pre-wrap;overflow-wrap:anywhere}}h2{{scroll-margin-top:12px}}
 .trace code{{overflow-wrap:anywhere}}.columns{{display:grid;grid-template-columns:1fr 1fr;gap:1em}}
 @media(max-width:620px){{.columns{{grid-template-columns:1fr;gap:0}}}}
 </style></head><body><main id="top">
-<p class="meta"><a href="../">Adapton implementation notes</a> · Report 010 · 17 December 2026 · Design proposal</p>
+<p class="meta"><a href="../">Adapton implementation notes</a> · Report 010 · 17 December 2026 · Implementation study</p>
 <h1>{title}</h1><p class="meta">{subtitle}</p>
 {body}
 </main></body></html>'''
 (reports/'010/index.html').write_text(page)
 path=reports/'series.json'
 entries=json.loads(path.read_text())
-entry=dict(n=10,title=title,subtitle=subtitle,date='2026-12-17',kind='Design proposal',blurb=blurb)
+entry=dict(n=10,title=title,subtitle=subtitle,date='2026-12-17',kind='Implementation study',blurb=blurb)
 if any(e['n']==10 for e in entries):
     entries=[entry if e['n']==10 else e for e in entries]
 else:

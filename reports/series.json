@@ -76,7 +76,7 @@
     "title": "How many times should a chunk read a trie node?",
     "subtitle": "Chunk-local caching in hash_trie and loop for incremental typing and evaluation",
     "date": "2026-12-17",
-    "kind": "Design proposal",
-    "blurb": "Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. A design proposal for typing and evaluation."
+    "kind": "Implementation study",
+    "blurb": "Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check."
   }
 ]
