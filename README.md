@@ -3,7 +3,7 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-The three Core members reproduce **v6**. See the [port rollout plan](V6-ROLLOUT.md). The ten secondary members remain at v4. Adoption requires agreement from the three core members.
+The three Core members reproduce **v6**. See the [port rollout plan](V6-ROLLOUT.md). The table records the latest standard each Secondary member has reproduced. Adoption requires agreement from the three core members.
 Secondary members can follow on their own schedule and record the version they reproduce.
 
 | Member | Language | Group | Standard |
@@ -12,11 +12,11 @@ Secondary members can follow on their own schedule and record the version they r
 | [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v6 |
 | [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v6 |
 | [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v4 |
-| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v4 |
+| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v6 |
 | [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v4 |
 | [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v4 |
-| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v4 |
-| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v4 |
+| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v6 |
+| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v6 |
 | [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v4 |
 | [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v4 |
 | [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v4 |
