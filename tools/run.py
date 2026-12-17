@@ -84,10 +84,15 @@ def run_fumola(ex, d):
 all_ok, reports, summaries, lagging = True, [], [], {}
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
-    if ex.get("kind") == "rename":
-        import rename_ref
-        terms, targets = rename_ref.generate(ex)
-        args = [",".join(terms), str(ex["k"]), ",".join(map(str,targets))]
+    if ex.get("kind") in ("rename", "scope"):
+        if ex["kind"] == "scope":
+            args = [",".join(ex["states"]), str(ex["k"])]
+            driver = "Scope.lean"
+        else:
+            import rename_ref
+            terms, targets = rename_ref.generate(ex)
+            args = [",".join(terms), str(ex["k"]), ",".join(map(str,targets))]
+            driver = "Rename.lean"
         for impl, binary in [("ocaml",a.ocaml), ("rust",a.rust), ("lean",a.lean)]:
             if not binary:
                 continue
@@ -96,10 +101,10 @@ for ex in EXS:
                 # Use the selected Lean build's evaluator and library, like the
                 # OCaml/Rust drivers that live here alongside the standard.
                 cwd = os.path.abspath(os.path.join(os.path.dirname(binary), "../../.."))
-                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean","Rename.lean")]
+                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean",driver)]
             else:
                 tc = "typecheck.exe" if impl == "ocaml" else "typecheck"
-                cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), "rename"]
+                cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), ex["kind"]]
             path = os.path.abspath(os.path.join(d,impl+".json"))
             r, elapsed = run([*cmd,*args,path],cwd=cwd,out=os.path.join(d,impl+".out"))
             r.check_returncode()

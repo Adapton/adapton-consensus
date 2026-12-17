@@ -482,5 +482,12 @@
     "k": 2,
     "seed": 2026,
     "renames": 5
+  },
+  {
+    "name": "typecheck-scope",
+    "kind": "scope",
+    "about": "Shadow, move, retype, delete and restore bindings. Demand each patch once and observe lexical targets and type/error codes. See SCOPE.md.",
+    "k": 0,
+    "states": ["104006", "124006", "104206", "104306", "104356", "104056", "004056", "104056", "104006", "704006", "104006"]
   }
 ]

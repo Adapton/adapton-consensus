@@ -2,6 +2,15 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 18. 2026-12-17 · Version 6 proposal adds lexical targets
+
+The three Core drivers at the unchanged [pins](versions.json) reproduced the seven
+v5 histories and agreed on [typecheck-scope](SCOPE.md). Eleven demands produced
+1,196 events, 156 node versions and 571 edges, including agreement on statuses.
+Every output matched the independent oracle. Substituting a stale target for one
+use in all three outputs failed comparison even with unchanged types and histories.
+The prior fixtures and secondary members' versions are unchanged.
+
 ## 17. 2026-12-16 · Version 5 adds two rename histories
 
 The unchanged [pins](versions.json) for OCaml `be22adc835`, Rust `0f490c5909` and Lean

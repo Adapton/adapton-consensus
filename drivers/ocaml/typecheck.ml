@@ -336,9 +336,42 @@ let rename spec k edits output =
     output_string oc (History.to_json (history ()));
     close_out oc)
 
+(* Scope fixture. The only spelling read is x. Carry its binder identity
+   and type, even when shadowing preserves the type. See SCOPE.md. *)
+let scope_step before _ tag =
+  let (id, ty), _ = get before in
+  let cost = if ty = 1 then 0 else 1 in
+  let keep = id,ty in
+  match tag with
+  | 0 | 7 -> keep, (tag,0,0,0)
+  | 1 | 2 -> (tag,1), (tag,0,0,0)
+  | 3 -> (2,2), (tag,0,0,100)
+  | 4 -> keep, (tag,id,id,2 * cost)
+  | 5 -> (3,1), (tag,id,0,cost)
+  | 6 -> keep, (tag,id,0,(if id = 0 then 301 else (ty-1)*100))
+  | _ -> invalid_arg "scope tag"
+
+let scope spec k output =
+  set_mode History;
+  let states = String.split_on_char ',' spec in
+  let tags s = Array.init (String.length s) (fun i -> int_of_char s.[i] - 48) in
+  let defs = tags (Stdlib.List.hd states) in
+  let lp = Loop.make ~name:(Symbol.text "scope") ~k ~init:((0,0),(0,0,0,0))
+    (Array.mapi (fun i d -> slot i, d) defs) scope_step in
+  Stdlib.List.iter (fun state ->
+    Array.iteri (fun i tag ->
+      if tag <> defs.(i) then (Loop.replace lp i tag; defs.(i) <- tag)) (tags state);
+    ignore (Loop.run lp);
+    let rows = Array.mapi (fun i _ ->
+      let _,(tag,a,b,code) = get (Loop.value_after lp i) in
+      Printf.sprintf "%d,%d,%d,%d" tag a b code) defs in
+    Printf.printf "OUT [%s]\n" (String.concat "," (Array.to_list rows))) states;
+  Out_channel.with_open_text output (fun oc -> output_string oc (History.to_json (history ())))
+
 let () =
   let a = Sys.argv in
   match a.(1) with
+  | "scope" -> scope a.(2) (int_of_string a.(3)) a.(4)
   | "rename" -> rename a.(2) (int_of_string a.(3)) a.(4) a.(5)
   | "study" -> study a.(2) (int_of_string a.(3)) (int_of_string a.(4)) a.(5)
       (if Array.length a > 6 then int_of_string a.(6) else 1)
