@@ -55,10 +55,46 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
-      - name: Fumola (fumola-eval; a secondary member, so a failed build does not stop the run)
+      # The Cargo cache keeps dependencies but drops workspace crates. Reuse the
+      # evaluator only for the exact pinned source, host and nightly compiler.
+      - name: Identify the Fumola build
+        id: fumola-key
+        working-directory: impl/fumola
+        run: |
+          set -euo pipefail
+          build=$( {
+            git rev-parse HEAD
+            rustc +nightly -vV
+            cargo +nightly -V
+            cat /etc/os-release
+            echo "${RUSTFLAGS:-}"
+            echo "${CARGO_ENCODED_RUSTFLAGS:-}"
+          } | sha256sum | cut -d' ' -f1)
+          echo "key=fumola-eval-release-v1-${{ runner.os }}-${{ runner.arch }}-$build" >> "$GITHUB_OUTPUT"
+      - name: Clear any evaluator left by the dependency cache
+        run: rm -f impl/fumola/target/release/fumola-eval
+      - name: Restore the pinned Fumola evaluator
+        id: fumola-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: impl/fumola/target/release/fumola-eval
+          key: ${{ steps.fumola-key.outputs.key }}
+      - name: Build Fumola on a cache miss
+        id: fumola-build
+        if: steps.fumola-cache.outputs.cache-hit != 'true' || hashFiles('impl/fumola/target/release/fumola-eval') == ''
         working-directory: impl/fumola
         continue-on-error: true
-        run: cargo +nightly build --release -p fumola --bin fumola-eval
+        run: |
+          rm -f target/release/fumola-eval
+          cargo +nightly build --release -p fumola --bin fumola-eval
+      # Save before rust-cache cleans the workspace in its post-job step.
+      - name: Cache the Fumola evaluator
+        continue-on-error: true
+        if: steps.fumola-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: impl/fumola/target/release/fumola-eval
+          key: ${{ steps.fumola-key.outputs.key }}
       - name: adapton-rs (the Rust driver)
         working-directory: drivers/rust
         run: cargo +stable build --release
