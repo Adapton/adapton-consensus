@@ -14,7 +14,8 @@ def line(x,y,u,v,c,w=1):
  return f'<line x1="{x}" y1="{y}" x2="{u}" y2="{v}" stroke="{c}" stroke-width="{w}"/>'
 def point(x,y,c,t):
  return f'<circle cx="{x}" cy="{y}" r="4" fill="{c}"><title>{t}</title></circle>'
-def speed(key):
+def speed(key,data=base):
+ initial=key=='first'
  metric='graph repair' if key=='editgraph' else 'repair plus output'
  s=''
  for i,(_,_,name,color) in enumerate(series):
@@ -23,20 +24,23 @@ def speed(key):
  for j,shape in enumerate(['small','large']):
   x=62+j*388
   s+=label(x+142,58,shape.capitalize()+' bodies',bold=True)
-  y=lambda v: 222-23*log2(v)
-  for tick in [1/32,1/8,1/2,1,2,8,32,64]:
+  y=lambda v: 246-18*log2(v) if initial else 222-23*log2(v)
+  for tick in [1/32,1/8,1/2,2,8,32,128,512] if initial else [1/32,1/8,1/2,1,2,8,32,64]:
    yy=y(tick)
    s+=line(x,yy,x+286,yy,'#bb5764' if tick==1 else '#92959866',2 if tick==1 else 1)
-   s+=label(x-8,yy+5,('1/'+str(int(1/tick)) if tick<1 else str(tick))+'×','end',tick==1)
+   s+=label(x-8,yy+5,('1/'+str(int(1/tick)) if tick<1 else str(tick))+('' if initial else '×'),'end',tick==1)
   for i,n in enumerate(sizes):s+=label(x+94*i,365,n)
   for m,k,name,color in series:
    prev=None
    for i,n in enumerate(sizes):
-    v=base[shape,n,m,k]['ratio'+key]
+    v=data[shape,n,m,k]['first']/1000 if initial else data[shape,n,m,k]['ratio'+key]
     pos=(x+94*i,y(v))
     if prev:s+=line(*prev,*pos,color,2)
-    s+=point(*pos,color,f'{name} · {n} definitions · {v:.2f}×')
+    s+=point(*pos,color,f'{name} · {n} definitions · {v:.2f}'+(' ms' if initial else '×'))
     prev=pos
+ if initial:
+  s+=label(390,396,'Definitions · construction and first output (ms)',bold=True)
+  return chart('Upfront cost in milliseconds. Lower is better. Both axes are logarithmic.',408,s)
  s+=label(390,396,'Definitions · fresh time divided by '+metric+' time',bold=True)
  return chart('Above the red 1× line, '+metric+' beats fresh checking. Both axes are logarithmic. Points are measured sizes. Lines only connect samples.',408,s)
 def sessions():
@@ -107,7 +111,7 @@ def results():
 <p>For each layout solve <code>build + e × repair &lt; (1 + e) × fresh</code> for the smallest whole number of edits e. The output-inclusive calculation adds retrieval to both build and repair. These are projections from medians, not measured sessions of that length. A tiny margin can give an unstable estimate.</p>
 {sessions()}
 <p>At 4,096 large definitions, K5 has a projected 24-edit payback including output versus 162 for K0. K6 builds faster still but needs 25 edits. The Fine estimate of 1,078 depends on a small difference between 2,694 and 2,881 µs. It is particularly sensitive to timing noise.</p>
-<h2 id="refine">6. Can we keep an unlucky cut from dominating repair?</h2>
+<h2 id="refine">6. Historical control · What did a length cap cost?</h2>
 <p>We tried two changes in a separate sweep. First, each implementation saves handles for its result cells at construction, charging that work to setup. Second, we split a K6 chunk early when it reaches 8, 16 or 32 definitions. The extra loop cut also commits the pending changes. Compare caps with uncapped K6 within this sweep. Comparing a cap directly with the first sweep mixes two changes.</p>
 <h3>Small bodies · 4,096 definitions</h3>{compact(ref,'small',opts)}
 <h3>Large bodies · 4,096 definitions</h3>{compact(ref,'large',opts)}

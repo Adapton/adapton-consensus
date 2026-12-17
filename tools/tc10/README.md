@@ -1,4 +1,4 @@
-# Report 010 · OCaml typing experiments
+# Report 010 · OCaml and Rust typing experiments
 
 Rebuild the page with Python 3.12 from the checked-in CSVs.
 
@@ -51,3 +51,42 @@ The main sweep preceded the addition of the cap and shadow command-line
 options. The source here combines the three runs. The reference data describe
 one shared machine. Run-to-run differences, especially GC and scheduling,
 can move crossovers. These drivers are outside the conformance manifest.
+
+## Two thresholds and bespoke controls
+
+Run the following in tools/tc10 with the same pinned drivers, rustc 1.100.1
+and the release Rust build. Build both ordinary typecheck executables too.
+The scripts for the two ports share the original checkers and assert equality
+with the fresh output after construction and after each edit. Run serially.
+Unset TRIE_DEPTH outside grid.py to use the driver default.
+
+```
+unset TRIE_DEPTH
+(cd ../../drivers/ocaml && dune build ./typecheck.exe)
+(cd ../../drivers/rust && cargo build --locked --release --bin typecheck)
+sh compare.sh
+sh rust.sh
+python3 compare.py
+python3 compare.py --rust
+python3 wide.py
+python3 local.py
+sh sizes.sh
+sh rename.sh
+python3 rename_run.py
+for name in local matched rename_times rust sizes wide; do
+  gzip -nc "$name.csv" >"comparison/$name.csv.gz"
+done
+python3 grid.py
+sh build.sh
+python3 lines.py
+python3 report.py
+```
+
+grid.py writes comparison/grid.csv.gz directly. For cache, depth counts
+binary branches before the local leaf map. For slots and local rows depth
+is a placeholder and no trie is built. K is the AST symbol level threshold.
+The original matched sweep retains historical capped modes for reproducibility.
+Section 8 excludes them. For all main runs graph, emit and fresh are µs.
+Edit -1 is construction. Rename times are ns with turn 0 for construction.
+sizes.csv records the number of edit sites in each chunk before tripling
+each site into three edits. No timing threshold is a conformance test.

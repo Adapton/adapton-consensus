@@ -63,6 +63,7 @@ let batch before s items =
   {base with name;root=ptr}
 
 let build defs k =
+  trie_depth := Option.map int_of_string (Sys.getenv_opt "TRIE_DEPTH");
   let n = Array.length defs in
   if mode="fine" then (
     let r = setup ~k:0 defs in
@@ -86,7 +87,7 @@ let build defs k =
       let stop = if j+1=m then n else starts.(j+1) in
       Array.fill owner i (stop-i) j;
       sym i, Array.sub defs i (stop-i)) starts in
-    let init = H.empty ~name:(Symbol.text "ctx") ~depth:(H.depth_for n) in
+    let init = H.empty ~name:(Symbol.text "ctx") ~depth:(Option.value !trie_depth ~default:(H.depth_for n)) in
     let lp = Loop.make ~name:(Symbol.text "defs") ~k:0 items ~init batch in
     ignore (Loop.run lp);
     let patch i e =
