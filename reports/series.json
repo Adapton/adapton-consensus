@@ -30,5 +30,13 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "Renaming a binding in 5,000 large Hazel definitions took 94 ms with a hash table and 100 ms with an Adapton hash trie, down from 2,394 ms with a full scan. Traceable data types suggest how to handle edits that change scope."
+  },
+  {
+    "n": 5,
+    "title": "When a use changes its binding",
+    "subtitle": "Per-name operation histories for scope-changing edits in Hazel",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "A shadow can redirect hundreds of reads. Deleting a binding with one reader can cost more. We compare per-name histories with DefStatics, trace a failed swap and measure what happens when an edit changes the shape of the computation graph."
   }
 ]

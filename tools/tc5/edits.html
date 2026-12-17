@@ -1,0 +1,48 @@
+<figure id="inspector" hidden>
+<form id="settings">
+<label>Body <select name="body"><option>small</option><option selected>large</option></select></label>
+<label>Definitions <select name="size"><option>100</option><option>400</option><option>1000</option><option>2000</option><option selected>5000</option></select></label>
+<label>Trial <select name="trial"></select></label>
+<label><input type="checkbox" name="syntax"> Include shared syntax construction</label>
+</form>
+<div class="scroll" id="plot"></div>
+<div id="detail" aria-live="polite"></div>
+<label for="step">Inspect edit <output id="num">1</output></label>
+<input style="width:100%" type="range" id="step" min="1" max="27" value="1">
+<figcaption>Figure 3. One actual editing sequence. Each bar starts at zero. The first 15 operations are scripted and the last 12 form six random shadow and undo pairs. Select a step with the slider to see its counts. Pauses are retained.</figcaption>
+</figure>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+ const rows=JSON.parse(document.getElementById('data').textContent).samples
+ const el=id=>document.getElementById(id),ctl=el('settings').elements
+ ctl.trial.innerHTML=[...new Set(rows.filter(r=>r.size>24).map(r=>r.trial))].sort().map(t=>'<option>'+t+'</option>').join('')
+ function render(){
+  const list=rows.filter(r=>r.size===+ctl.size.value&&r.body===ctl.body.value&&r.trial===+ctl.trial.value)
+  const step=+el('step').value
+  const val=r=>ctl.syntax.checked?[r.total,r.baseline]:[r.history,r.ds]
+  const max=Math.max(...list.flatMap(val))
+  let svg='<svg viewBox="0 0 820 307" role="img" aria-label="27 paired repair times"><text x="8" y="17">ms</text>'
+  for(let i=0;i<5;i++){
+   let y=265-i*58
+   svg+='<path d="M66 '+y+'H817" stroke="var(--line)"/><text x="61" y="'+(y+4)+'" text-anchor="end">'+(max*i/4).toFixed(1)+'</text>'
+  }
+  list.forEach((r,i)=>{
+   const x=70+i*27.6
+   if(i+1===step)svg+='<rect x="'+(x-3)+'" y="25" width="26" height="244" stroke="var(--accent)" fill="none"/>'
+   val(r).forEach((ms,j)=>{
+    const h=232*ms/max
+    svg+='<rect x="'+(x+j*11)+'" y="'+(265-h)+'" height="'+h+'" width="10" fill="'+(j?'#ca7529':'#11847f')+'"><title>'+r.kind+' · '+(j?'DefStatics':'Histories')+' · '+ms.toFixed(2)+' ms</title></rect>'
+   })
+   svg+='<text x="'+(x+10)+'" y="285" text-anchor="middle">'+(i+1)+'</text>'
+  })
+  el('plot').innerHTML=svg+'</svg>'
+  const r=list[step-1],v=val(r)
+  el('num').textContent=step
+  el('detail').innerHTML='<b>'+r.kind+'</b> · <b style="color:var(--teal)">Histories '+v[0].toFixed(2)+' ms</b> · <b style="color:var(--old)">DefStatics '+v[1].toFixed(2)+' ms</b><br>'+r.touched+' read visits · '+r.puts+' route writes · '+r.checked+' definitions analyzed · '+r.index.toFixed(3)+' ms in the index · '+r.layout.toFixed(2)+' ms in structural bookkeeping'
+ }
+ el('inspector').hidden=false
+ el('settings').addEventListener('change',render)
+ el('step').addEventListener('input',render)
+ render()
+})
+</script>

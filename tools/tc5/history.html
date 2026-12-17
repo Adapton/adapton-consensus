@@ -1,0 +1,51 @@
+<figure id="example">
+<label for="operation"><b>Change the declaration of x</b></label>
+<select id="operation">
+<option value="0">Original chain</option>
+<option value="1">Insert a Float shadow before b</option>
+<option value="2">Move that shadow past b</option>
+<option value="3">Delete the outer binding</option>
+<option value="4">Rename the inner x to y</option>
+</select>
+<div class="history">
+<pre><code id="source">let x = 1 in
+let a = x + 1 in
+let b = x + 1 in
+let c = x + 1 in
+let x = 4 in
+let d = x + 1 in
+a + b + c + d</code></pre>
+<div id="answers" aria-live="polite"></div>
+</div>
+<figcaption>Figure 2. An illustrative trace for the spelling <code>x</code>. Each row shows the binding selected by an integer addition. Changes are relative to the original chain. A binding’s own right-hand side comes before its write.</figcaption>
+</figure>
+<script>
+(()=>{
+const byId=id=>document.getElementById(id),choose=byId('operation')
+function update(){
+ const mode=Number(choose.value),rows=[]
+ let id='unbound',source=[],changed=0
+ const write=(name,v)=>{id=name;source.push('let x = '+v+' in   // '+id)}
+ const read=(name,old)=>{
+  const diff=id!==old
+  if(diff)changed++
+  rows.push('<tr><td>'+name+'</td><td>'+id+'</td><td>'+(diff?'changed':'same')+'</td><td>'+(id==='unbound'?'missing x':id==='C'?'Float in +':'Int')+'</td></tr>')
+  source.push('let '+name+' = x + 1 in')
+ }
+ if(mode!==3)write('A','1')
+ read('a','A')
+ if(mode===1)write('C','1.5')
+ read('b','A')
+ if(mode===2)write('C','1.5')
+ read('c','A')
+ if(mode===4)source.push('let y = 4 in   // B')
+ else write('B','4')
+ read('d','B')
+ source.push('a + b + c + d')
+ byId('source').textContent=source.join('\n')
+ byId('answers').innerHTML='<b>'+changed+' of 4 reads change target</b><div class="scroll"><table><tr><th>Use</th><th>Target</th><th>Edge</th><th>Operand</th></tr>'+rows.join('')+'</table></div>'
+}
+choose.addEventListener('change',update)
+update()
+})()
+</script>
