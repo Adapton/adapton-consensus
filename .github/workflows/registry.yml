@@ -1,0 +1,39 @@
+name: Membership registry
+on:
+  pull_request:
+    paths: ['members.json', '.github/workflows/registry.yml']
+  push:
+    branches: [main]
+    paths: ['members.json', '.github/workflows/registry.yml']
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check membership without rebuilding the engines
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          registry = json.loads(Path("members.json").read_text())
+          current = int(Path("standard/VERSION").read_text())
+          seen = set()
+          for group in ("core", "secondary"):
+              members = registry[group]["members"]
+              if group == "core":
+                  assert members, "Empty Core"
+              for member in members:
+                  repo = member["repository"].lower()
+                  assert repo and repo not in seen, repo
+                  seen.add(repo)
+                  version = member["standard"]
+                  assert type(version) is int and 0 < version <= current, repo
+                  if group == "core":
+                      assert version == current, repo
+          print(f"Checked {len(seen)} members against v{current}.")
+          PY
