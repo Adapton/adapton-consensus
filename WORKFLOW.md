@@ -96,7 +96,7 @@ was compared, and what happened.
 
 | piece | status |
 |---|---|
-| the experiments, the four drivers, the comparison, this repository's CI on every push | in place |
+| the experiments, the four drivers, the comparison, CI on changes to executable inputs, fixtures and pins | in place |
 | `versions.json` and `HISTORY.md` | in place |
 | the versioned standard in [`standard/`](standard), currently v6 | in place |
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for all thirteen registered members, including [Lean](https://github.com/Adapton/adapton-lean/blob/main/.github/workflows/ci.yml) |

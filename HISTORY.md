@@ -2,7 +2,7 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
-## 18. 2026-12-17 · Version 6 proposal adds lexical targets
+## 18. 2026-12-17 · Version 6 adds lexical targets and bounded chunk histories
 
 The three Core drivers at the unchanged [pins](versions.json) reproduced the seven
 v5 histories and agreed on [typecheck-scope](SCOPE.md). Eleven demands produced
@@ -11,9 +11,13 @@ Every output matched the independent oracle. Substituting a stale target for one
 use in all three outputs failed comparison even with unchanged types and histories.
 The prior fixtures and secondary members' versions are unchanged.
 
-The proposed general chunking matrix checks 99 observations against the
-scope oracle. The Python model passes. Core matrix drivers and matching
-graph histories are pending. See [the adoption plan](V6-ROLLOUT.md).
+The three engines agreed on the [155 additional histories](standard/grid.json)
+with 1,082,544 events, 84,495 node versions and 688,741 edges per port.
+Every one of the 4,499 demands matched the independent oracle. The fixtures
+bound the report workloads at 64 definitions and include a six-slot identity
+matrix. [The specification](standard/general-chunking.md) describes the
+shared input compiler and the comparison including edge status. Each full
+Core run checks the fingerprints. Times remain outside consensus.
 
 ## 17. 2026-12-16 · Version 5 adds two rename histories
 

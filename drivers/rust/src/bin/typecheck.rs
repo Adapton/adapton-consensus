@@ -542,9 +542,12 @@ fn scope(spec: &str, k: u64, output: &str) {
     std::fs::write(output, history::into_json(&history())).unwrap();
 }
 
+#[path = "../grid.rs"]
+mod grid;
 fn run() {
     let a: Vec<String> = std::env::args().collect();
     match a[1].as_str() {
+        "grid" => grid::run(&a[2], &a[3]),
         "scope" => scope(&a[2], a[3].parse().unwrap(), &a[4]),
         "rename" => rename(&a[2], a[3].parse().unwrap(), &a[4], &a[5]),
         "study" => study(&a[2], a[3].parse().unwrap(), a[4].parse().unwrap(), &a[5], a.get(6).map_or(1, |s| s.parse().unwrap())),

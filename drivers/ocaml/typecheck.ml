@@ -371,6 +371,7 @@ let scope spec k output =
 let () =
   let a = Sys.argv in
   match a.(1) with
+  | "grid" -> Grid.run a.(2) a.(3)
   | "scope" -> scope a.(2) (int_of_string a.(3)) a.(4)
   | "rename" -> rename a.(2) (int_of_string a.(3)) a.(4) a.(5)
   | "study" -> study a.(2) (int_of_string a.(3)) (int_of_string a.(4)) a.(5)
