@@ -61,9 +61,16 @@ def boundary(p,mode):
  o+=txt(22,193,'Sequence in the driver')+txt(412,193,'Thunk reads two cells')
  return fig(frame(p,215,label,o),cap)
 if __name__=='__main__':
- p=Path(__file__).resolve().parents[1]/'standard'/'dcg-key.svg'
- svg=key('standard-key')
- p.write_text(svg.replace('<title>','<rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="14" fill="#232831"><title>').replace('</svg>','</g></svg>')+'\n')
+ standard=Path(__file__).resolve().parents[1]/'standard'
+ for suffix,paper,ink in [('', 'white', '#232831'), ('-dark', '#0d1117', '#e6edf3')]:
+  svg=key('standard-key'+suffix)
+  background=f'<rect width="100%" height="100%" fill="{paper}"/>'
+  group=f'<g font-family="sans-serif" font-size="14" fill="{ink}">'
+  svg=svg.replace('<title>',background+group+'<title>').replace('</svg>','</g></svg>')
+  # Standalone SVGs have no page stylesheet to supply the label halo color.
+  if suffix:
+   svg=svg.replace('var(--paper,#fff)',paper)
+  (standard/f'dcg-key{suffix}.svg').write_text(svg+'\n')
 def cutoff(p):
  o=txt(18,28,'A literal changes, the exported type stays Int',True)
  o+=D.thunk(56,120,'check a',state='repair')+D.cell(265,120,'entry a · Int')+D.thunk(501,120,'check b')+D.cell(690,120,'lookup a')
