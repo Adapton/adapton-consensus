@@ -1,28 +1,35 @@
-# Publishes the report series (reports/) to GitHub Pages.
 name: pages
 on:
+  pull_request:
+    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", ".github/workflows/pages.yml"]
   push:
     branches: [main]
-    paths: ["reports/**", "tools/make_report_site.py", ".github/workflows/pages.yml"]
+    paths: ["reports/**", "tools/tc*/**", "tools/dcg_*.py", "tools/make_report_site.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/make_report_site.py _site
+      - name: Check the report index and build the static site
+        run: python3 tools/make_report_site.py _site
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: _site
-      - id: deploy
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
         uses: actions/deploy-pages@v4

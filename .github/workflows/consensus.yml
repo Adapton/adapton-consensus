@@ -5,7 +5,23 @@ name: consensus
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - '**'
+      - '!reports/**'
+      - '!tools/tc[0-9]*/**'
+      - '!tools/make_report_site.py'
+      - '!tools/dcg_figures.py'
+      - '!tools/dcg_style.py'
+      - 'tools/tc789/scope-candidate.json'
   pull_request:
+    paths:
+      - '**'
+      - '!reports/**'
+      - '!tools/tc[0-9]*/**'
+      - '!tools/make_report_site.py'
+      - '!tools/dcg_figures.py'
+      - '!tools/dcg_style.py'
+      - 'tools/tc789/scope-candidate.json'
   workflow_dispatch:
 
 jobs:
