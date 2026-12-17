@@ -1,0 +1,136 @@
+<aside><p><b>Chunk-local caching.</b> Let the first AST step that needs a trie node read it through the DCG. Let every later step in that chunk use the local copy. At the end, write each changed path once.</p>
+<p>The loop itself interacts with the graph only at chunk boundaries. Its body can still discover dependencies as it runs. The first OCaml measurements show a tradeoff. Bigger chunks usually cost less to build, but replay more definitions after an edit. With 4,096 small definitions, a 16-item cap turned a loss into a win. When the same eight names were repeatedly rebound, that cap hurt.</p></aside>
+<nav><a href="#measure">Measured results</a><a href="#repair">Crossovers</a><a href="#refine">Refinements</a><a href="#data">Data</a><a href="#example">Walk a chunk</a><a href="#paths">Trie paths</a><a href="#cuts">Loop boundaries</a><a href="#miss">Cache lifetime</a><a href="#related">Related work</a><a href="#tests">Experiments</a></nav>
+<h2 id="example">1. Which x did the function capture?</h2>
+<p>Suppose the preceding chunk leaves a named context in which <code>x = 40</code>. Process three nonrecursive definitions in order, then demand the final expression in the next chunk. The example uses pseudocode and lexical scope.</p>
+<pre><code>let x = x + 1 in       /* A reads the incoming x */
+let y = fun () → x in  /* B captures A’s x */
+let x = 1.5 in         /* C shadows A */
+(y(), x)</code></pre>
+<p>The type checker should return <code>(Int, Float)</code>. The evaluator should return <code>(41, 1.5)</code>. If the closure shares a mutable map that C overwrites, it can return <code>1.5</code> instead of <code>41</code>. If B reads only the previous chunk’s trie, it can capture <code>40</code>.</p>
+<p>Carry two components at each AST position. The <b>base</b> is a named pointer to the last published trie. The <b>auxiliary map</b> records changes since then. A local lookup checks the auxiliary map first. On a miss it walks the base trie through a second local structure, a cache of nodes fetched during this chunk. The auxiliary map answers “what changed?” and the cache answers “what have we already read?” A deletion marker answers “absent” and stops the search.</p>
+<div class="trace" hidden id="trace">
+<label for="phase"><b>Step through the chunk</b> · <output id="number"></output></label>
+<input type="range" id="phase" min="0" max="4" value="2" step="1">
+<button id="prev">Previous</button> <button id="next">Next</button>
+<div aria-live="polite"><p id="action"></p>
+<div class="columns"><div><b>Typing context</b><p><code id="types"></code></p></div><div><b>Evaluation context</b><p><code id="values"></code></p></div></div>
+<p id="capture"></p><p id="effect"></p></div></div>
+<script>
+(()=>{
+ const rows=[
+ ['Entry · receive the previous root pointer','x: Int','x = 40','∅','∅','No closure yet.','Loop boundary · base P, empty node cache. No trie paths fetched yet.'],
+ ['A · evaluate the right-hand side before binding x','x: Int','x = 40','x: Int','x = 41','The auxiliary map misses. Follow x through P.','Trie gets · /, /0 and /00. Cache all three. No loop destination write.'],
+ ['B · create y with the current snapshot','x: Int','x = 40','x: Int, y: Unit → Int','x = 41, y = closure','The closure captures x = 41 from the auxiliary map.','No new trie gets. The three cached nodes remain available.'],
+ ['C · replace x without altering the closure','x: Int','x = 40','x: Float, y: Unit → Int','x = 1.5, y = closure','The closure still sees x = 41.','No new trie gets. The three cached nodes remain available.'],
+ ['Exit · publish the batch and clear the auxiliary map','x: Float, y: Unit → Int','x = 1.5, y = closure','∅','∅','The next chunk can produce (41, 1.5).','Fetch /01 for y, reusing / and /0. Write /00, /01, /0 and / once each under Q.']
+ ];
+ const el=id=>document.getElementById(id),phase=el('phase');
+ function show(){
+ const i=Number(phase.value),r=rows[i];
+ el('number').textContent=(i+1)+' of 5';
+ for(const [key,k] of [['action',0],['capture',5],['effect',6]])el(key).textContent=r[k];
+ for(const [key,k] of [['types',1],['values',2]])el(key).textContent='Base { '+r[k]+' } · Aux { '+r[k+2]+' }';
+ el('prev').disabled=i===0;el('next').disabled=i===4;
+ }
+ phase.oninput=show;el('prev').onclick=()=>{phase.stepDown();show()};el('next').onclick=()=>{phase.stepUp();show()};show();el('trace').hidden=false;
+})();
+</script>
+<p>A short immutable association list makes a snapshot cheap. Prepend a binding and keep the previous tail. A mutable table also works if an escaping value receives a frozen copy of what it needs. The whole chunk may have a named DCG result. A snapshot passed to an AST function is a local parameter. It needs no loop destination cell. Keep the private node cache outside the snapshot. Only snapshots that escape are carried in the boundary result.</p>
+<h2 id="paths">2. Read a shared path once</h2>
+<p>Choose toy hash paths <code>x → /00</code> and <code>y → /01</code>. Three independent single-key updates would visit three nodes apiece. The union contains just four input nodes, <code>/</code>, <code>/0</code>, <code>/00</code> and <code>/01</code>. The two local writes to x collapse to one final update. B’s capture explains why collapsing them <em>before</em> processing the AST would be wrong.</p>
+<!--graph-->
+<p><b>Where did the four reads happen?</b> A’s right-hand side needs the old x. Its lookup fetches the root, the left branch and bucket /00. B finds x in the auxiliary map, and C needs no old value. At exit the insertion of y needs the contents of /01. Both ancestors are already cached. That last bucket is the only new read.</p>
+<div class="scroll"><table><thead><tr><th>Phase</th><th>New trie gets</th><th>Local reuse</th><th>Trie puts</th></tr></thead><tbody>
+<tr><td>Enter</td><td>None</td><td>Start with P</td><td>None</td></tr>
+<tr><td>A</td><td>/ &nbsp; /0 &nbsp; /00</td><td>Save x = 41</td><td>None</td></tr>
+<tr><td>B</td><td>None</td><td>Capture pending x</td><td>None</td></tr>
+<tr><td>C</td><td>None</td><td>Replace pending x</td><td>None</td></tr>
+<tr><td>Exit</td><td>/01</td><td>Both paths share / and /0</td><td>/00 &nbsp; /01 &nbsp; /0 &nbsp; /</td></tr>
+</tbody></table></div>
+<p>Three independent path copies would each read and write three nodes, before counting the right-hand-side lookup. Here the lookup and the batch together use four input-node reads and four output writes. This is a hand count for two chosen paths with changed buckets. It excludes loop overhead and local work. It predicts no particular speedup.</p>
+<pre><code>entry(chunk, previous):
+    base = previous.root
+    cache = empty mutable map keyed by input node identity
+    aux = empty map keyed by source name
+
+fetch(pointer):
+    if pointer not in cache:
+        cache[pointer] = DCG.get(pointer)
+    return cache[pointer]
+
+lookup(key, snapshot):
+    if key in snapshot: return snapshot[key]  // includes deletion
+    return walk(base, key, fetch)
+
+for item in source order:
+    result = process(item, lookup, snapshot(aux))
+    apply result.changes to aux in order
+
+exit:
+    group final updates by trie path
+    visit their union using the same fetch function
+    rebuild changed buckets and ancestors bottom up
+    DCG.put each changed path once under the chunk symbol
+    return the new root and escaping results</code></pre>
+<p>Use the chunk’s first stable symbol within the loop’s namespace. Derive a cell name for each changed path, including the root. See <a href="#lifting">§8 on stable allocation and changeable arguments</a>. Never edit the predecessor’s cells. Reuse unchanged child pointers, compare full keys in collision buckets and compute subtree size changes from membership before and after the batch. Publish the root last. A no-op batch can forward the old root if the boundary contract permits it.</p>
+<div class="scroll"><table><thead><tr><th>Local sequence</th><th>Intermediate observation</th><th>Exit</th></tr></thead><tbody>
+<tr><td>Insert a, then b</td><td>Both keys may share a bucket</td><td>Write the bucket once with both entries</td></tr>
+<tr><td>Delete x twice</td><td>A read after either delete misses</td><td>Subtract one if x was present</td></tr>
+<tr><td>Replace x twice</td><td>A closure can retain the first replacement</td><td>Store the last replacement, size unchanged</td></tr>
+<tr><td>Insert then delete a fresh key</td><td>A local read may see it</td><td>No net trie change</td></tr>
+</tbody></table></div>
+<p>Exiting a lexical scope restores its saved context. Deleting the spelling outright would also hide an outer binding. A closure that outlives a chunk must retain a stable value or version, since a named cell may be reused on repair. Begin with pure expressions and immutable captured values. Mutable stores and effects need separate semantics.</p>
+<h2 id="cuts">3. Give the loop and trie the same boundary</h2>
+<p>The pinned OCaml <a href="https://github.com/Adapton/adapton-ml/blob/be22adc835a7b253c8af45ea3886483bf2b586eb/src/loop.ml">Loop</a> already starts a chunk at the first item and at each symbol whose whole level reaches K. Its chunk thunk still writes a destination after each step. The proposed variant gives every step local state, a shared cached lookup and a local update operation. Only the boundary publishes a loop result. A trie get made by a step belongs to the running chunk’s dependency set.</p>
+<!--cuts-->
+<p>Start with one trie batch per loop chunk. A cut determines when to freeze outputs, name the new version and clear the auxiliary map. Keys still follow their hash bits. Adjacent AST items need not have adjacent hash paths. The alignment is in traversal order.</p>
+<p>Keep the symbol-level rule familiar from <a href="../001/">MergeSort</a>. K is a level threshold, not a maximum length or the fraction of empty slots in <a href="../006/#gap">Report 006</a>. A hard memory limit could introduce an extra cut. If it does, split the loop and publish there together. Measure how far those extra cuts drift after an insertion. <a href="../007/#insert">Report 007</a> gives a comparison with capacity-based splits.</p>
+<p>Keep the old loop for clients that demand <code>value_after(i)</code>. For the new variant, a request inside a chunk can replay its local prefix from a saved boundary or select a saved result from an immutable output bundle. The cost of answering those requests belongs in the experiment.</p>
+<h2 id="miss">4. What does a cache hit mean to the DCG?</h2>
+<p>The first read establishes a dependency from the running chunk to the input cell. A second traversal of that cell can reuse its contents because the base stays fixed for this execution. For example, if a later step asks for a different key under /0, start from the cached root and branch. Only the unseen part of that path needs graph reads. A key discovered during evaluation needs no advance plan or extra loop cut.</p>
+<p><b>Cache nodes, including the evidence of absence.</b> A missing key still requires the appropriate bucket. Remember that bucket so a later query can search it locally. A subsequent edit that inserts the key must invalidate the earlier negative answer. A deletion in the auxiliary map masks an older value even if its bucket is still cached.</p>
+<p><b>Keep one dependency owner.</b> For the first prototype, run the body inside one chunk thunk. A cache hit is sound there because the same thunk already registered the read. An independently memoized child cannot silently borrow the parent’s cached value and then expect its own graph dependencies to be complete. Pass the relevant immutable value as an explicit argument or arrange an independently tracked read. Test that case before sharing caches across thunk boundaries.</p>
+<p><b>Discard the cache on every rerun.</b> A stable symbol can name a cell whose contents have changed since the last execution. Start cold even when repairing a chunk with the same name. Keep the cache alive through write-back so an update can reuse a path first read by the AST. Never mutate a cached input cell. Use private working copies for changes.</p>
+<p><b>Watch dependency precision.</b> The current <a href="https://github.com/Adapton/adapton-ml/blob/be22adc835a7b253c8af45ea3886483bf2b586eb/src/hash_trie.ml">Hash_trie.find</a> uses projected reads. Fetching a whole node once can observe more than a projected lookup, so an unrelated edit may trigger extra repairs. Conversely, a projected read of one child cannot justify using the other child from the cache. Start with whole-node reads and count both the saved gets and the added invalidations.</p>
+<!--results-->
+<h2 id="related">8. Related work · What stays stable across an edit?</h2>
+<p>Imagine a recursive traversal <code>walk(chunk, context, rest)</code>. Change an early declaration and leave the suffix alone. If the whole incoming map participates in matching a call, a difference in one binding can prevent a match all the way down the suffix. The design question is which arguments identify the computation and which values the computation should read through a pointer.</p>
+<h3 id="lifting">A stable pointer can carry a changing argument</h3>
+<p>In <a href="https://www.cs.cmu.edu/~blelloch/papers/ABH06.pdf"><cite>Adaptive Functional Programming</cite></a> (Acar, Blelloch and Harper, JACM 2006), <em>stable</em> and <em>changeable</em> classify expressions. A stable computation can allocate a modifiable and return its identity. A changeable computation can depend on what the modifiable contains. This lets a caller keep a reference while a reader of its contents must adapt.</p>
+<p>The argument-passing mechanism appears more directly in <a href="https://www.cs.cmu.edu/afs/cs.cmu.edu/Web/People/guyb/papers/ABBHT09.pdf#page=18"><cite>An Experimental Analysis of Self-Adjusting Computation</cite></a> (Acar, Blelloch, Blume, Harper and Tangwongsan, TOPLAS 2009, pp. 3:18–3:22). Their <code>lift</code> matches on <em>strict</em> arguments. On a miss it allocates modifiables for the <em>nonstrict</em> arguments. A matching call recovers those same locations, updates their contents and propagates changes through the saved computation. Here strictness concerns memo matching. Every relevant argument must still be accounted for.</p>
+<p>In their recursive list example, the head participates in matching while the contents of the tail can vary. For our traversal, try keeping the chunk’s identity stable and passing the evolving context indirectly. The analogy has a limit. The body actively inspects the accumulator, so matching a chunk can still leave substantial work to repair.</p>
+<pre><code>Conceptual lift for one recursive call
+    match on      traversal identity, chunk identity
+    pass by cell  incoming context
+    track also    chunk contents and continuation, if they can change
+
+On a match
+    recover the cell allocated for this call
+    update its contents and propagate to the readers</code></pre>
+<!--argument-->
+<p><b>Where the OCaml implementation differs.</b> The <a href="https://github.com/Adapton/adapton-ml/blob/be22adc835a7b253c8af45ea3886483bf2b586eb/src/loop.ml#L35-L60">loop</a> names a step and its output destination using the loop name and the first symbol of the group. The next step receives the <em>predecessor’s</em> destination as its input pointer. The <a href="#paths">batch</a> names each trie cell by the producing chunk and path. Thus an unchanged producer can update a binding behind an unchanged pointer. If a split changes the predecessor, the consumer may receive a different pointer. That differs from allocating an input cell under the consumer’s own memo key.</p>
+<p>There are two lifetimes here. Named destinations can survive repairs. The <a href="#miss">private node cache</a> and pending bindings last for one execution. Reusing the destination never licenses reusing an old local copy of its contents.</p>
+<h3 id="tdt">Traceable data types · Which observations changed?</h3>
+<p><a href="https://www.cs.cmu.edu/~guyb/papers/ABLT10.pdf#page=6"><cite>Traceable Data Types for Self-Adjusting Computation</cite></a> (Acar, Blelloch, Ley-Wild, Tangwongsan and Türkoğlu, <a href="https://doi.org/10.1145/1806596.1806650">PLDI 2010</a>) moves dependency tracking to the operations of a collection. Invoking or revoking an operation revises its history. The collection helps identify a computation whose previously observed answer is now inconsistent. For a priority queue the question can be which minimum a removal returned. For a dictionary it is which value a lookup saw at its time.</p>
+<p>Their unordered dictionary associates each key with a time-ordered history. Deletion writes an absence marker. Revoking the last operation for a key allows the history itself to be reclaimed. <a href="../004/#tdt">Report 004</a> compares the collection interfaces. <a href="../005/#history">Report 005</a> specializes the dictionary idea to lexical order, with a binding as a write and a variable use as a read. <a href="../006/#reclamation">Report 006</a> explains why a live negative lookup must survive.</p>
+<p><b>Return to the closure in <a href="#example">§1</a>.</b> A writes x = 41, B captures x, and C writes x = 1.5. Now change A’s value to 42. The outgoing binding for x is still 1.5. A history for x can identify the intervening read at B whose answer changed. The proposed chunked evaluator would instead have to rerun the chunk and preserve the new capture in y before collapsing the writes to x. A comparison of final x alone would miss the edit. A type-only observation would also see Int both times.</p>
+<div class="scroll"><table><thead><tr><th>Mechanism</th><th>What can be reused?</th><th>What can still cost work?</th></tr></thead><tbody>
+<tr><td>Lift with modifiables</td><td>A matched invocation and its argument locations</td><td>Propagating new argument values</td></tr>
+<tr><td>Traceable dictionary</td><td>Lookups whose answers remain valid</td><td>Maintaining operation order and finding affected reads</td></tr>
+<tr><td>Cached trie chunk</td><td>One node read across many local operations</td><td>Replaying unrelated steps in a dirty chunk</td></tr>
+</tbody></table></div>
+<p><b>Next comparison.</b> Hold the chunk cuts and edit stream fixed. Compare whole-node dependencies with per-key observations at chunk entry. Record a dependency even for a failed base lookup. Then change a neighboring key in the same bucket, change a key read before a local overwrite, and insert a missing key. Count dirty chunks, changed answers, live history entries and wall time. The <a href="#replacement">eight-key result</a> measures write coalescing. It does not establish whether maintaining a traceable dictionary would pay for itself.</p>
+<h2 id="tests">9. What remains to test?</h2>
+<p>The current measurements cover typing. Add a sequential write-back control to isolate path sharing, and a fresh interpreter to test evaluation and escaping closures.</p>
+<ol>
+<li><b>Semantics.</b> Compare inferred types, diagnostics, binding identities, closure results and final environments after every edit. Include same-type shadows, missing keys, forced collisions, nested scopes and restoration. Verify that old captures survive later writes.</li>
+<li><b>Graph discipline.</b> Distinguish loop actions from trie actions. Reject interior loop operations and early trie writes. Across the entire chunk execution, including exit, reject a second get of the same input node or a second put to the same output path. Force a repair and check that the dependencies are recorded again. Count hits in the auxiliary map separately from trie cache hits.</li>
+<li><b>Cost.</b> Sweep K from singletons upward. Vary the number of distinct keys, shared prefixes, replacement frequency and edit location independently. Record cold build, median and tail repair time, allocated and retained bytes, chunk reruns, projected reads, writes and time to answer intermediate demands.</li>
+<li><b>Counterexamples.</b> Look for the point where copying a snapshot, searching the local cache or replaying a long prefix costs more than the saved graph operations. Compare one requested answer with all summaries, following <a href="../008/#growth">Report 008</a>.</li>
+</ol>
+<h2 id="record">10. Revision record</h2>
+<p><b>17 December 2026 · Proposal.</b> One loop chunk owns a cache of input nodes and an auxiliary map of pending changes. Reads happen on demand and writes happen at exit. The path counts are worked examples. </p>
+<p><b>17 December 2026 · OCaml results.</b> Added the type-checking prototype, projected-read control, output-inclusive crossovers, capped cuts and repeated shadowing. The closure walkthrough is still illustrative.</p>
+<p><b>17 December 2026 · Related work.</b> Connected named allocation to lifted arguments and compared chunk repair with traceable dictionaries.</p>
+<p><a href="../009/">Report 009</a> · <a href="../">All reports</a> · <a href="#top">Back to top</a></p>
