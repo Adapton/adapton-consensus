@@ -84,3 +84,40 @@ def gap(p):
   o+=D.thunk(x+233,186,'check y',side=True,state='repair' if i else None)
   o+=txt(x+17,226,'y reads slot '+('1' if i else '0')+' and still has type Int.')
  return fig(frame(p,245,'A shadow changes which x the check of y reads',o),'A simplified DCG. Squares show binding cells and circles show checks. The get arrow points from the check to the binding it reads. Magenta marks the changed input and the brown ring marks repair. The lookup index and intermediate calls are omitted.')
+
+def scope_limits(p, removed=False):
+ # Each analysis reads the route cell and the selected binding directly.
+ o=''
+ for i,(reader,binder,ty) in enumerate([('y','B','Float'),('z','A','Int')]):
+  x=20+386*i
+  inactive=removed and i==0
+  o+=txt(x,28,('After replacing the inner read' if inactive else
+               'Inside the parentheses' if i==0 else 'Outside the parentheses'),True)
+  if not inactive:
+   for y in (77,164):
+    o+=D.edge(p,x+53,120,x+181,y,'get')
+  o+=D.thunk(x+40,120,'check '+reader,state='repair' if inactive else None)
+  o+=D.cell(x+194,77,'route ('+reader+', x) = '+binder,side=True)
+  o+=D.cell(x+194,164,binder+' · '+ty,side=True)
+  o+=txt(x,213,'No read of x remains in y.' if inactive else
+         'The local x is visible here.' if i==0 else 'The local x is out of scope.')
+ title='Removing a use leaves a possible stale route' if removed else 'Two reads of x have different visible binders'
+ caption=('After repair, the brown-ringed check reads neither of its old cells. The old route is drawn to show what might remain allocated. The declaration B still exists. The two reads on the right remain live.' if removed else
+          'Each blue circle is a check. Its thin get arrows read two green cells, one naming the target and one holding the target’s type. The route labels abbreviate expression IDs. Only dependencies on x are shown.')
+ return fig(frame(p,237,title,o),caption)
+
+def full_gap(p):
+ o=txt(16,28,'Outer chain · six positions',True)
+ for i,(label,slots) in enumerate([('Start',['A','·','Y','·','Z','·']),
+                                   ('Insert T',['A','T','Y','·','Z','·']),
+                                   ('Need U before Y',['A','T','Y','·','Z','·'])]):
+  y=75+68*i
+  o+=txt(16,y+4,label,True)
+  for j,name in enumerate(slots):
+   x=213+98*j
+   o+=f'<rect x="{x-34}" y="{y-19}" width="68" height="38" rx="6" fill="currentColor" fill-opacity="{0.04 if name=="·" else 0.13}" stroke="currentColor" stroke-opacity=".45"/>'
+   o+=txt(x-5,y+5,name,True)
+ o+='<path d="M360 183 V235" stroke="#be4b24" stroke-width="3"/>'
+ o+=txt(258,257,'No position between T and Y',True)
+ return fig(frame(p,275,'Two insertions at the same boundary exhaust the gap',o),
+            'These rectangles are sequence positions, separate from the DCG. Dots mark vacancies. Two positions remain free after T arrives, both too late for U.')
