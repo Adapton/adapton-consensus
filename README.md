@@ -38,6 +38,8 @@ It checks experiment outputs separately against from-scratch results.
 reports on implementing Adapton: what the members measure, where their time goes, and what the next
 implementation should check. The series page lists every report, newest first.
 
+[Report 006 · Keeping the traversal tree across scope changes](https://adapton.github.io/adapton-consensus/reports/006/) compares sparse traversal with rebuilding and warm DefStatics. [Measurements and reproduction](tools/tc6/).
+
 [Report 005 · When a use changes its binding](https://adapton.github.io/adapton-consensus/reports/005/) compares per-name operation histories and DefStatics for scope changes. [Measurements and reproduction](tools/tc5/).
 
 [Report 004 · How much of a type checker should change after a rename?](https://adapton.github.io/adapton-consensus/reports/004/) compares incremental scope indexes in Hazel. [Measurements and reproduction](tools/tc4/).

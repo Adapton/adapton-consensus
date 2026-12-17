@@ -38,5 +38,13 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "A shadow can redirect hundreds of reads. Deleting a binding with one reader can cost more. We compare per-name histories with DefStatics, trace a failed swap and measure what happens when an edit changes the shape of the computation graph."
+  },
+  {
+    "n": 6,
+    "title": "Keeping the traversal tree across scope changes",
+    "subtitle": "Sparse positions, retained summaries and the cost of editing a let chain",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "A deletion can change one lookup and still rebuild an entire traversal. We reserve gaps between definitions, replay Report 005’s edits against warm DefStatics and charge for the extra positions over a complete editing session."
   }
 ]
