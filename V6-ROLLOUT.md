@@ -2,6 +2,8 @@
 
 [Proposal #25](https://github.com/Adapton/adapton-consensus/pull/25) adds the scope history and 155 bounded chunk histories. The three Core engines reproduced the grid at the [recorded pins](versions.json). A Secondary port advances after a passing run at an identified revision.
 
+All thirteen members have completed this rollout. [History](HISTORY.md) links the passing checks and implementation revisions. The rollout order below records the migration plan.
+
 ## What to reproduce
 
 1. Replay the five v4 fixtures unchanged. Save the first differing event, node, edge, span or output on failure.

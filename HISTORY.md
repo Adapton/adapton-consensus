@@ -2,6 +2,22 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 20. 2026-12-17 · All thirteen members reproduce v6
+
+Each port passed the eight manifest experiments and 155 bounded histories
+with 4,499 additional demands against the [v6 program adapter](https://github.com/Adapton/adapton-consensus/commit/bcd5405e61571df6f495ee2ecbed548d2344691e).
+This update records membership only. The fixtures and Core pins are unchanged.
+
+| Port | Merged revision | Conformance check |
+|---|---|---|
+| [Fumola (interpreter in Rust) #169](https://github.com/Adapton/fumola/pull/169) | [`daf6822fe8`](https://github.com/Adapton/fumola/commit/daf6822fe8d9c21b8d0194f995958f686c8e679d) | [Passed](https://github.com/Adapton/fumola/runs/154635433283) |
+| [Racket #5](https://github.com/Adapton/adapton-rkt/pull/5) | [`61884599f9`](https://github.com/Adapton/adapton-rkt/commit/61884599f9f3b7bafa1fe6c83b5cb7146113b340) | [Passed](https://github.com/Adapton/adapton-rkt/runs/154634305084) |
+| [Motoko #5](https://github.com/Adapton/adapton-mo/pull/5) | [`29e4a739fd`](https://github.com/Adapton/adapton-mo/commit/29e4a739fd5f6cd17c3cafec2f7713e929adffd6) | [Passed](https://github.com/Adapton/adapton-mo/runs/154634424573) |
+| [Scala #4](https://github.com/Adapton/adapton-scala/pull/4) | [`47d0bb5bf9`](https://github.com/Adapton/adapton-scala/commit/47d0bb5bf99cc0b1716fa0060a85c32ae46a536a) | [Passed](https://github.com/Adapton/adapton-scala/runs/154634518554) |
+| [Swift #4](https://github.com/Adapton/adapton-swift/pull/4) | [`89590c65ef`](https://github.com/Adapton/adapton-swift/commit/89590c65ef43e825faaca90f9b5e5f3c042427d8) | [Passed](https://github.com/Adapton/adapton-swift/runs/154634567004) |
+| [Julia #6](https://github.com/Adapton/adapton-jl/pull/6) | [`f6621ec4a5`](https://github.com/Adapton/adapton-jl/commit/f6621ec4a5d26968c62e4ee20ac0458d0b97af3e) | [Passed](https://github.com/Adapton/adapton-jl/runs/154634513904) |
+| [Elixir #5](https://github.com/Adapton/adapton-ex/pull/5) | [`b0e7884db0`](https://github.com/Adapton/adapton-ex/commit/b0e7884db06b6887f7d09f67c61e2db84048c8d5) | [Passed](https://github.com/Adapton/adapton-ex/runs/154634304210) |
+
 ## 19. 2026-12-17 · Secondary ports reproduce v6
 
 Each port passed the eight manifest experiments and 155 bounded histories
