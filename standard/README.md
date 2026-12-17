@@ -4,9 +4,15 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 ## Drawing a demanded computation graph
 
-This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its SVG.
+This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its illustrations.
+
+**Light mode**
 
 ![DCG key showing blue thunk circles, green cell squares, four actions in both signal states and a brown repair ring](dcg-key.svg)
+
+**Dark mode**
+
+![The same DCG key on a dark background with each action shown unsignaled and signaled](dcg-key-dark.svg)
 
 The conventions build on Replayground and the [Hazel Report 098 drawings](https://matthewhammer.org/hazel/reports/098/). The same shapes work on a flat page.
 
@@ -36,6 +42,6 @@ For example, if thunk T reads cell C, draw a thin single-headed arrow from T to 
 2. Use the [shared Python shapes and markers](../tools/dcg_style.py) and [figure examples](../tools/dcg_figures.py). Give each SVG a page-unique prefix. Call `defs(prefix)` once, then `edge(prefix, x1, y1, x2, y2, kind, state)`, then `cell` and `thunk`. Widths above are in SVG user units. Scale the entire figure together.
 3. Label the operation as well as showing color. Include the glyphs in use once in a key or explain them in the caption. State the effect in words for readers who cannot see the figure.
 4. Keep container structure, order and edit instructions separate from DCG actions. A balanced tree link does not by itself imply a force. An empty position can have a real cell holding a neutral value.
-5. Check labels and arrowheads on light and dark backgrounds and at phone width. Run `python3 tools/dcg_figures.py` to regenerate the standalone key. The same shapes appear in [the sparse traversal report](../reports/006/index.html).
+5. Check labels and arrowheads on light and dark backgrounds and at phone width. Run `python3 tools/dcg_figures.py` to regenerate both versions of the key. The same shapes appear in [the sparse traversal report](../reports/006/index.html).
 
 The guide can evolve independently of the agreement protocol. Source of the original glyphs — [Hazel reports’ dcg_style.py](https://github.com/matthewhammer/hazel-reports/blob/d41ba3efe5ea86bfab842c40ef1314c0d513ec04/tools/dcg_style.py).
