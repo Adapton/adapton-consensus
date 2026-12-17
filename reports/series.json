@@ -78,6 +78,6 @@
     "subtitle": "Chunk-local caching in hash_trie and loop for incremental typing and evaluation",
     "date": "2026-12-17",
     "kind": "Implementation study",
-    "blurb": "Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check."
+    "blurb": "Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. Explore AST level and trie depth together in OCaml and Rust, including edits that redirect thousands of reads."
   }
 ]

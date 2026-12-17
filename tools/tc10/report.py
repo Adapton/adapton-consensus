@@ -1,6 +1,7 @@
 """Rebuild Report 010 with python3 tools/tc10/report.py. Reads the checked-in trials."""
 from pathlib import Path
 from charts import results
+from broader import comparison
 import json, sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
@@ -40,7 +41,7 @@ def argument():
 
 def cuts():
     o=''
-    for j,(label,starts) in enumerate([('Level cuts · K = 2',[0,4]),('Trie publication',[0,4]),('Split chunk at C',[0,2,4])]):
+    for j,(label,starts) in enumerate([('Level cuts · K = 2',[0,4]),('Trie publication',[0,4]),('Level cuts · K = 1',[0,2,4])]):
         y=94+j*58
         o+=txt(12,y+5,label,True)
         for a,b in zip(starts,starts[1:]+[7]):
@@ -48,19 +49,20 @@ def cuts():
         for i,item in enumerate('ABCDEFG'):
             x=213+82*i
             o+=txt(x,y+5,item,True)
-            if j==0:o+=txt(x,43,str([0,1,0,1,3,0,1][i]))
+            if j==0:o+=txt(x,43,str([0,0,1,0,3,0,0][i]))
     return fig(frame('cuts10',254,'Seven AST items with two loop chunks and two possible flush schedules',txt(12,43,'Symbol level',True)+o),
-        'Figure 2. These bands show order, not DCG actions. The first item starts a chunk. E starts the next because its level reaches K. The last row splits the loop chunk before C. Publication moves with the split.')
+        'Figure 2. These bands show order, not DCG actions. The first item starts a chunk. E starts the next because its level reaches K. Lowering K to 1 adds a cut at C. Publication moves with the split.')
 
 title='How many times should a chunk read a trie node?'
 subtitle='Chunk-local caching in hash_trie and loop for incremental typing and evaluation'
-blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check.'
-body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts()).replace('<!--argument-->',argument())
+blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. Explore AST level and trie depth together in OCaml and Rust, including edits that redirect thousands of reads.'
+body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--comparison-->',comparison()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts()).replace('<!--argument-->',argument())
 wip=True
 status=' · <span class="wip">work in progress</span>' if wip else ''
 page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Adapton consensus</title><style>{css}
+svg g[fill] > text{{fill:inherit}}
 pre{{white-space:pre-wrap;overflow-wrap:anywhere}}h2{{scroll-margin-top:12px}}
 .trace{{padding:1em;border:1px solid var(--muted);border-radius:10px;margin:1.3em 0}}
 .trace button{{background:var(--paper);color:var(--ink);border:1px solid var(--muted);border-radius:6px;padding:.5em .8em;font:inherit;cursor:pointer}}

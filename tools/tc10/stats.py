@@ -3,13 +3,15 @@ from pathlib import Path
 from statistics import median as med
 from collections import defaultdict
 from math import floor
-import csv
+import csv,gzip
 P=Path(__file__).parent
-def read(files):
+def read(files,lang=None,grid=False):
  runs=defaultdict(list)
  for file in files:
-  with file.open() as f:
+  with (gzip.open(file,'rt') if file.suffix=='.gz' else file.open()) as f:
    for r in csv.DictReader(f):
+    if lang and r['lang']!=lang:continue
+    if grid:r['mode']+='@'+r.get('depth',r.get('mean'))
     key=(r['shape'],int(r['n']),r['mode'],int(r['k']),int(r['trial']))
     runs[key].append({k:float(r[k]) for k in ('edit','chunks','graph','emit','fresh','checks','gets','puts')})
  d={}
@@ -17,7 +19,7 @@ def read(files):
   assert [r['edit'] for r in rows]==list(range(-1,30))
   a,*ed=rows
   assert a['checks']==key[1] and a['chunks']>=1
-  if key[2]=='cache':assert all(r['gets']>=r['puts'] for r in rows)
+  if key[2].split('@')[0]=='cache':assert all(r['gets']>=r['puts'] for r in rows)
   val=dict(build=a['graph'],first=a['graph']+a['emit'],output=a['emit'],avg=key[1]/a['chunks'],gets=a['gets'],puts=a['puts'])
   for k in ('graph','emit','fresh','checks','gets','puts'):
    val['edit'+k]=med(r[k] for r in ed)
