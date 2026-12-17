@@ -165,25 +165,149 @@ exit:
 
 <h2 id="grid">8. How coarse should each layer be?</h2>
 <h3 id="cumulative">Crossover plots · How long has the user waited?</h3>
-<p><b>Y = AX + B.</b> At zero edits the user has already waited B milliseconds for the first result, including DCG setup when present. Every edit adds A milliseconds for repair and output, or for one fresh check. The lower line has delivered all answers in less total time. A dot marks equality with fresh checking. The table gives the first whole edit with a strict saving.</p>
+<p><b>Y = AX + B.</b> At zero edits the user has already waited B milliseconds for the first result, including DCG setup when present. Every edit adds A milliseconds for repair and output, or for one fresh check. The lower line has delivered all answers in less total time. A dot marks equality with fresh checking in a group view, or equality between the two selected methods in a pair view. The table gives the first whole edit with a strict saving.</p>
 <p>Start with K6 and compare leaf sizes. Switch to a fixed leaf size to compare AST levels. B in the equation is an intercept. The curve label B32 means 32 bindings per leaf on average. D labels a fixed trie depth. Each panel uses its own measured first fresh check, pooled over configurations, so the intercept can differ slightly from the steady-state fresh cost assumed in §5. Straight lines project constant median edit costs beyond the 30 observed edits. They exclude user think time.</p>
 <p><b>Read the default plot.</b> For 4,096 large definitions in OCaml, fresh checking costs 5.36 + 3.49X ms. At K6, the 64-binding mean starts lower than the 32-binding mean (15.34 versus 18.96 ms), but adds more per edit (2.53 versus 2.14 ms). Both first beat fresh checking at edit 11. By edit 50 the 32-binding mean saves about 16 ms over the 64-binding mean. The table shows more precision. Crossover calculations use the underlying measurements.</p>
+<style>
+#cost-panel select{max-width:100%}
+#cost-panel .controls{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;font-size:.91em}
+#cost-panel label{min-width:0}
+#cost-panel .cross-list{max-height:360px;border-block:1px solid var(--line);margin-top:10px}
+#cost-panel .cross-list th{position:sticky;top:0;background:var(--paper);z-index:1}
+#cross-rows tr{cursor:pointer}
+#cross-rows tr:is(:hover,:focus-within,.chosen){background:color-mix(in srgb,var(--teal) 12%,transparent)}
+#cross-rows tr.chosen{box-shadow:inset 4px 0 var(--teal)}
+#cross-rows button{background:transparent;border:0;color:var(--link);padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#cost-panel .cross-list td:nth-child(2),#cost-panel .cross-list th:nth-child(2){text-align:left}
+#cross-note{color:var(--teal);font-weight:600;margin:.5em 0}
+#cost-panel summary{margin-top:12px}
+@media(max-width:650px){
+ #cost-panel{padding:10px}
+ #cost-panel .cross-list td:first-child,#cost-panel .cross-list td:nth-child(2){white-space:normal;min-width:115px}
+ #cost-panel .cross-list :is(td,th){font-size:13px;padding:6px}
+ #cost-panel .cross-list th{white-space:normal}
+ #cost-chart text{font-size:19px}
+ #cost-chart.group{min-width:570px}
+ #cost-chart.group text{font-size:14px}
+}
+@media print{#cost-panel .cross-list{max-height:none;overflow:hidden}#cross-rows tr:nth-child(n+11){display:none}}
+</style>
 <div class="trace" id="cost-panel">
+<div class="controls">
 <label>Workload <select id="work"></select></label>
 <label>Hold fixed <select id="fixed"></select></label>
-<label>Edits shown <select id="horizon"><option>10</option><option selected>50</option><option>100</option><option>500</option><option>2000</option><option>10000</option></select></label>
-<div style="overflow:auto"><svg id="cost-chart" role="img" aria-label="Cumulative milliseconds by edits" style="min-width:570px" viewBox="0 0 760 416"></svg></div>
-<div class="scroll"><table><thead><tr><th>Method</th><th>B · first ms</th><th>A · ms/edit</th><th>First saving</th><th id="last-cost"></th></tr></thead><tbody id="cost-rows"></tbody></table></div></div>
+<label>Edits shown <select id="horizon"></select></label>
+<button type="button" id="group-view" hidden>Show group</button>
+</div>
+<div id="cross-note" aria-live="polite"></div>
+<div style="overflow:auto"><svg id="cost-chart" role="img" aria-label="Cumulative milliseconds by edits"  viewBox="0 0 760 416"></svg></div>
+<h3>Find a crossover</h3>
+<p>Select a row to plot the two methods. Each comparison uses one workload. The right column gives the first whole edit at which the second method costs less. A † marks a crossing beyond the 30 measured edits.</p>
+<div class="controls">
+<label>Compare <select id="cross-mode"><option value="fresh">Against fresh</option><option value="pairs">Between incremental settings</option><option value="all">All crossings</option><option value="none">No crossing with fresh</option></select></label>
+<label>Filter <select id="cross-filter"><option value="">All workloads</option></select></label>
+<label>Order <select id="cross-order"><option value="edit">Earliest first</option><option value="work">Workload</option><option value="late">Latest first</option></select></label>
+<small id="cross-count" aria-live="polite"></small>
+</div>
+<div class="scroll cross-list"><table aria-label="Crossover comparisons"><thead><tr><th>Workload</th><th>Earlier → later winner</th><th>Edits at tie</th><th>ms at tie</th><th>First saving</th></tr></thead><tbody id="cross-rows"></tbody></table></div>
+<details open><summary>Costs for the plotted methods</summary>
+<div class="scroll"><table><thead><tr><th>Method</th><th>B · first ms</th><th>A · ms/edit</th><th>First saving</th><th id="last-cost"></th></tr></thead><tbody id="cost-rows"></tbody></table></div></details></div>
 <script>
 (()=>{
 const data={"OCaml \u00b7 large \u00b7 4,096": {"Fresh": [5.3610805, 3.49026925], "K6 B2": [66.55693000000001, 1.339555], "K4 B2": [89.65587699999999, 0.706434], "K2 B2": [129.04501000000002, 0.856996], "K0 B2": [236.025095, 2.2339825], "Fine B2": [323.513984, 3.3204555], "K6 B8": [42.87290599999999, 1.7610785], "K4 B8": [63.220978, 0.9224414999999999], "K2 B8": [119.62294600000001, 1.0020735], "K0 B8": [192.170858, 2.3183825], "Fine B8": [204.611063, 3.0235055], "K6 B32": [18.965006, 2.1405225], "K4 B32": [42.400837, 1.189112], "K2 B32": [79.776049, 1.2950895], "K0 B32": [165.854931, 2.970457], "Fine B32": [167.48690599999998, 2.8939250000000003], "K6 B64": [15.342951, 2.5271175], "K4 B64": [33.353089999999995, 2.4379495], "K2 B64": [77.914954, 1.634002], "K0 B64": [181.34284000000002, 3.4685135], "Fine B64": [185.76288200000002, 3.5215615]}, "OCaml \u00b7 large \u00b7 1,024": {"Fresh": [1.518607, 0.81568975], "K6 B2": [12.909173999999998, 0.8040665], "K4 B2": [17.340898000000003, 0.34499199999999997], "K2 B2": [29.065132, 0.241518], "K0 B2": [45.058966, 0.45001549999999996], "Fine B2": [45.672892999999995, 0.5860335], "K6 B8": [5.232811, 0.8355374999999999], "K4 B8": [11.538029, 0.5780460000000001], "K2 B8": [17.188072000000002, 0.2664325], "K0 B8": [36.495924, 0.5569459999999999], "Fine B8": [48.838854, 0.587106], "K6 B32": [3.571033, 0.770092], "K4 B32": [6.157875, 0.6849765], "K2 B32": [13.264895000000001, 0.530601], "K0 B32": [34.009933000000004, 0.9189845], "Fine B32": [35.97188, 0.761509], "K6 B64": [2.846956, 0.6830689999999999], "K4 B64": [5.831957, 0.5589725], "K2 B64": [10.237931999999999, 0.965953], "K0 B64": [31.020164, 1.2739895], "Fine B64": [36.72981299999999, 0.9925364999999999]}, "OCaml \u00b7 large \u00b7 256": {"Fresh": [0.1955035, 0.108063], "K6 B2": [1.017093, 0.285983], "K4 B2": [2.516985, 0.13053399999999998], "K2 B2": [2.932072, 0.08904949999999999], "K0 B2": [9.099006, 0.0920295], "Fine B2": [8.019924, 0.0935795], "K6 B8": [0.44584300000000004, 0.1471045], "K4 B8": [1.5678409999999998, 0.16796550000000002], "K2 B8": [1.876831, 0.0994205], "K0 B8": [6.615877, 0.12397749999999999], "Fine B8": [4.782915, 0.09810900000000002], "K6 B32": [0.6461140000000001, 0.1300575], "K4 B32": [0.667095, 0.14638900000000002], "K2 B32": [1.5370840000000001, 0.21648399999999998], "K0 B32": [7.690191, 0.2790685], "Fine B32": [6.289959, 0.177622], "K6 B64": [0.334978, 0.1244545], "K4 B64": [0.5919930000000001, 0.18346249999999997], "K2 B64": [1.4538769999999999, 0.307918], "K0 B64": [6.801844, 0.6129745000000001], "Fine B64": [5.363941, 0.224471]}, "OCaml \u00b7 large \u00b7 64": {"Fresh": [0.046015, 0.0350475], "K6 B2": [0.125885, 0.07355199999999999], "K4 B2": [0.22316, 0.0509025], "K2 B2": [0.375986, 0.0425575], "K0 B2": [0.900984, 0.036955], "Fine B2": [0.716925, 0.036478000000000003], "K6 B8": [0.07987, 0.05793600000000001], "K4 B8": [0.133991, 0.03552500000000001], "K2 B8": [0.24294900000000003, 0.045061000000000004], "K0 B8": [0.8649819999999999, 0.060438500000000006], "Fine B8": [0.6129739999999999, 0.0355245], "K6 B32": [0.06794999999999998, 0.038505], "K4 B32": [0.106096, 0.0286105], "K2 B32": [0.219822, 0.0475645], "K0 B32": [0.840902, 0.0735515], "Fine B32": [1.1970999999999998, 0.043154], "K6 B64": [0.07081, 0.044584000000000006], "K4 B64": [0.11515600000000001, 0.040531], "K2 B64": [0.220061, 0.059484999999999996], "K0 B64": [0.687838, 0.12803000000000003], "Fine B64": [0.514031, 0.074506]}, "OCaml \u00b7 small \u00b7 4,096": {"Fresh": [0.365496, 0.6167887499999999], "K6 B2": [71.68602899999999, 1.6324524999999999], "K4 B2": [88.26112800000001, 0.70858], "K2 B2": [128.978014, 0.8119345000000001], "K0 B2": [223.39797000000002, 2.2829775], "Fine B2": [256.01887700000003, 3.5026075], "K6 B8": [39.858818, 2.4015905], "K4 B8": [65.97209, 0.8814339999999999], "K2 B8": [126.00588800000001, 1.2370349999999999], "K0 B8": [175.83298700000003, 3.0665394999999998], "Fine B8": [215.860128, 3.442049], "K6 B32": [21.601915, 2.874017], "K4 B32": [43.083191, 1.1665825], "K2 B32": [76.771974, 1.2785199999999999], "K0 B32": [162.29391099999998, 2.802491], "Fine B32": [182.728052, 3.7109854999999996], "K6 B64": [16.195058, 2.3775099999999996], "K4 B64": [34.426927, 2.508998], "K2 B64": [69.69213500000001, 2.6706459999999996], "K0 B64": [152.84419, 3.518581], "Fine B64": [159.998894, 3.6238425000000003]}, "OCaml \u00b7 small \u00b7 1,024": {"Fresh": [0.065923, 0.0706315], "K6 B2": [9.793996000000002, 0.839591], "K4 B2": [16.112804, 0.2169605], "K2 B2": [21.420002, 0.1611705], "K0 B2": [44.075011999999994, 0.44047800000000004], "Fine B2": [49.165964, 0.6244179999999999], "K6 B8": [3.21889, 0.6829500000000001], "K4 B8": [10.67996, 0.38349649999999996], "K2 B8": [15.866042000000002, 0.23353100000000002], "K0 B8": [36.163092, 0.524044], "Fine B8": [38.882017, 0.6690025], "K6 B32": [1.5418530000000001, 0.3118515], "K4 B32": [6.961107, 0.27799599999999997], "K2 B32": [12.767076, 0.574947], "K0 B32": [30.772209, 0.5949735], "Fine B32": [37.041903, 0.810504], "K6 B64": [1.88303, 0.5304815], "K4 B64": [5.6350229999999994, 0.8699895], "K2 B64": [8.412837999999999, 0.5524155000000001], "K0 B64": [26.21913, 0.9499785], "Fine B64": [36.058902, 1.1634825]}, "OCaml \u00b7 small \u00b7 256": {"Fresh": [0.028491, 0.015974], "K6 B2": [0.684022, 0.19395350000000003], "K4 B2": [1.312971, 0.0995395], "K2 B2": [2.818108, 0.064015], "K0 B2": [6.404876, 0.0745055], "Fine B2": [5.518198, 0.08296950000000002], "K6 B8": [0.426054, 0.0984665], "K4 B8": [0.5280969999999999, 0.08845349999999999], "K2 B8": [1.9440650000000002, 0.065088], "K0 B8": [6.752014, 0.11551349999999999], "Fine B8": [7.854938, 0.10550049999999998], "K6 B32": [0.189066, 0.09763200000000001], "K4 B32": [0.39887399999999995, 0.08904849999999999], "K2 B32": [0.932216, 0.0934605], "K0 B32": [3.056049, 0.167012], "Fine B32": [8.334159, 0.1266005], "K6 B64": [0.179052, 0.07092949999999999], "K4 B64": [0.378131, 0.1035925], "K2 B64": [0.857115, 0.11658699999999998], "K0 B64": [2.307176, 0.27358499999999997], "Fine B64": [6.03199, 0.202417]}, "OCaml \u00b7 small \u00b7 64": {"Fresh": [0.007153, 0.006914], "K6 B2": [0.092983, 0.059366], "K4 B2": [0.602006, 0.037432], "K2 B2": [0.33116299999999993, 0.036478], "K0 B2": [0.813961, 0.0375505], "Fine B2": [1.510143, 0.0395775], "K6 B8": [0.046969000000000004, 0.0309945], "K4 B8": [0.130891, 0.029564500000000004], "K2 B8": [0.228881, 0.040888999999999995], "K0 B8": [0.729084, 0.0419615], "Fine B8": [0.579834, 0.04005450000000001], "K6 B32": [0.041962000000000006, 0.0281335], "K4 B32": [0.070095, 0.021457500000000004], "K2 B32": [0.13303800000000002, 0.028014499999999998], "K0 B32": [0.478029, 0.0430345], "Fine B32": [0.5309579999999999, 0.050067999999999994], "K6 B64": [0.045061, 0.032902], "K4 B64": [0.065089, 0.024557], "K2 B64": [0.144959, 0.033617], "K0 B64": [0.472069, 0.0801085], "Fine B64": [1.9228450000000001, 0.09584450000000001]}, "OCaml \u00b7 large \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [3.230572, 2.99751775], "K0 D0": [1134.369851, 338.51206299999996], "K3 D0": [196.231842, 83.5750105], "K5 D0": [91.91918399999999, 28.4399985], "K7 D0": [59.136868, 20.07246], "K9 D0": [53.635835, 21.6819045], "K0 D11": [211.406946, 0.7253890000000001], "K3 D11": [111.262083, 0.44345850000000003], "K5 D11": [72.618008, 0.6664990000000001], "K7 D11": [45.520067, 1.6340014999999999], "K9 D11": [41.551113, 4.8569445], "K0 D3": [230.59606599999998, 11.6956235], "K3 D3": [55.489064, 9.764433], "K5 D3": [24.981021999999996, 6.089568], "K7 D3": [12.44092, 3.8810969999999996], "K9 D3": [8.509875, 4.0193795], "K0 D5": [152.461052, 2.3465160000000003], "K3 D5": [47.345161, 3.1144624999999997], "K5 D5": [19.795894, 2.6824475], "K7 D5": [10.049105, 1.812935], "K9 D5": [10.370017, 2.1350385000000003], "K0 D7": [161.267042, 1.16396], "K3 D7": [66.998959, 1.110077], "K5 D7": [35.033941, 1.366377], "K7 D7": [14.106035, 2.129913], "K9 D7": [9.581089, 1.8959045], "K0 D9": [190.780878, 0.820875], "K3 D9": [69.56887300000001, 0.635981], "K5 D9": [53.511142, 0.9950399999999999], "K7 D9": [25.084972999999998, 2.2975205], "K9 D9": [14.875888000000002, 2.4570225]}, "OCaml \u00b7 shadow \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [0.31662, 0.32573925], "K0 D0": [62.201023, 0.5275005], "K3 D0": [6.155968, 0.0904795], "K5 D0": [1.913071, 0.048875999999999996], "K7 D0": [1.313925, 0.049590999999999996], "K9 D0": [1.2109279999999998, 0.1009705], "K0 D11": [173.953057, 0.638962], "K3 D11": [59.620857, 0.29897700000000005], "K5 D11": [18.785, 0.17094649999999997], "K7 D11": [7.001161, 0.109076], "K9 D11": [4.333019, 0.15747550000000002], "K0 D3": [102.85401399999999, 0.6130930000000001], "K3 D3": [13.787031, 0.1389985], "K5 D3": [3.1178000000000003, 0.064492], "K7 D3": [1.3039109999999998, 0.0554325], "K9 D3": [1.171827, 0.10395], "K0 D5": [98.55389600000001, 0.6259675], "K3 D5": [26.340007, 0.18405950000000001], "K5 D5": [4.781961, 0.08857249999999998], "K7 D5": [1.455069, 0.0599625], "K9 D5": [1.325846, 0.11682499999999998], "K0 D7": [136.409044, 0.6594655], "K3 D7": [40.450096, 0.22602100000000003], "K5 D7": [6.470919, 0.1055005], "K7 D7": [1.936912, 0.0724795], "K9 D7": [1.419068, 0.1225475], "K0 D9": [165.930032, 0.7370705000000001], "K3 D9": [52.770137999999996, 0.2853865], "K5 D9": [10.282994, 0.11253350000000001], "K7 D9": [5.175828999999999, 0.08654600000000001], "K9 D9": [2.228021, 0.1375675]}, "OCaml \u00b7 scope \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [0.319004, 0.35423025], "K0 D0": [54.602146, 3.3894775], "K3 D0": [6.5460199999999995, 0.7925035], "K5 D0": [1.796961, 0.24151799999999998], "K7 D0": [1.466035, 0.14317000000000002], "K9 D0": [1.0888579999999999, 0.1724955], "K0 D11": [186.33580300000003, 27.862548999999998], "K3 D11": [58.20179, 8.0870385], "K5 D11": [21.087885, 1.9035339999999998], "K7 D11": [7.670879, 0.5605220000000001], "K9 D11": [5.155802, 0.37694], "K0 D3": [88.01198000000001, 6.952524], "K3 D3": [19.317149999999998, 1.9724365], "K5 D3": [3.293038, 0.6173855000000001], "K7 D3": [1.3401500000000002, 0.1749995], "K9 D3": [1.241207, 0.158548], "K0 D5": [96.90380099999999, 12.056946499999999], "K3 D5": [26.080131, 2.7800795], "K5 D5": [4.462957, 1.1711125000000002], "K7 D5": [1.832008, 0.2729885], "K9 D5": [1.422167, 0.214458], "K0 D7": [134.761095, 12.5669245], "K3 D7": [30.623912999999998, 4.089832499999999], "K5 D7": [7.439136, 1.124978], "K7 D7": [2.309084, 0.3905295], "K9 D7": [1.347065, 0.257015], "K0 D9": [152.30584100000002, 18.229962], "K3 D9": [41.9631, 5.8840515], "K5 D9": [11.11579, 2.043009], "K7 D9": [4.123925999999999, 0.42116599999999993], "K9 D9": [1.643896, 0.297069]}, "Rust \u00b7 large \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [7.737947500000001, 3.1580985], "K0 D0": [224.757043, 49.7641275], "K3 D0": [36.788813000000005, 7.5144195], "K5 D0": [15.616269, 2.2391635], "K7 D0": [13.361182000000001, 1.982627], "K9 D0": [12.017280999999999, 1.819728], "K0 D11": [134.262791, 0.6754580000000001], "K3 D11": [49.778292, 0.3554835], "K5 D11": [44.477585, 0.515934], "K7 D11": [35.097015999999996, 1.78772], "K9 D11": [24.975199, 4.608761], "K0 D3": [117.12091799999999, 5.5594305], "K3 D3": [33.299855, 4.374763], "K5 D3": [25.487265000000004, 2.2585574999999998], "K7 D3": [12.264868, 1.6013525], "K9 D3": [9.997419, 1.419236], "K0 D5": [83.02712, 1.740045], "K3 D5": [35.819621999999995, 2.3683239999999994], "K5 D5": [20.961581, 2.6078945000000004], "K7 D5": [12.48251, 1.3603385], "K9 D5": [9.825512, 1.660329], "K0 D7": [82.19663500000001, 1.0283134999999999], "K3 D7": [33.556906, 0.793841], "K5 D7": [23.381228, 1.2617025], "K7 D7": [19.756919999999997, 2.2048115], "K9 D7": [12.20217, 1.9636455000000002], "K0 D9": [119.775596, 0.813179], "K3 D9": [57.785072, 0.6458524999999999], "K5 D9": [33.517088, 0.961789], "K7 D9": [21.581051, 2.5761710000000004], "K9 D9": [16.518469999999997, 3.2073705]}, "Rust \u00b7 shadow \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [0.209084, 0.154465], "K0 D0": [26.213595, 0.417231], "K3 D0": [4.075587, 0.049818], "K5 D0": [1.896987, 0.021849499999999997], "K7 D0": [1.109807, 0.0267375], "K9 D0": [1.1827349999999999, 0.07095049999999999], "K0 D11": [82.542616, 0.6611165000000001], "K3 D11": [32.679179, 0.19834050000000003], "K5 D11": [8.788917999999999, 0.0771485], "K7 D11": [5.091597000000001, 0.07612300000000001], "K9 D11": [3.5698689999999997, 0.112304], "K0 D3": [34.704299, 0.5309045], "K3 D3": [8.030824, 0.07142949999999999], "K5 D3": [3.409491, 0.0277635], "K7 D3": [1.465066, 0.033127], "K9 D3": [1.4285430000000001, 0.078261], "K0 D5": [45.950932, 0.5742780000000001], "K3 D5": [17.449920000000002, 0.099244], "K5 D5": [5.085037000000001, 0.040179], "K7 D5": [1.891642, 0.0412215], "K9 D5": [1.737923, 0.0861805], "K0 D7": [66.21872900000001, 0.6064155000000001], "K3 D7": [17.525423999999997, 0.12180500000000001], "K5 D7": [8.101643, 0.054147], "K7 D7": [2.030309, 0.0481305], "K9 D7": [1.340779, 0.10330299999999999], "K0 D9": [64.638765, 0.6557175], "K3 D9": [21.214086, 0.140202], "K5 D9": [7.35982, 0.0766795], "K7 D9": [2.6167260000000003, 0.0593315], "K9 D9": [2.486621, 0.1095745]}, "Rust \u00b7 scope \u00b7 4,096 \u00b7 depth sweep": {"Fresh": [0.2020735, 0.16229], "K0 D0": [23.169158, 2.1172275], "K3 D0": [4.107602, 0.470246], "K5 D0": [3.240943, 0.1430515], "K7 D0": [1.433904, 0.09547749999999999], "K9 D0": [1.138954, 0.09084149999999999], "K0 D11": [84.448022, 10.194998], "K3 D11": [29.582185, 4.6816295], "K5 D11": [9.860306999999999, 1.8176999999999999], "K7 D11": [5.259613, 0.3281825], "K9 D11": [2.9945030000000004, 0.23799450000000003], "K0 D3": [35.636521, 4.306531999999999], "K3 D3": [7.657145, 1.070297], "K5 D3": [3.240681, 0.240283], "K7 D3": [2.195845, 0.10481649999999999], "K9 D3": [1.637269, 0.11680199999999999], "K0 D5": [43.547209, 5.14442], "K3 D5": [10.922557, 1.717778], "K5 D5": [4.262003, 0.6228625], "K7 D5": [1.5564280000000001, 0.180158], "K9 D5": [1.534583, 0.14442000000000002], "K0 D7": [54.666153, 6.863563], "K3 D7": [14.228648, 2.5193535000000002], "K5 D7": [7.301938999999999, 1.1703044999999999], "K7 D7": [2.2211350000000003, 0.22431600000000004], "K9 D7": [1.372167, 0.20140699999999997], "K0 D9": [63.074374, 7.678998], "K3 D9": [18.542813000000002, 3.1057219999999996], "K5 D9": [6.140766999999999, 1.227803], "K7 D9": [2.973059, 0.33864049999999996], "K9 D9": [1.701508, 0.22421549999999998]}}, by=id=>document.getElementById(id), work=by('work'), fixed=by('fixed'), horizon=by('horizon')
 const colors=['#d65363','#008877','#3288d6','#c27c18','#b65eb3','#8796a6','#79ac36']
 const options=(s,a)=>s.replaceChildren(...a.map(k=>new Option(k,k)))
-options(work,Object.keys(data))
+const workloads=Object.keys(data), spans=[10,50,100,500,2000,10000]
+const mode=by('cross-mode'),filter=by('cross-filter'),order=by('cross-order'),list=by('cross-rows')
+const fmt=x=>x.toLocaleString('en-US',{maximumSignificantDigits:6})
+const costAt=(w,k,x)=>data[w][k][0]+x*data[w][k][1]
+const comparisons=[]
+let selected=null, returnGroup, returnSpan
+// Each workload has its own fresh baseline. Compare each unordered pair once.
+for(const w of workloads){
+ filter.add(new Option(w,w))
+ const keys=Object.keys(data[w])
+ for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){
+  let left=keys[i],right=keys[j]
+  const [b,a]=data[w][left],[B,A]=data[w][right]
+  const x=a===A?NaN:(B-b)/(a-A)
+  const valid=Number.isFinite(x)&&x>=0
+  if(!valid && i!==0)continue
+  if(valid && a<A)[left,right]=[right,left]
+  const kind=!valid?'none':i===0?'fresh':'pairs'
+  comparisons.push({id:comparisons.length,w,left,right,kind,x:valid?x:null})
+ }
+}
+function browse(){
+ const matches=comparisons.filter(r=>(!filter.value||r.w===filter.value)&&
+   (mode.value==='all'?r.x!==null:r.kind===mode.value))
+ matches.sort((a,b)=>(order.value==='work'&&a.w.localeCompare(b.w))||
+   (order.value==='late'?b.x-a.x:a.x-b.x)||a.id-b.id)
+ by('cross-count').textContent=matches.length.toLocaleString('en-US')+' rows'
+ list.innerHTML=matches.length===0?'<tr><td colspan="5">No matches. Try another workload or comparison.</td></tr>':matches.map(r=>{
+  const {w,left,right,x}=r
+  const label=x===null?left+' vs '+right:left+' → '+right
+  const win=x===null?(data[w][right][0]<data[w][left][0]?'0':'Never'):Math.floor(x)+1
+  return `<tr data-id="${r.id}" class="${selected===r?'chosen':''}"><td><button type="button" aria-label="Plot ${w}, ${label}">${w}</button></td><td>${label}</td><td>${x===null?'—':fmt(x)+(x>30?' †':'')}</td><td>${x===null?'—':fmt(costAt(w,left,x))}</td><td>${win}</td></tr>`
+ }).join('')
+ list.parentElement.parentElement.scrollTop=0
+}
+function groups(preferred){
+ const keys=Object.keys(data[work.value]).slice(1)
+ const groups=[...new Set(keys.flatMap(k=>k.split(' ')))]
+ options(fixed,groups)
+ if(groups.includes(preferred))fixed.value=preferred
+}
+function selectedGroup(other,r){
+ const preferred=fixed.value==='pair'?returnGroup:fixed.value
+ const tokens=other.split(' ')
+ if(tokens.includes(preferred))return preferred
+ return tokens.find(t=>r.right.split(' ').includes(t))||tokens[0]
+}
+function choose(r){
+ selected=r
+ work.value=r.w
+ const other=r.left==='Fresh'?r.right:r.left
+ const group=selectedGroup(other,r)
+ groups(group)
+ returnGroup=group
+ if(!returnSpan)returnSpan=horizon.value
+ fixed.add(new Option('Selected pair','pair'))
+ fixed.value='pair'
+ const span=r.x===null?50:r.x<1?Math.max(0.005,Math.ceil(r.x*1600)/1000):5*Math.ceil(r.x*1.6/5)
+ options(horizon,[...new Set([...spans,span])].sort((a,b)=>a-b))
+ horizon.value=span
+ list.querySelector('.chosen')?.classList.remove('chosen')
+ list.querySelector(`tr[data-id="${r.id}"]`).classList.add('chosen')
+ plot()
+ by('cost-panel').scrollIntoView({block:'start'})
+}
+list.onclick=e=>{
+ const row=e.target.closest('tr[data-id]')
+ if(row)choose(comparisons[row.dataset.id])
+}
+mode.onchange=filter.onchange=order.onchange=browse
+function reset(){
+ const group=fixed.value==='pair'?returnGroup:fixed.value
+ if(selected)horizon.value=returnSpan
+ returnSpan=null
+ selected=null
+ list.querySelector('.chosen')?.classList.remove('chosen')
+ groups(group)
+ const span=+horizon.value
+ options(horizon,spans)
+ horizon.value=spans.includes(span)?span:50
+ plot()
+}
+options(work,workloads)
+
 function plot(){
  const rows=data[work.value],span=+horizon.value
- const keys=['Fresh',...Object.keys(rows).filter(k=>k.split(' ').includes(fixed.value))]
- const total=(k,x)=>rows[k][0]+x*rows[k][1]
+ by('group-view').hidden=!selected
+ by('cross-note').textContent=!selected?'':selected.x===null?'No crossing with fresh checking':
+  `Equal at ${fmt(selected.x)} edits · ${fmt(costAt(selected.w,selected.left,selected.x))} ms${selected.x>30?' · projected beyond 30 edits':''}${selected.x>span?' · outside the displayed range':''}`
+ const keys=selected?[selected.left,selected.right]:['Fresh',...Object.keys(rows).filter(k=>k.split(' ').includes(fixed.value))]
+ const total=(k,x)=>costAt(work.value,k,x)
  const ymax=Math.max(...keys.map(k=>total(k,span)))*1.06
  const X=x=>78+650*x/span,Y=y=>352-272*y/ymax
  const text=(x,y,s,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`
@@ -191,31 +315,30 @@ function plot(){
  let svg=text(78,60,'Cumulative time (ms)','start')+text(403,405,'Edits so far'),html=''
  for(let i=0;i<=5;i++){
   const v=ymax*i/5,y=Y(v)
-  svg+=line(78,y,728,y,'#8996a670',1)+text(68,y+5,Number(v.toPrecision(3)),'end')+text(X(i*span/5),374,i*span/5)
+  svg+=line(78,y,728,y,'#8996a670',1)+text(68,y+5,Number(v.toPrecision(3)),'end')+text(X(i*span/5),374,Number((i*span/5).toPrecision(4)))
  }
- const [b,a]=rows.Fresh
+ const [b,a]=rows[keys[0]]
  keys.forEach((k,i)=>{
-  const [B,A]=rows[k],c=colors[i],x=20+i*105
+  const [B,A]=rows[k],c=k==='Fresh'?colors[0]:selected?colors[i+1]:colors[i],x=20+i*(selected?280:105)
   svg+=line(x,21,x+18,21,c,3)+text(x+23,26,k,'start')
   svg+=line(X(0),Y(B),X(span),Y(total(k,span)),c,2.6)
-  const cross=(B-b)/(a-A)
+  const cross=selected?selected.x:(B-b)/(a-A)
   if(i && cross>=0 && cross<=span && Number.isFinite(cross))
-    svg+=`<circle cx="${X(cross)}" cy="${Y(total(k,cross))}" r="4.5" fill="${c}" stroke="white"><title>${k} · ${cross.toFixed(2)} edits</title></circle>`
+    svg+=`<circle cx="${X(cross)}" cy="${Y(total(k,cross))}" r="4.5" fill="${c}" stroke="white"><title>${k} · ${fmt(cross)} edits</title></circle>`
   const win=!i?'—':B<b?'0':A<a?Math.floor(cross)+1:'Never'
   html+=`<tr><td style="border-left:4px solid ${c}">${k}</td><td>${B.toFixed(3)}</td><td>${A.toFixed(4)}</td><td>${win}</td><td>${total(k,span).toFixed(2)}</td></tr>`
  })
+ by('cost-chart').classList.toggle('group',!selected)
  by('cost-chart').innerHTML=svg
  by('cost-rows').innerHTML=html
  by('last-cost').textContent='ms at '+span+' edits'
 }
-function reset(){
- const keys=Object.keys(data[work.value]).slice(1)
- options(fixed,[...new Set(keys.flatMap(k=>k.split(' ')))])
- plot()
-}
 work.onchange=reset
-fixed.onchange=horizon.onchange=plot
+fixed.onchange=reset
+horizon.onchange=plot
+by('group-view').onclick=reset
 reset()
+browse()
 })()
 </script><p><b>General-chunked</b> runs the ordinary checker with the cached trie. Two local decisions determine how much work shares one dependency. A loop boundary commits all pending paths together. Inside that batch a leaf is the smallest map that can be read or rewritten independently.</p>
 <ul><li><b>AST level K.</b> Start at the first stable symbol and wherever the symbol’s whole level reaches K. Larger K means coarser traversal. The five levels below averaged 1, 7.9, 30.3, 132.1 and 409.6 definitions per chunk on this input.</li>
