@@ -63,6 +63,7 @@ page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Adapton consensus</title><style>{css}
 svg g[fill] > text{{fill:inherit}}
+#cost-panel label{{display:inline-block;margin:4px 8px 5px 0}}#cost-panel select{{max-width:100%;font:inherit;padding:3px}}
 pre{{white-space:pre-wrap;overflow-wrap:anywhere}}h2{{scroll-margin-top:12px}}
 .trace{{padding:1em;border:1px solid var(--muted);border-radius:10px;margin:1.3em 0}}
 .trace button{{background:var(--paper);color:var(--ink);border:1px solid var(--muted);border-radius:6px;padding:.5em .8em;font:inherit;cursor:pointer}}

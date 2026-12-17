@@ -1,4 +1,5 @@
 """Report 010. Rebuild the comparison from archived runs."""
+from cumulative import cumulative
 from stats import P,read,med,csv,gzip,defaultdict
 from charts import table,label,chart
 from math import log2
@@ -26,21 +27,29 @@ def heat(d,title):
     t=f'{v:.1f}' if v<10 else str(round(v)) if v<10000 else f'{v/1000:.0f}k'
     body+=f'<rect x="{u}" y="{y}" width="45" height="34" fill="{c}" stroke="{"#edb124" if v==lo else "none"}" stroke-width="3"/><g fill="{"white" if v/lo<2 else "#172e36"}">'+label(u+22,y+22,t,'middle',v==lo)+'</g>'
  return chart(title,240,body)
-def curves():
+def measured_payback(data):
+ for s,n in {(s,n) for s,n,m,k in data}:
+  group=[v for (shape,size,m,k),v in data.items() if s==shape and n==size]
+  b=med(v['initialfresh'] for v in group)
+  for v in group:
+   a=v['fresh']
+   v['measured']=0 if v['first']<b else (int((v['first']-b)/(a-v['full']))+1 if a>v['full'] else None)
+def curves(grids):
  from charts import speed,series,sizes
  raw=read([archive('lines')],grid=True)
+ measured_payback(raw)
  panels={}
  for b in (2,8,32,64):
   panels[b]={(s,n,m,k):raw[s,n,m+'@'+str(b),k] for s in ['small','large'] for n in sizes for m,k,_,_ in series}
  out="""<h3 id="lines">Do all the speedup curves move down?</h3>
 <p>Repeat the original OCaml graph-only plot with Fine and four AST levels. This time hold the mean number of distinct bindings per leaf fixed as the program grows. For N definitions and mean B, set D = log₂(N/B) before construction. B describes the final map. It never triggers a split. Each size and shape uses one fresh baseline pooled across the four panels. Moving down means slower repair. The speedup plots exclude output and setup. Each companion plot shows the initial cost including output. A lower line means slower repair on the first plot and cheaper construction on the second.</p>
-<p><b>The tradeoff.</b> At 64 bindings per leaf, 30 of 40 repair points fell below the two-binding baseline. Construction plus output got cheaper at 38 of 40 points. For 4,096 large definitions at K6, first demand fell from 66.6 to 15.3 ms. Graph repair speedup fell from 2.82× to 1.41×. The estimated output-inclusive payback was 30, 23, 12 and 13 edits in order of increasing leaf size. The cheapest build did not quite give the earliest payback.</p>"""
+<p><b>The tradeoff.</b> At 64 bindings per leaf, 30 of 40 repair points fell below the two-binding baseline. Construction plus output got cheaper at 38 of 40 points. For 4,096 large definitions at K6, first demand fell from 66.6 to 15.3 ms. Graph repair speedup fell from 2.82× to 1.41×. The estimated output-inclusive payback was 29, 22, 11 and 11 edits in order of increasing leaf size. After 50 edits the 32-binding version took a projected 126 ms versus 142 ms for 64.</p>"""
  for b,d in panels.items():
   down=sum(v['editgraph']>panels[2][key]['editgraph'] for key,v in d.items())
   out+=f'<h4>{b} bindings per leaf on average'+(f' · {down} of 40 points below baseline' if b!=2 else ' · baseline')+'</h4>'+speed('editgraph',d)+speed('first',d)
  out+='<details><summary>Graph repair times · µs per edit</summary>'+table('Bodies|N|Curve|Fresh|B2|B8|B32|B64',[[s,n,name,round(panels[2][s,n,m,k]['fresh'],1),*[round(d[s,n,m,k]['editgraph'],1) for d in panels.values()]] for s in ['small','large'] for n in sizes for m,k,name,_ in series])+'</details>'
- out+='<details><summary>Initial overhead and output-inclusive crossover · all 160 settings</summary>'+table('Bodies|N|Curve|B|Build ms|First output ms|Total ms|First / fresh|Repair + output µs|Payback edits',[[s,n,name,b,round(v['build']/1000,3),round(v['output']/1000,3),round(v['first']/1000,3),round(v['first']/v['fresh'],1),round(v['full'],1),v['crossfull'] or '—'] for s in ['small','large'] for n in sizes for m,k,name,_ in series for b,d in panels.items() for v in [d[s,n,m,k]]])+'</details>'
- return out
+ out+='<details><summary>Initial overhead and output-inclusive crossover · all 160 settings</summary>'+table('Bodies|N|Curve|B|Build ms|First output ms|Total ms|First / fresh|Repair + output µs|Payback edits',[[s,n,name,b,round(v['build']/1000,3),round(v['output']/1000,3),round(v['first']/1000,3),round(v['first']/v['fresh'],1),round(v['full'],1),v['measured'] if v['measured'] is not None else '—'] for s in ['small','large'] for n in sizes for m,k,name,_ in series for b,d in panels.items() for v in [d[s,n,m,k]]])+'</details>'
+ return cumulative(panels,grids),out
 
 def comparison():
  out="""<h2 id="grid">8. How coarse should each layer be?</h2>
@@ -49,8 +58,9 @@ def comparison():
 <li><b>Trie depth D.</b> Branch on D hash bits, then keep all remaining key–type pairs together in an ordinary OCaml list or Rust vector inside one DCG leaf. Smaller D means coarser leaves. D0 uses a single map. D11 is the driver default here. No leaf occupancy test or traversal count determines either cut.</li></ul>
 <p>For example, at D7 the 4,096 distinct names average 32 per leaf across 128 leaves. At D11 they average two. With only eight live names most leaves are empty. Coarser leaves shorten paths and reduce allocations, but OCaml scans pairs, Rust binary-searches its sorted vector and a replacement can copy unrelated entries. Two keys sharing a leaf can also invalidate one another’s readers.</p>
 <p>We crossed all five levels with six depths on 4,096 definitions. Each cell summarizes five separately launched trials in shuffled order, each with one construction and 30 repairs. We take the median edit within each trial, then the median across trials. Every output vector of types and error counts was checked against fresh checking outside the timed region. Input generation and edits to source text are excluded. Symbols persist at fixed positions. These runs do not test moves.</p>
-<p><b>Read across</b> to split the trie more finely. <b>Read down</b> to batch more AST work. Lower is better. Each panel uses its own scale, with the minimum outlined in gold. Deep orange starts at eight times the minimum. A suffix k means thousands. Expand the tables for crossover estimates using the same formula as §5.</p>"""
+<p><b>Read across</b> to split the trie more finely. <b>Read down</b> to batch more AST work. Lower is better. Each panel uses its own scale, with the minimum outlined in gold. Deep orange starts at eight times the minimum. A suffix k means thousands. Expand the tables for crossover estimates using measured first demands.</p>"""
  grids={l:read([archive('grid')],l,True) for l in languages}
+ for g in grids.values():measured_payback({k:v for k,v in g.items() if k[2].startswith('cache@')})
  matched={l:read([archive('matched' if l=='ml' else 'rust')]) for l in languages}
  wide={l:read([archive('wide')],l) for l in languages}
  short={l:read([archive('local')],l) for l in languages}
@@ -62,12 +72,13 @@ def comparison():
    d={(k,h):grids[l][s,4096,'cache@'+str(h),k] for k in levels for h in depths}
    a,b=[min(d,key=lambda p:d[p][m]) for m in ('first','full')]
    def cell(p):return f'K{p[0]} D{p[1]}'
-   rows.append([lang,s,cell(a),round(d[a]['first']/1000,2),cell(b),round(d[b]['full'],1),round(d[b[0],11]['full'],1),round(d[b]['fresh'],1),d[b]['crossfull'] or '—'])
-   figures+=heat(d,lang+' · '+name)+f'<details><summary>{lang} · all 30 settings, costs and payback</summary>'+table('K|D|First ms|Graph µs|With output µs|Fresh µs|Edits to repay|Checks per edit|Initial puts',[[k,h,round(v['first']/1000,2),round(v['editgraph'],1),round(v['full'],1),round(v['fresh'],1),v['crossfull'] or '—',int(v['editchecks']),int(v['puts'])] for (k,h),v in d.items()])+'</details>'
+   rows.append([lang,s,cell(a),round(d[a]['first']/1000,2),cell(b),round(d[b]['full'],1),round(d[b[0],11]['full'],1),round(d[b]['fresh'],1),d[b]['measured'] if d[b]['measured'] is not None else '—'])
+   figures+=heat(d,lang+' · '+name)+f'<details><summary>{lang} · all 30 settings, costs and payback</summary>'+table('K|D|First ms|Graph µs|With output µs|Fresh µs|Edits to repay|Checks per edit|Initial puts',[[k,h,round(v['first']/1000,2),round(v['editgraph'],1),round(v['full'],1),round(v['fresh'],1),v['measured'] if v['measured'] is not None else '—',int(v['editchecks']),int(v['puts'])] for (k,h),v in d.items()])+'</details>'
  out+='<p><b>Coarser leaves help when names repeat.</b> In both languages the lowest observed repair time for the eight-name and scope workloads used a single leaf. For large expressions with distinct names the fastest repair used D11. K and D answer different questions. K controls how far to replay. D controls which bindings share a dependency and how many branches each path visits. A shallow trie can save setup even when a deeper one repairs faster.</p>'
  out+=table('Port|Input|Best build|ms|Best repair|µs|Same K at D11 µs|Fresh µs|Payback edits',rows)
  out+='<p>Build and repair minima are selected separately. Payback includes the construction cost of the repair setting. A dash means the median repair did not beat fresh checking. Closely spaced minima are descriptive, with no claim of significance.</p>'+figures
- out+=curves()
+ combined,lines=curves(grids)
+ out=out.replace("<p><b>General-chunked",combined+"<p><b>General-chunked")+lines
  out+="""<h3 id="matched">When does bespoke win?</h3>
 <p>In a separate matched run at the default depth, <b>bespoke</b> resolves each use to a chunk and offset. The checker reads that slot directly. Initial resolution is timed. Literal edits leave the plan intact. A spelling edit triggers a new plan and a comparison with the old one. Both approaches use the same local cuts, cached result handles and full output demand.</p>
 <p>For K0, K3 and K6 we paired small and large expressions, eight recurring names, and changes in scope at 256, 1,024 and 4,096 definitions. We also changed the head of a dependent chain at 256 and 1,024. Bespoke built faster in all 84 pairs and repaired faster in 83. The exception was OCaml scope at K6 and 4,096 definitions. The baseline from <a href="../003/">Report 003</a> uses a direct named destination per definition and requires unique names in this comparison.</p>"""

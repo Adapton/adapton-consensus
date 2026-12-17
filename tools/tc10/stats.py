@@ -20,7 +20,7 @@ def read(files,lang=None,grid=False):
   a,*ed=rows
   assert a['checks']==key[1] and a['chunks']>=1
   if key[2].split('@')[0]=='cache':assert all(r['gets']>=r['puts'] for r in rows)
-  val=dict(build=a['graph'],first=a['graph']+a['emit'],output=a['emit'],avg=key[1]/a['chunks'],gets=a['gets'],puts=a['puts'])
+  val=dict(initialfresh=a['fresh'],build=a['graph'],first=a['graph']+a['emit'],output=a['emit'],avg=key[1]/a['chunks'],gets=a['gets'],puts=a['puts'])
   for k in ('graph','emit','fresh','checks','gets','puts'):
    val['edit'+k]=med(r[k] for r in ed)
   val['full']=med(r['graph']+r['emit'] for r in ed)
