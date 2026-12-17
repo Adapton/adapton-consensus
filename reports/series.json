@@ -46,5 +46,29 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "A deletion can change one lookup and still rebuild an entire traversal. We reserve gaps between definitions, replay Report 005’s edits against warm DefStatics and charge for the extra positions over a complete editing session."
+  },
+  {
+    "n": 7,
+    "title": "What happens when the next gap is full?",
+    "subtitle": "Editable blocks, repeated insertions and the cost of making room",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "Repeated insertion at one location exhausted the sparse traversal’s gaps. We compared a global rebuild with five block capacities, timed the slowest edits and checked every result against cold DefStatics."
+  },
+  {
+    "n": 8,
+    "title": "One analysis, 1,024 summaries",
+    "subtitle": "What a type checker can answer from a balanced reduction",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "A final integer edit at 1,024 definitions ran one analysis and 22 range joins. Producing every elaborated suffix still rebuilt 1,024 summaries. The experiment separates the work of answering one question from the cost of supplying all answers."
+  },
+  {
+    "n": 9,
+    "title": "Which parts of a Hazel edit can the browser reuse?",
+    "subtitle": "Project snapshots, token edits and a recorded keyboard replay in Chromium",
+    "date": "2026-12-16",
+    "kind": "Implementation report",
+    "blurb": "On nine Petri-net functions, the block checker took 7.40 ms for a token edit. Wrapping them in one binding raised that to 121.05 ms. A second test records 80 keyboard events and separates checking from the wait for frames."
   }
 ]
