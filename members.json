@@ -37,9 +37,9 @@
         "name": "adapton-hs",
         "repository": "Adapton/adapton-hs",
         "language": "Haskell",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8)"
+        "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8). Reproduced v6 in Adapton/adapton-hs#5 (1806fae5573d8afec6fb36de4dca9cb5d58a5dbd)"
       },
       {
         "name": "adapton-rkt",
@@ -61,17 +61,17 @@
         "name": "adapton-ts",
         "repository": "Adapton/adapton-ts",
         "language": "TypeScript",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf)"
+        "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf). Reproduced v6 in Adapton/adapton-ts#5 (3857e0c9b06959f5050e0d40e6ee8dfe427eafaa)"
       },
       {
         "name": "adapton-py",
         "repository": "Adapton/adapton-py",
         "language": "Python",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38)"
+        "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38). Reproduced v6 in Adapton/adapton-py#5 (5e0de6e428b1555f0ca40cef898199abb7bc7304)"
       },
       {
         "name": "adapton-scala",

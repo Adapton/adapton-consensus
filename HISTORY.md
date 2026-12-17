@@ -2,6 +2,18 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 19. 2026-12-17 · Secondary ports reproduce v6
+
+Each port passed the eight manifest experiments and 155 bounded histories
+with 4,499 additional demands against the [v6 adoption commit](https://github.com/Adapton/adapton-consensus/commit/18f0ceeab722a833f23fa77c73da06361e10d314).
+This update records membership only. The fixtures and Core pins are unchanged.
+
+| Port | Merged revision | Conformance check |
+|---|---|---|
+| [Haskell #5](https://github.com/Adapton/adapton-hs/pull/5) | [`1806fae557`](https://github.com/Adapton/adapton-hs/commit/1806fae5573d8afec6fb36de4dca9cb5d58a5dbd) | [Passed](https://github.com/Adapton/adapton-hs/runs/154602100829) |
+| [TypeScript #5](https://github.com/Adapton/adapton-ts/pull/5) | [`3857e0c9b0`](https://github.com/Adapton/adapton-ts/commit/3857e0c9b06959f5050e0d40e6ee8dfe427eafaa) | [Passed](https://github.com/Adapton/adapton-ts/runs/154599121814) |
+| [Python #5](https://github.com/Adapton/adapton-py/pull/5) | [`5e0de6e428`](https://github.com/Adapton/adapton-py/commit/5e0de6e428b1555f0ca40cef898199abb7bc7304) | [Passed](https://github.com/Adapton/adapton-py/runs/154599073778) |
+
 ## 18. 2026-12-17 · Version 6 adds lexical targets and bounded chunk histories
 
 The three Core drivers at the unchanged [pins](versions.json) reproduced the seven
