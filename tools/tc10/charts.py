@@ -128,5 +128,5 @@ def results():
 <h3>Main sweep</h3>{details(base)}
 <h3>Refinement</h3>{details(ref)}
 <h3>Repeated replacements</h3>{''.join(f'<details><summary>Eight keys · {n:,} definitions</summary>'+detail(shadow,'shadow',n)+'</details>' for n in (256,1024,4096))}
-<p><a href="https://github.com/Adapton/adapton-consensus/tree/report-010-chunk-local-cache/tools/tc10">Source, raw trials and commands</a> · <a href="../003/#ml">Earlier direct-read experiments</a></p>
+<p><a href="https://github.com/Adapton/adapton-consensus/tree/main/tools/tc10">Source, raw trials and commands</a> · <a href="../003/#ml">Earlier direct-read experiments</a></p>
 """

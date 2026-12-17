@@ -7,7 +7,7 @@ sys.path.insert(0, str(here.parent))
 import dcg_style as D
 from dcg_figures import txt, frame, fig
 reports = here.parents[1]/'reports'
-css = (reports/'006/index.html').read_text().split('<style>')[1].split('</style>')[0]
+css = (reports/"006/index.html").read_text().split("<style>")[1].split("</style>")[0]
 
 def graph():
     p='batch10'
@@ -56,6 +56,8 @@ title='How many times should a chunk read a trie node?'
 subtitle='Chunk-local caching in hash_trie and loop for incremental typing and evaluation'
 blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check.'
 body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts()).replace('<!--argument-->',argument())
+wip=True
+status=' · <span class="wip">work in progress</span>' if wip else ''
 page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Adapton consensus</title><style>{css}
@@ -65,15 +67,16 @@ pre{{white-space:pre-wrap;overflow-wrap:anywhere}}h2{{scroll-margin-top:12px}}
 .trace button:disabled{{opacity:.5;cursor:default}}.trace input{{width:100%;accent-color:var(--teal)}}.trace p{{margin:.65em 0}}
 .trace code{{overflow-wrap:anywhere}}.columns{{display:grid;grid-template-columns:1fr 1fr;gap:1em}}
 @media(max-width:620px){{.columns{{grid-template-columns:1fr;gap:0}}}}
+.wip{{color:#b45309;font-weight:600}}@media(prefers-color-scheme:dark){{.wip{{color:#f2cc60}}}}
 </style></head><body><main id="top">
-<p class="meta"><a href="../">Adapton implementation notes</a> · Report 010 · 17 December 2026 · Implementation study</p>
+<p class="meta"><a href="../">Adapton implementation notes</a> · Report 010 · 17 December 2026 · Implementation study{status}</p>
 <h1>{title}</h1><p class="meta">{subtitle}</p>
 {body}
 </main></body></html>'''
 (reports/'010/index.html').write_text(page)
 path=reports/'series.json'
 entries=json.loads(path.read_text())
-entry=dict(n=10,title=title,subtitle=subtitle,date='2026-12-17',kind='Implementation study',blurb=blurb)
+entry=dict(n=10,wip=wip,title=title,subtitle=subtitle,date='2026-12-17',kind='Implementation study',blurb=blurb)
 if any(e['n']==10 for e in entries):
     entries=[entry if e['n']==10 else e for e in entries]
 else:
