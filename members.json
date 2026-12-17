@@ -29,9 +29,9 @@
         "name": "Fumola",
         "repository": "Adapton/fumola",
         "language": "Fumola (interpreter in Rust)",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "secondary because its checks are slow; it would be core if it were faster"
+        "note": "secondary because its checks are slow; it would be core if it were faster. Reproduced v6 in Adapton/fumola#169 (daf6822fe8d9c21b8d0194f995958f686c8e679d)"
       },
       {
         "name": "adapton-hs",
@@ -45,17 +45,17 @@
         "name": "adapton-rkt",
         "repository": "Adapton/adapton-rkt",
         "language": "Racket",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe)"
+        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v6 in Adapton/adapton-rkt#5 (61884599f9f3b7bafa1fe6c83b5cb7146113b340)"
       },
       {
         "name": "adapton-mo",
         "repository": "Adapton/adapton-mo",
         "language": "Motoko",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405)"
+        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v6 in Adapton/adapton-mo#5 (29e4a739fd5f6cd17c3cafec2f7713e929adffd6)"
       },
       {
         "name": "adapton-ts",
@@ -77,33 +77,33 @@
         "name": "adapton-scala",
         "repository": "Adapton/adapton-scala",
         "language": "Scala",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29)"
+        "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29). Reproduced v6 in Adapton/adapton-scala#4 (47d0bb5bf99cc0b1716fa0060a85c32ae46a536a)"
       },
       {
         "name": "adapton-swift",
         "repository": "Adapton/adapton-swift",
         "language": "Swift",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23)"
+        "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23). Reproduced v6 in Adapton/adapton-swift#4 (89590c65ef43e825faaca90f9b5e5f3c042427d8)"
       },
       {
         "name": "adapton-jl",
         "repository": "Adapton/adapton-jl",
         "language": "Julia",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3)"
+        "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3). Reproduced v6 in Adapton/adapton-jl#6 (f6621ec4a5d26968c62e4ee20ac0458d0b97af3e)"
       },
       {
         "name": "adapton-ex",
         "repository": "Adapton/adapton-ex",
         "language": "Elixir",
-        "standard": 4,
+        "standard": 6,
         "status": "member",
-        "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1)"
+        "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1). Reproduced v6 in Adapton/adapton-ex#5 (b0e7884db06b6887f7d09f67c61e2db84048c8d5)"
       }
     ]
   }

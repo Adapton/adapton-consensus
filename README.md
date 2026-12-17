@@ -3,24 +3,23 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-The three Core members reproduce **v6**. See the [port rollout plan](V6-ROLLOUT.md). The table records the latest standard each Secondary member has reproduced. Adoption requires agreement from the three core members.
-Secondary members can follow on their own schedule and record the version they reproduce.
+All three Core and ten Secondary members reproduce **v6**. Each passed the eight manifest experiments and 155 bounded histories covering 4,499 additional demands. See the [recorded runs](HISTORY.md) and [rollout criteria](V6-ROLLOUT.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
 
 | Member | Language | Group | Standard |
 |---|---|---|---|
 | [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v6 |
 | [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v6 |
 | [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v6 |
-| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v4 |
+| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v6 |
 | [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v6 |
-| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v4 |
-| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v4 |
+| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v6 |
+| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v6 |
 | [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v6 |
 | [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v6 |
-| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v4 |
-| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v4 |
-| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v4 |
-| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary | v4 |
+| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v6 |
+| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v6 |
+| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v6 |
+| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary | v6 |
 
 Lean 4 formalizes Adapton’s graphical semantics. Its executable evaluator produces histories for programs in
 its core calculus. Fumola is a language whose execution model is Adapton.
