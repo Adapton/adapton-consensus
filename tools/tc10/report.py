@@ -22,6 +22,22 @@ def graph():
     return fig(frame(p,314,'One chunk reads and writes the four nodes on two overlapping paths',o),
         'Figure 1. The circle is the chunk computation. Each square is a named trie cell. Blue arrows point to inputs, teal double heads to outputs. The untouched /1 subtree is shared. Step A first reads three nodes. Exit fetches the last bucket and publishes the four changed paths. Cache hits add no edges.')
 
+def argument():
+    p='arguments10'
+    o=''
+    for i,kind in enumerate(['Int','Float']):
+        x=14+384*i
+        o+=txt(x,26,'Before the edit' if not i else 'After the edit',True)
+        o+=txt(x,60,'Same step and destination names')
+        o+=D.edge(p,x+45,124,x+160,124,'put')
+        o+=D.edge(p,x+299,124,x+186,124,'get','signaled' if i else None)
+        o+=D.thunk(x+32,124,'step A')+D.cell(x+173,124,'A · /00',state='changed' if i else None)
+        o+=D.thunk(x+312,124,'step B',state='repair' if i else None)
+        o+=txt(x+131,96,'x · '+kind,True)
+        o+=txt(x+80,108,'put')+txt(x+219,108,'signaled get' if i else 'get')
+    return fig(frame(p,184,'A named trie bucket keeps its identity as x changes type',o),
+        'A puts a bucket under its own name and path. B gets that bucket. When x changes type, the magenta read signals B and the brown ring marks repair. The incoming root pointer and intervening branches are omitted.')
+
 def cuts():
     o=''
     for j,(label,starts) in enumerate([('Level cuts · K = 2',[0,4]),('Trie publication',[0,4]),('Split chunk at C',[0,2,4])]):
@@ -39,7 +55,7 @@ def cuts():
 title='How many times should a chunk read a trie node?'
 subtitle='Chunk-local caching in hash_trie and loop for incremental typing and evaluation'
 blurb='Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. OCaml measurements show when larger chunks save enough work to repay the first check.'
-body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts())
+body=(here/'body.html').read_text().replace('<!--results-->',results()).replace('<!--graph-->',graph()).replace('<!--cuts-->',cuts()).replace('<!--argument-->',argument())
 page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Adapton consensus</title><style>{css}
