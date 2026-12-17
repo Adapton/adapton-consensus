@@ -1,6 +1,9 @@
 """Build Report 005 with Python 3.12, using only the checked-in log extracts."""
 from measure import P, groups, shapes, sizes, trials, samples, ms, pick, check, median, machines
 import json
+import sys
+sys.path.insert(0,str(P.parent))
+import dcg_figures as drawings
 check()
 out=P.parents[1]/'reports'/'005'
 def f(x):
@@ -76,6 +79,7 @@ def render():
 {table('Body|Defs|Fixed · DCG|Fixed · DS|DS/DCG|Structural · DCG|Structural · DS|DS/DCG',[bysize(s,n) for s in shapes for n in sizes])}
 <p class="legend">Table 1. Elapsed milliseconds for identical edits. DS is warm DefStatics. Each trial supplies a median of paired phase sums. The two trial medians receive equal weight. The ratios divide the displayed costs before rounding. These distributions contain different edits, so a ratio compares two implementations within an edit class.</p>
 <h2 id="history">2. Follow one spelling</h2>
+{drawings.lookup('shadow5')}
 <p>The useful idea from <a href="https://www.cs.cmu.edu/~guyb/papers/ABLT10.pdf">Acar, Blelloch, Ley-Wild, Tangwongsan and Türkoğlu’s <cite>Traceable Data Types for Self-Adjusting Computation</cite></a> (§3.2, PLDI 2010) is to give each dictionary key a history of its own. Here lexical order plays the role of time. A declaration writes a stable binder ID. A lookup reads the latest preceding write or an explicit absent value. Recording an unsuccessful lookup lets a later insertion repair it.</p>
 {(P/'history.html').read_text()}
 <p>Two balanced maps per spelling index the writes and the reading items. One item that uses a name repeatedly needs only one resolution cell for that name. A change to a write at position <code>i</code> can affect readers after it through the next write at <code>k</code>, including the right-hand side at <code>k</code>. For these nonrecursive lets the new binding takes effect only after its own right-hand side.</p>

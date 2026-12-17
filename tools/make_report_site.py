@@ -7,6 +7,10 @@ reports/series.json lists the reports, newest number last. Report N lives at rep
 standalone page. The site gets every report as it is, plus reports/index.html, the series page: one card per
 report, newest first, with the report's first figure as its picture. A blurb is at most 50 words.
 
+For an illustration of DCG behavior, the optional guide in standard/README.md and
+tools/dcg_figures.py share Replayground’s node shapes, arrowheads and action colors.
+Use page-unique SVG IDs, including in the first figure shared with the index.
+
 To add a report: put its page at reports/NNN/index.html, add its entry to reports/series.json, push to main.
 """
 import html, json, os, re, shutil, sys

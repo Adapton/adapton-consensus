@@ -38,6 +38,12 @@ It checks experiment outputs separately against from-scratch results.
 reports on implementing Adapton: what the members measure, where their time goes, and what the next
 implementation should check. The series page lists every report, newest first.
 
+[Report 009 · Which parts of a Hazel edit can the browser reuse?](https://adapton.github.io/adapton-consensus/reports/009/) replays project revisions and keyboard events in Chromium.
+
+[Report 008 · One analysis, 1,024 summaries](https://adapton.github.io/adapton-consensus/reports/008/) compares root diagnostics, one suffix and complete editor summaries.
+
+[Report 007 · What happens when the next gap is full?](https://adapton.github.io/adapton-consensus/reports/007/) tests five block capacities against sparse traversal and warm DefStatics. [Measurements and reproduction for all three reports](tools/tc789/).
+
 [Report 006 · Keeping the traversal tree across scope changes](https://adapton.github.io/adapton-consensus/reports/006/) compares sparse traversal with rebuilding and warm DefStatics. [Measurements and reproduction](tools/tc6/).
 
 [Report 005 · When a use changes its binding](https://adapton.github.io/adapton-consensus/reports/005/) compares per-name operation histories and DefStatics for scope changes. [Measurements and reproduction](tools/tc5/).
@@ -51,6 +57,10 @@ implementation should check. The series page lists every report, newest first.
 Each report is one standalone page, `reports/NNN/index.html`, listed in [reports/series.json](reports/series.json);
 [tools/make_report_site.py](tools/make_report_site.py) says how to add one. The reports' timing experiments are
 separate from the consensus checks.
+
+## Illustrating a DCG
+
+The standard includes an [optional visual language for agents and implementors](standard/README.md#drawing-a-demanded-computation-graph). It covers node shapes, action arrows, signaling and repair. Illustrations have no effect on conformance.
 
 ## The experiments
 
@@ -80,6 +90,8 @@ lazily (within `cmerge(symbol)`), and the sorted stream becomes the output level
 the outputs must equal a sort of the list as edited so far. These replace the `mergesort` experiment of versions 1
 to 3 (report 92's sort, 300 elements, 20 removals), whose edits walked the list and whose cuts re-read it: it is no
 longer in the standard.
+
+The [scope-change experiment sketch](tools/tc789/candidate.md) is a proposal only. Its from-scratch observations exercise same-type shadowing and moves. V5 remains unchanged.
 
 ## Drivers and checks
 

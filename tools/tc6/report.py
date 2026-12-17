@@ -1,6 +1,9 @@
 """Build Report 006 with Python 3.12, using only the checked-in log extracts."""
 from measure import P, groups, shapes, sizes, trials, samples, ms, pick, check, median, machines
 import json
+import sys
+sys.path.insert(0,str(P.parent))
+import dcg_figures as drawings
 check()
 out=P.parents[1]/'reports'/'006'
 def f(x):
@@ -88,6 +91,7 @@ def render():
 <p class="legend">Table 1. Elapsed milliseconds for identical edits. DS is warm DefStatics. Each trial supplies a median of paired phase sums. The two trial medians receive equal weight. The ratios divide the displayed costs before rounding. These distributions contain different edits, so a ratio compares two implementations within an edit class.</p>
 <p>For small bodies the first sampled structural win over DefStatics occurs at 400 definitions. At 100 definitions, the sparse traversal takes {f(ms("small",100,"total",True))} ms and DefStatics takes {f(ms("small",100,"baseline",True))} ms. These are sampled sizes. The measurements do not locate an exact crossover.</p>
 <h2 id="tree">2. Leave room for a shadow</h2>
+{drawings.tree('sparse6')}
 <p>Consider <code>let x = 1 in let y = x in let z = y in z</code>. Insert <code>let x = 1.5</code> just before <code>y</code>. The read of <code>x</code> in <code>y</code> changes target. The read of <code>y</code> in <code>z</code> still resolves to the same binder, but its type can change through the demanded computation graph (DCG).</p>
 {table('Operation|Slot 0|Slot 1|Slot 2|Slot 3|Slot 4|Target in y',[['Initial','x = 1','·','y = x','·','z = y','0'],['Insert','x = 1','<b>x = 1.5</b>','y = x','·','z = y','1'],['Move','x = 1','·','y = x','<b>x = 1.5</b>','z = y','0'],['Delete','x = 1','·','y = x','·','z = y','0']])}
 <p class="legend">Illustration. Dots mark vacant positions. Moving the shadow past y restores its old lookup. The example shows the order of the leaves, independent of tree shape.</p>
@@ -95,6 +99,7 @@ def render():
 <p><b>Repair the boundary.</b> We unregister displaced binders before registering replacements, so a swap cannot erase a newly installed mapping. We discard the vacated summary and its overlay keys. The next live item may have a new parent, so the dirty range extends through it. After demanding the loop and reductions, the checker walks backward from the furthest dirty item, skips gaps and recomputes summaries toward the root. An unaffected suffix retains its summaries and overlay entries.</p>
 <p><b>What remains linear?</b> The backward pass can still reach every definition. Rebuilding the syntax also walks the grid. This is a bounded way to splice the logical sequence. Once the desired gap is full, a general editor would need to make space or rebalance a subtree. This experiment measures neither relabeling nor memory use.</p>
 <h2 id="cost">3. Where did the rebuild time go?</h2>
+{drawings.loop('step6')}
 <p>In step 12 the editor removes a literal binding near the middle of the program. One reader loses its target. {deletion('small')} {deletion('large')}</p>
 {table('Body|Defs|005 total|006 total|005 / 006|005 layout|006 patch|005 graph setup|006 graph setup',[comparison(s,n) for s in shapes for n in sizes])}
 <p class="legend">Table 2. Structural edits in milliseconds. Each total includes syntax, history maintenance and the graph. The two setup columns are one-time costs excluded from the edit totals. The graph setup includes the initial summaries.</p>
