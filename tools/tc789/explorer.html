@@ -1,0 +1,35 @@
+<figure id="inspect" hidden>
+<label>Capacity <select id="cap"><option value="0">Sparse</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option></select></label>
+<label>Trial <select id="trial"><option>1</option><option>2</option></select></label>
+<div id="profile"></div>
+<label>Change <output id="step">26</output><input type="range" style="display:block;width:100%" id="edit" min="1" max="168" value="26"></label>
+<p id="point" aria-live="polite" style="min-height:4.5em"></p>
+<figcaption>Figure 2. All 168 edits starting at 128 small definitions. The scale adjusts to the selected trial. Vertical ticks along the top mark a global rebuild in the sparse layout or a split or merge in a block layout. The purple line locates the selected edit.</figcaption>
+</figure>
+<script>
+(()=>{
+const lookup=id=>document.getElementById(id),data=DATAHERE
+function render(){
+ const cap=+lookup('cap').value,trial=+lookup('trial').value,k=+lookup('edit').value-1
+ const g=data[trial+':'+cap],max=Math.max(...g.flatMap(x=>x.slice(0,2)))
+ const x=j=>80+3.98*j, y=v=>223-171*v/max
+ let svg='<svg viewBox="0 0 780 282" role="img" aria-label="Elapsed time per edit"><text x="80" y="20" style="fill:#0e8490">DCG</text><text x="168" y="20" style="fill:#ce7527">DefStatics</text>'
+ for(let j=0;j<4;j++){
+  const v=max*j/3
+  svg+='<text x="68" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text><path stroke="var(--line)" d="M75 '+y(v)+'H755"/>'
+ }
+ for(const [i,title] of [[0,'Random'],[24,'Insert repeatedly'],[96,'Delete repeatedly']]){
+  svg+='<path stroke="var(--muted)" stroke-dasharray="4 3" d="M'+x(i)+' 41V226"/><text x="'+x(i)+'" y="250">'+title+'</text>'
+ }
+ for(let j=0;j<2;j++)svg+='<polyline points="'+g.map((r,i)=>x(i)+','+y(r[j])).join(' ')+'" fill="none" stroke="'+(j?'#ce7527':'#0e8490')+'" stroke-width="1.7"/>'
+ g.forEach((r,j)=>{if(r[2]||r[3]||r[4])svg+='<path stroke="var(--ink)" d="M'+x(j)+' 33v10"/>'})
+ lookup('profile').innerHTML=svg+'<path stroke="var(--accent)" stroke-width="2" d="M'+x(k)+' 30V226"/></svg>'
+ const [a,b,reset,split,merge,rank,ins,calls]=g[k]
+ lookup('step').value=k+1
+ lookup('point').textContent=(ins?'Insert at ':'Delete at ')+rank+' · '+(reset?'Rebuild':split?'Split':merge?'Merge':'Local update')+' · DCG '+a+' ms · DefStatics '+b+' ms'+(cap?' · Item analyses '+calls:'')
+}
+lookup('inspect').hidden=false
+for(const id of ['cap','trial','edit'])lookup(id).addEventListener('input',render)
+render()
+})()
+</script>

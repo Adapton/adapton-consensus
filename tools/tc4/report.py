@@ -1,6 +1,9 @@
 """Build the standalone Report 004 from verified measurements."""
 from measure import P, median, stat, batches, shapes, sizes, modes, runs, machines, check
 import json
+import sys
+sys.path.insert(0,str(P.parent))
+import dcg_figures as drawings
 check()
 out=P.parents[1]/'reports'/'004'
 def table(head,rows):
@@ -91,6 +94,7 @@ page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 ['Which results must be ready?', 'Item summaries and the elaborated program', 'Changed diagnostics, names or syntax']])}
 <p>In the <a href="../002/#rename">v5 rename study</a> a stable slot sufficed for the generated programs. Its 648 edits showed that two occurrences in one body could share a check. A spelling alone fails as soon as two live bindings share it. <a href="https://matthewhammer.org/hazel/reports/102/#validation">Hazel Report 102</a> introduced an extra cell for resolution and validated 125 repairs and nine rejected captures. It rebuilt the lexical index on each change. This experiment replaces that scan.</p>
 <h2 id="scope">3. A rename can preserve the edge, or redirect it</h2>
+{drawings.lookup('rename4','rename')}
 <pre><code>let x = 1 in          // binding A
 let y = x + x in      // both uses select A
 let x = 1.5 in        // binding B
