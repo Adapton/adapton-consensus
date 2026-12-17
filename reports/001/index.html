@@ -259,7 +259,7 @@ native(a,b,k)=length(a)+length(b)&lt;=k ? sort!(vcat(a,b)) : blocked(a,b,k)</cod
 32768,5,16,3,8709017,1283667,2735794,4776472
 32768,5,4,0,2589217,1112718,1555565,3405533
 32768,5,2,1,1641118,1062980,2277219,3955163
-32768,5,8,2,6456855,1132614,2942703,4021989</code></pre></details><h2 id="check">8. A checklist for the next implementation <a href="#check" aria-label="Link to section">#</a></h2>
+32768,5,8,2,6456855,1132614,2942703,4021989</code></pre></details><p><a href="../002/#session">Report 002</a> applies the same session crossover calculation to type checking. <a href="../003/#sessions">Report 003</a> separates the cost of building the graph from the savings per edit in OCaml and Rust.</p><h2 id="check">8. A checklist for the next implementation <a href="#check" aria-label="Link to section">#</a></h2>
 <ol><li><strong>Establish agreement.</strong> Record the implementation revision, standard version and runtime. Check every output and normalized history, including operation counts and spans. Repeat after changing the engine.</li>
 <li><strong>Predict the work.</strong> Draw the affected path. Count comparisons, output writes and changed dependencies separately. Estimate how many bytes a cache hit must touch.</li>
 <li><strong>Preserve the controls.</strong> Keep input preparation, output retention, edit order, demand and verification consistent. Run an optimized native baseline. Add a fresh version of the same algorithm to separate reuse from algorithm choice.</li>

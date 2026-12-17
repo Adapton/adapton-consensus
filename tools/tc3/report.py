@@ -113,6 +113,7 @@ page=f'''{head}
 <p>We began with the pinned OCaml driver. It builds a persistent hash trie for the context after each definition. The versions share most of their structure. Inserting a binding still copies the path from root to leaf, and a projected lookup reads every node on that path. A program with 5,000 definitions uses depth 12. That means 8,191 initial cells and another 65,000 path cells before counting loop steps or checks.</p>
 <p><b>First experiment.</b> Subtract three levels. The empty tree shrinks to 1,023 cells and the insertion paths require 50,000 cells. More names now share a leaf. Across the grid the shallower trie often reduced build cost, but the repairs were faster in only ten configurations.</p>
 <p><b>Second experiment.</b> Keep the loop, chunk boundaries, named memoized checks and error cells. Change the value at each step from the entire environment to the type of that step’s binding. In this workload each reference has a unique earlier binder. Its name determines the destination cell without searching a context.</p>
+<p>When can a use keep pointing to that cell? <a href="../004/#scope">Report 004</a> follows a rename that preserves the target. <a href="../006/#gap">Report 006</a> shows a shadow that changes the target without changing the type.</p>
 <pre><code>let binding x : ty cell =
   cell_at (Loop.value_name (Symbol.text "defs") (Symbol.text ("def-" ^ x)))
 
