@@ -2,6 +2,11 @@
 import json
 from statistics import median
 
+def leaf_label(mean):
+ if mean <= 0 or mean & (mean - 1):
+  raise ValueError("Mean leaf size must be a power of two")
+ return f'B{mean.bit_length()-1}'
+
 def cumulative(panels,grids):
  data={}
  def add(key,rows):
@@ -10,14 +15,14 @@ def cumulative(panels,grids):
   data[key]={'Fresh':[first/1000,fresh/1000],**{k:[v['first']/1000,v['full']/1000] for k,v in rows.items()}}
  for shape in ['large','small']:
   for n in [4096,1024,256,64]:
-   add(f'OCaml · {shape} · {n:,}',{f'{name} B{b}':d[shape,n,m,k] for b,d in panels.items() for m,k,name in [('cache',6,'K6'),('cache',4,'K4'),('cache',2,'K2'),('cache',0,'K0'),('fine',0,'Fine')]})
+   add(f'OCaml · {shape} · {n:,}',{f'{name} {leaf_label(b)}':d[shape,n,m,k] for b,d in panels.items() for m,k,name in [('cache',6,'K6'),('cache',4,'K4'),('cache',2,'K2'),('cache',0,'K0'),('fine',0,'Fine')]})
  for l,lang in [('ml','OCaml'),('rs','Rust')]:
   for shape in ['large','shadow','scope']:
    add(f'{lang} · {shape} · 4,096 · depth sweep',{f'K{k} D{h}':g for (s,n,m,k),g in grids[l].items() if s==shape for h in [int(m.split('@')[1])]})
  return """<h3 id="cumulative">Crossover plots · How long has the user waited?</h3>
 <p><b>Y = AX + B.</b> At zero edits the user has already waited B milliseconds for the first result, including DCG setup when present. Every edit adds A milliseconds for repair and output, or for one fresh check. The lower line has delivered all answers in less total time. A dot marks equality with fresh checking in a group view, or equality between the two selected methods in a pair view. The table gives the first whole edit with a strict saving.</p>
-<p>Start with K6 and compare leaf sizes. Switch to a fixed leaf size to compare AST levels. B in the equation is an intercept. The curve label B32 means 32 bindings per leaf on average. D labels a fixed trie depth. Each panel uses its own measured first fresh check, pooled over configurations, so the intercept can differ slightly from the steady-state fresh cost assumed in §5. Straight lines project constant median edit costs beyond the 30 observed edits. They exclude user think time.</p>
-<p><b>Read the default plot.</b> For 4,096 large definitions in OCaml, fresh checking costs 5.36 + 3.49X ms. At K6, the 64-binding mean starts lower than the 32-binding mean (15.34 versus 18.96 ms), but adds more per edit (2.53 versus 2.14 ms). Both first beat fresh checking at edit 11. By edit 50 the 32-binding mean saves about 16 ms over the 64-binding mean. The table shows more precision. Crossover calculations use the underlying measurements.</p>
+<p>Start with K6 and compare leaf sizes. Switch to a fixed leaf size to compare AST levels. <b>K and B are base-2 exponents.</b> K6 targets 2⁶ = 64 definitions per AST chunk on average. Actual chunk sizes depend on the symbol levels. B5 means 2⁵ = 32 bindings per trie leaf on average. The four leaf settings B1, B3, B5 and B6 correspond to 2, 8, 32 and 64 bindings. D gives the trie depth in bits. In the cost equation, B is the initial time in milliseconds. Each panel uses its own measured first fresh check, pooled over configurations, so the intercept can differ slightly from the steady-state fresh cost assumed in §5. Straight lines project constant median edit costs beyond the 30 observed edits. They exclude user think time.</p>
+<p><b>Read the default plot.</b> For 4,096 large definitions in OCaml, fresh checking costs 5.36 + 3.49X ms. At K6, B6 starts lower than B5 (15.34 versus 18.96 ms), but adds more per edit (2.53 versus 2.14 ms). Both first beat fresh checking at edit 11. By edit 50 B5 saves about 16 ms over B6. The table shows more precision. Crossover calculations use the underlying measurements.</p>
 <style>
 #cost-panel select{max-width:100%}
 #cost-panel .controls{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;font-size:.91em}

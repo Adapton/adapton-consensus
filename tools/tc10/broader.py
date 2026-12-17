@@ -1,5 +1,5 @@
 """Report 010. Rebuild the comparison from archived runs."""
-from cumulative import cumulative
+from cumulative import cumulative, leaf_label
 from stats import P,read,med,csv,gzip,defaultdict
 from charts import table,label,chart
 from math import log2
@@ -42,13 +42,13 @@ def curves(grids):
  for b in (2,8,32,64):
   panels[b]={(s,n,m,k):raw[s,n,m+'@'+str(b),k] for s in ['small','large'] for n in sizes for m,k,_,_ in series}
  out="""<h3 id="lines">Do all the speedup curves move down?</h3>
-<p>Repeat the original OCaml graph-only plot with Fine and four AST levels. This time hold the mean number of distinct bindings per leaf fixed as the program grows. For N definitions and mean B, set D = log₂(N/B) before construction. B describes the final map. It never triggers a split. Each size and shape uses one fresh baseline pooled across the four panels. Moving down means slower repair. The speedup plots exclude output and setup. Each companion plot shows the initial cost including output. A lower line means slower repair on the first plot and cheaper construction on the second.</p>
+<p>Repeat the original OCaml graph-only plot with Fine and four AST levels. This time hold the mean number of distinct bindings per leaf fixed as the program grows. For N distinct names, B gives a mean of 2<sup>B</sup> bindings per leaf in the final map. Set D = log₂(N) − B before construction. For example, at N = 4,096, B5 gives D7 and 32 bindings per leaf on average. Occupancy never triggers a split. Each size and shape uses one fresh baseline pooled across the four panels. Moving down means slower repair. The speedup plots exclude output and setup. Each companion plot shows the initial cost including output. A lower line means slower repair on the first plot and cheaper construction on the second.</p>
 <p><b>The tradeoff.</b> At 64 bindings per leaf, 30 of 40 repair points fell below the two-binding baseline. Construction plus output got cheaper at 38 of 40 points. For 4,096 large definitions at K6, first demand fell from 66.6 to 15.3 ms. Graph repair speedup fell from 2.82× to 1.41×. The estimated output-inclusive payback was 29, 22, 11 and 11 edits in order of increasing leaf size. After 50 edits the 32-binding version took a projected 126 ms versus 142 ms for 64.</p>"""
  for b,d in panels.items():
   down=sum(v['editgraph']>panels[2][key]['editgraph'] for key,v in d.items())
-  out+=f'<h4>{b} bindings per leaf on average'+(f' · {down} of 40 points below baseline' if b!=2 else ' · baseline')+'</h4>'+speed('editgraph',d)+speed('first',d)
- out+='<details><summary>Graph repair times · µs per edit</summary>'+table('Bodies|N|Curve|Fresh|B2|B8|B32|B64',[[s,n,name,round(panels[2][s,n,m,k]['fresh'],1),*[round(d[s,n,m,k]['editgraph'],1) for d in panels.values()]] for s in ['small','large'] for n in sizes for m,k,name,_ in series])+'</details>'
- out+='<details><summary>Initial overhead and output-inclusive crossover · all 160 settings</summary>'+table('Bodies|N|Curve|B|Build ms|First output ms|Total ms|First / fresh|Repair + output µs|Payback edits',[[s,n,name,b,round(v['build']/1000,3),round(v['output']/1000,3),round(v['first']/1000,3),round(v['first']/v['fresh'],1),round(v['full'],1),v['measured'] if v['measured'] is not None else '—'] for s in ['small','large'] for n in sizes for m,k,name,_ in series for b,d in panels.items() for v in [d[s,n,m,k]]])+'</details>'
+  out+=f'<h4>{leaf_label(b)} · {b} bindings per leaf on average'+(f' · {down} of 40 points below baseline' if b!=2 else ' · baseline')+'</h4>'+speed('editgraph',d)+speed('first',d)
+ out+='<details><summary>Graph repair times · µs per edit</summary>'+table('Bodies|N|Curve|Fresh|'+'|'.join(map(leaf_label,panels)),[[s,n,name,round(panels[2][s,n,m,k]['fresh'],1),*[round(d[s,n,m,k]['editgraph'],1) for d in panels.values()]] for s in ['small','large'] for n in sizes for m,k,name,_ in series])+'</details>'
+ out+='<details><summary>Initial overhead and output-inclusive crossover · all 160 settings</summary>'+table('Bodies|N|Curve|Leaf setting|Build ms|First output ms|Total ms|First / fresh|Repair + output µs|Payback edits',[[s,n,name,leaf_label(b),round(v['build']/1000,3),round(v['output']/1000,3),round(v['first']/1000,3),round(v['first']/v['fresh'],1),round(v['full'],1),v['measured'] if v['measured'] is not None else '—'] for s in ['small','large'] for n in sizes for m,k,name,_ in series for b,d in panels.items() for v in [d[s,n,m,k]]])+'</details>'
  return cumulative(panels,grids),out
 
 def comparison():
