@@ -8,27 +8,28 @@ def frame(p,h,title,content):
 def fig(svg,caption):
  return '<figure style="overflow-x:auto"><div style="min-width:640px;font:14px system-ui;fill:var(--ink,currentColor)">'+svg.replace('class="small"','style-placeholder').replace('style-placeholder style="','style="font-size:14px;').replace('style-placeholder','style="font-size:14px"')+'</div><figcaption>'+caption+'</figcaption></figure>'
 def key(p):
- o=txt(20,30,'Nodes and states',True)+txt(375,30,'Actions',True)
+ o=txt(20,32,'Nodes and annotations',True)+txt(250,32,'Action',True)+txt(535,32,'Unsignaled',True)+txt(665,32,'Signaled',True)
  o+=D.thunk(38,66,'Thunk',side=True)+D.cell(38,108,'Cell',side=True)+D.thunk(38,150,'Created, still lazy',side=True,state='lazy')
- o+=D.cell(38,192,'Changed cell',side=True,state='changed')+D.thunk(38,234,'Thunk under repair',state='repair',side=True)
- for i,(k,s) in enumerate([('get','get · read a cell'),('force','force · demand a thunk'),('put','put · create or update a named node'),('putForce','putForce · create and demand'),('get','Signaled get · check the previous read')]):
-  y=66+42*i
-  o+=D.edge(p,375,y,458,y,k,'signaled' if i==4 else None)+txt(475,y+5,s)
- return frame(p,268,'Replayground action and state key',o)
+ o+=D.cell(38,192,'Changed cell*',side=True,highlight_edit=True)+D.thunk(38,234,'Thunk under repair',state='repair',side=True)
+ for i,(k,s) in enumerate(D.WORDS.items()):
+  y=72+i*52
+  o+=txt(250,y-2,k,True)+txt(250,y+16,s)
+  o+=D.edge(p,535,y,620,y,k)+D.edge(p,665,y,750,y,k,'signaled')
+ o+=txt(20,280,'* The outer square marks an edit in the illustration. Only edges carry signal states in the DCG.')
+ return frame(p,300,'DCG key with unsignaled and signaled actions',o)
 def lookup(p,mode='shadow'):
  o=''
  for i in range(2):
   x=18+i*385
   o+=txt(x,28,('Before the edit' if not i else {'shadow':'After removing the inner x','rename':'After renaming x to z','wrap':'After editing the module'}[mode]),True)
   repair='repair' if i else None
-  change='changed' if i else None
   o+=D.thunk(x+25,130,'check w' if mode!='wrap' else 'check item',state=repair)
   for j in range(2):
    y=76+108*j
    o+=D.edge(p,x+36,130+(1 if j else -1)*4,x+161,y,'get','signaled' if i and not j and mode=='shadow' else None)
    if mode=='shadow':label=['lookup x = B' if not i else 'lookup x = A','B · Float' if not i else 'A · Int'][j]
    else:label=['lookup x = A' if not i else 'lookup z = A','A · Int'][j]
-   o+=D.cell(x+173,y,label,side=True,state=change if not j and mode=='shadow' else None)
+   o+=D.cell(x+173,y,label,side=True,highlight_edit=i and not j and mode=='shadow')
   o+=txt(x,240,('Same text, new target' if mode=='shadow' else 'New text, same target') if i else 'Two reads in one analysis')
  return fig(frame(p,260,'One analysis reads a lookup and the selected entry',o),'A blue circle is a thunk. Each thin blue arrow reads a green cell. '+('A is the outer binder and B the inner one. The magenta read signals a possible change. The brown ring marks repair. The new dependency now ends at A.' if mode=='shadow' else 'A is the stable binder ID. The spelling changes, so the repaired thunk reads a different lookup cell. Both lookups select the same stable binder A.'))
 def tree(p):
@@ -37,7 +38,7 @@ def tree(p):
   o+=D.edge(p,a,b+13,c,d-14,k,'signaled' if state else None)
  o+=D.thunk(235,65,'root',side=True,state='repair')+D.thunk(110,135,'left',side=True,state='repair')+D.thunk(360,135,'right',side=True)
  for i,(x,l) in enumerate(zip([55,165,305,415],['0 · x','1 · shadow','2 · y','3 · empty'])):
-  o+=D.cell(x,217,l,state='changed' if i==1 else None)
+  o+=D.cell(x,217,l,highlight_edit=i==1)
  for i,s in enumerate(['An insertion fills position 1.','The left thunk reads that cell.','The root demands the left thunk.','The right result can stay cached.']):o+=txt(500,64+i*23,s)
  o+=D.edge(p,500,171,548,171,'get')+txt(561,176,'get · read')+D.edge(p,500,201,548,201,'force')+txt(561,206,'force · demand')+D.edge(p,500,231,548,231,'force','signaled')+txt(561,236,'signaled force')
  return fig(frame(p,268,'Sparse reduction after one gap is filled',o),'Schematic of one reduction. The magenta path marks potentially stale observations. Brown rings mark repair. A matching result can stop propagation. Readers redirected by shadowing can also change other leaves. Actual tree shape depends on the position names.')
@@ -45,7 +46,7 @@ def loop(p):
  o=txt(18,28,'Inside one loop step',True)+txt(420,28,'Actions in this view',True)
  o+=D.thunk(56,87)+D.thunk(247,87)+txt(38,65,'step')+txt(212,65,'analyze w')+D.cell(56,218,'entry w')+D.cell(247,218,'lookup x')+D.cell(365,218,'entry x')
  o+=D.edge(p,69,87,234,87,'putForce')+D.edge(p,56,101,56,206,'put')+D.edge(p,247,101,247,206,'get')+D.edge(p,258,96,360,205,'get')
- o+=D.legend(p,420,70,kinds=('putForce','put','get'),step=42).replace('put, then force: the memo idiom','putForce · name and demand').replace('put: a node made, named','put · publish an entry').replace('get: a cell read','get · read a cell')
+ o+=D.legend(p,420,70,kinds=('putForce','put','get'),step=42)
  return fig(frame(p,270,'Loop step publishes a binding after demanding its analysis',o),'The step names and demands a memoized analysis. The analysis reads two cells. The step publishes the resulting entry for downstream users. Arrows start at the actor. They do not show the direction in which values flow.')
 def boundary(p,mode):
  label,one,two,cap={
@@ -62,7 +63,7 @@ def boundary(p,mode):
 if __name__=='__main__':
  p=Path(__file__).resolve().parents[1]/'standard'/'dcg-key.svg'
  svg=key('standard-key')
- p.write_text(svg.replace('<title>','<rect width="780" height="268" fill="white"/><g font-family="sans-serif" font-size="14" fill="#232831"><title>').replace('</svg>','</g></svg>')+'\n')
+ p.write_text(svg.replace('<title>','<rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="14" fill="#232831"><title>').replace('</svg>','</g></svg>')+'\n')
 def cutoff(p):
  o=txt(18,28,'A literal changes, the exported type stays Int',True)
  o+=D.thunk(56,120,'check a',state='repair')+D.cell(265,120,'entry a · Int')+D.thunk(501,120,'check b')+D.cell(690,120,'lookup a')
@@ -78,7 +79,7 @@ def gap(p):
   o+=txt(x+16,26,title,True)
   for j,label in enumerate(['x = 1','x = 2' if i else 'empty','y = x','empty']):
    u=x+45+94*j
-   o+=txt(u-19,60,'slot '+str(j))+txt(u-19,81,label)+D.cell(u,105,'',state='changed' if i and j==1 else None)
+   o+=txt(u-19,60,'slot '+str(j))+txt(u-19,81,label)+D.cell(u,105,'',highlight_edit=i and j==1)
   target=x+(139 if i else 45)
   o+=D.edge(p,x+222,179,target+5,119,'get')
   o+=D.thunk(x+233,186,'check y',side=True,state='repair' if i else None)

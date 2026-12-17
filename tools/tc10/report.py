@@ -32,7 +32,7 @@ def argument():
         o+=txt(x,60,'Same step and destination names')
         o+=D.edge(p,x+45,124,x+160,124,'put')
         o+=D.edge(p,x+299,124,x+186,124,'get','signaled' if i else None)
-        o+=D.thunk(x+32,124,'step A')+D.cell(x+173,124,'A · /00',state='changed' if i else None)
+        o+=D.thunk(x+32,124,'step A')+D.cell(x+173,124,'A · /00',highlight_edit=bool(i))
         o+=D.thunk(x+312,124,'step B',state='repair' if i else None)
         o+=txt(x+131,96,'x · '+kind,True)
         o+=txt(x+80,108,'put')+txt(x+219,108,'signaled get' if i else 'get')
