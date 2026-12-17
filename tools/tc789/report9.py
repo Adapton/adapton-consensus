@@ -29,13 +29,13 @@ page(9,'Which parts of a Hazel edit can the browser reuse?','Project snapshots, 
 'On nine Petri-net functions, the block checker took 7.40 ms for a token edit. Wrapping them in one binding raised that to 121.05 ms. A second test records 80 keyboard events and separates checking from the wait for frames.',
 f'''<aside><p>In the Petri-net example, <b>the way we expose functions to the checker matters more than which checker we use</b>. With nine separately visible functions, warm DefStatics took 4.80 ms and the block checker took 7.40 ms. With the same chain inside one binding, they took 110.10 and 121.05 ms.</p></aside>
 <figure>{chart()}<figcaption>Figure 1. Median checking time over 12 token edits in each representation. Both checkers receive the same term within one run. The extra enclosing let changes the program shape for both.</figcaption></figure>
-<h2>1. How much code lives inside one item?</h2>
+<h2 id="items">1. How much code lives inside one item?</h2>
 <p>We took the nine definitions in <code>petri-net/rules/Common.hz</code>, converted member separators to nested lets and ended the expression with <code>fire</code>. We replaced the first zero in <code>nth</code> with two, then undid the edit, six times. A second page bound the same expression to <code>example</code> and returned it. Both pages used Hazel’s actual per-item statics.</p>
 {draw.boundary('nine-boundary','browser')}
 {table(header,[body(k) for k in ['Functions','Functions wrapped']])}
 <p class="legend">Table 1. Input includes the token edit and incremental term construction. DS means DefStatics. The cold check starts from scratch. DCG means the block driver in <a href="../007/">Report 007</a>. Heap change is for the page as a whole. The module’s external names may be unresolved in isolation.</p>
 <p>With nine visible items the driver can reuse the other eight. With one item the memo boundary surrounds the whole chain. Merely choosing smaller blocks cannot subdivide the contents of a single item. The enclosing expression also changes how Hazel computes statics, so this is a comparison of two integration choices.</p>
-<h2>2. What happens after a keypress?</h2>
+<h2 id="keys">2. What happens after a keypress?</h2>
 <p>We recorded a second experiment in a textarea containing the nine-function chain. Playwright selects the digit and presses 2, then 0, ten times per page. Each input calls Hazel’s token editor and checker and updates a status line. We ran four new pages in the order DefStatics, blocks, blocks, DefStatics. A fresh check runs outside the timers after every event.</p>
 {table('Checker|Term p50|Term p95|Check p50|Check p95|Frames p50|Frames p95|Heap 1|Heap 2',[keyboard(m) for m in ('ds','dcg')])}
 <p class="legend">Table 2. Milliseconds across 40 keypresses per checker. The 95th percentile uses nearest rank. The two heap columns show changes in MiB from just after setup through the final validation, with forced garbage collection at both boundaries.</p>

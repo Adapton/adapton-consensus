@@ -11,6 +11,7 @@ For an illustration of DCG behavior, the optional guide in standard/README.md an
 tools/dcg_figures.py share Replayground’s node shapes, arrowheads and action colors.
 Use page-unique SVG IDs, including in the first figure shared with the index.
 
+For live drafts set "wip": true in the series entry and show the same status on the report.
 To add a report: put its page at reports/NNN/index.html, add its entry to reports/series.json, push to main.
 """
 import html, json, os, re, shutil, sys
@@ -32,8 +33,9 @@ for r in sorted(series, key=lambda r: -r["n"]):
     fig = re.search(r"<svg\b.*?</svg>", open(page, encoding="utf-8").read(), re.S)
     thumb = f'<a class="thumb" href="{nnn}/" tabindex="-1" aria-hidden="true">{fig.group(0)}</a>' if fig else ""
     e = html.escape
+    status = ' · <span class="wip">work in progress</span>' if r.get("wip") else ""
     cards.append(
-        f'<article>{thumb}<div><p class="meta">Report {r["n"]} · {e(r["kind"])} · {e(r["date"])}</p>'
+        f'<article>{thumb}<div><p class="meta">Report {r["n"]} · {e(r["kind"])} · {e(r["date"])}{status}</p>'
         f'<h2><a href="{nnn}/">{e(r["title"])}</a></h2><p class="sub">{e(r["subtitle"])}</p>'
         f'<p>{e(r["blurb"])}</p></div></article>')
 
@@ -54,6 +56,7 @@ article h2{font-size:1.35em;line-height:1.25;margin:0 0 4px}article p{margin:6px
 .thumb{display:block;border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--bg)}
 .thumb svg{width:100%;display:block}.thumb svg text{fill:var(--muted);font:13px system-ui}
 @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:1.72em}}
+.wip{color:#b45309;font-weight:600}@media(prefers-color-scheme:dark){.wip{color:#f2cc60}}
 </style></head><body><main>
 <p class="meta"><a href="https://github.com/Adapton/adapton-consensus">Adapton consensus</a> · Implementation notes</p>
 <h1>Adapton implementation notes</h1>

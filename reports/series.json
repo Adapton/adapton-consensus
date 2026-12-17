@@ -50,10 +50,10 @@
   {
     "n": 7,
     "title": "What happens when the next gap is full?",
-    "subtitle": "Editable blocks, repeated insertions and the cost of making room",
+    "subtitle": "Editable chunks, repeated insertions and the cost of making room",
     "date": "2026-12-16",
     "kind": "Implementation report",
-    "blurb": "Repeated insertion at one location exhausted the sparse traversal’s gaps. We compared a global rebuild with five block capacities, timed the slowest edits and checked every result against cold DefStatics."
+    "blurb": "Repeated insertion at one location exhausted the sparse traversal’s gaps. We compared a global rebuild with five chunk capacities, timed the slowest edits and checked every result against cold DefStatics."
   },
   {
     "n": 8,
@@ -70,5 +70,14 @@
     "date": "2026-12-16",
     "kind": "Implementation report",
     "blurb": "On nine Petri-net functions, the block checker took 7.40 ms for a token edit. Wrapping them in one binding raised that to 121.05 ms. A second test records 80 keyboard events and separates checking from the wait for frames."
+  },
+  {
+    "n": 10,
+    "wip": true,
+    "title": "How many times should a chunk read a trie node?",
+    "subtitle": "Chunk-local caching in hash_trie and loop for incremental typing and evaluation",
+    "date": "2026-12-17",
+    "kind": "Implementation study",
+    "blurb": "Read a trie node when an AST step first needs it, cache it through the rest of the chunk and write each changed path once at exit. Explore AST level and trie depth together in OCaml and Rust, including edits that redirect thousands of reads."
   }
 ]

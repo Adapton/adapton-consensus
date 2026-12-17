@@ -11,6 +11,10 @@ Every output matched the independent oracle. Substituting a stale target for one
 use in all three outputs failed comparison even with unchanged types and histories.
 The prior fixtures and secondary members' versions are unchanged.
 
+The proposed general chunking matrix checks 99 observations against the
+scope oracle. The Python model passes. Core matrix drivers and matching
+graph histories are pending. See [the adoption plan](V6-ROLLOUT.md).
+
 ## 17. 2026-12-16 · Version 5 adds two rename histories
 
 The unchanged [pins](versions.json) for OCaml `be22adc835`, Rust `0f490c5909` and Lean
