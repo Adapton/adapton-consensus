@@ -6,7 +6,7 @@ Agreement means: the same items, in the same order, with the same identities (no
 ids; meta-times) and the same shape (event kinds and fields; a node's kind, trace, space and the meta-time of its
 result; an edge's source, target, action kind and meta-times). What each language shows of a value or a thunk body is
 set aside: each language has its own notion of functions and values. An edge's status is compared where both logs
-have it (Fumola's IntoJSON leaves it out).
+have it. Fumola exports it starting with its v6 adapter.
 
 The outputs: every implementation's sorted output after each force must equal the others', and a sort from scratch of
 the input as edited so far (the input made again here, as randomInput makes it).
@@ -221,7 +221,9 @@ def compare(ex, d):
     report.append("")
     for i, a in enumerate(present):
         for b in present[i + 1:]:
-            with_status = "fumola" not in (a, b)
+            with_status = "fumola" not in (a, b) or any(
+                "status" in item["edge"] for item in parts["fumola"]["edges"]
+            )
             pair = {}
             for part in ("events", "nodes", "edges"):
                 xa = parts[a][part] if part != "edges" else [edge(e, with_status) for e in parts[a][part]]

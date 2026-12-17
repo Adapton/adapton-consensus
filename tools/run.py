@@ -85,6 +85,13 @@ all_ok, reports, summaries, lagging = True, [], [], {}
 for ex in EXS:
     d = os.path.join(a.out, ex["name"]); os.makedirs(d, exist_ok=True)
     if ex.get("kind") in ("rename", "scope"):
+        if a.fumola:
+            from pathlib import Path
+            import portable, runpy
+            driver = Path(a.fumola) / "tools/check-v6.py"
+            if driver.exists():
+                (Path(d) / "program").write_text(portable.history(ex))
+                runpy.run_path(str(driver))["run"](Path(d))
         if ex["kind"] == "scope":
             args = [",".join(ex["states"]), str(ex["k"])]
             driver = "Scope.lean"

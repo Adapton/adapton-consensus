@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "0833eb2440a22adca5338ebdffb31df7e13118ae",
-    "note": "main at Adapton/fumola#167's merge: the merge sort on the list tree (standard version 4), with #166's readability review"
+    "commit": "9e48529a83f9c006c1240b9e769f5ea5c7bb4d5c",
+    "note": "Adapton/fumola#169 tested head, with native v6 programs and edge status export"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
