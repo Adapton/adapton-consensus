@@ -34,29 +34,7 @@ It checks experiment outputs separately against from-scratch results.
 
 ## Adapton implementation notes
 
-**[Adapton implementation notes](https://adapton.github.io/adapton-consensus/reports/)** is a numbered series of
-reports on implementing Adapton: what the members measure, where their time goes, and what the next
-implementation should check. The series page lists every report, newest first.
-
-[Report 009 · Which parts of a Hazel edit can the browser reuse?](https://adapton.github.io/adapton-consensus/reports/009/) replays project revisions and keyboard events in Chromium.
-
-[Report 008 · One analysis, 1,024 summaries](https://adapton.github.io/adapton-consensus/reports/008/) compares root diagnostics, one suffix and complete editor summaries.
-
-[Report 007 · What happens when the next gap is full?](https://adapton.github.io/adapton-consensus/reports/007/) tests five block capacities against sparse traversal and warm DefStatics. [Measurements and reproduction for all three reports](tools/tc789/).
-
-[Report 006 · Keeping the traversal tree across scope changes](https://adapton.github.io/adapton-consensus/reports/006/) compares sparse traversal with rebuilding and warm DefStatics. [Measurements and reproduction](tools/tc6/).
-
-[Report 005 · When a use changes its binding](https://adapton.github.io/adapton-consensus/reports/005/) compares per-name operation histories and DefStatics for scope changes. [Measurements and reproduction](tools/tc5/).
-
-[Report 004 · How much of a type checker should change after a rename?](https://adapton.github.io/adapton-consensus/reports/004/) compares incremental scope indexes in Hazel. [Measurements and reproduction](tools/tc4/).
-
-[Report 003 · What does a type checker need to remember?](https://adapton.github.io/adapton-consensus/reports/003/) measures 90-edit sessions in OCaml and Rust. [Reproduce the Core study](tools/tc3/).
-
-[Report 002 · When does incremental type checking pay?](https://adapton.github.io/adapton-consensus/reports/002/) compares the standard’s toy checker across nine ports. The [benchmark and raw measurements](tools/tc2/) separate single-edit savings from repayment of the initial graph.
-
-Each report is one standalone page, `reports/NNN/index.html`, listed in [reports/series.json](reports/series.json);
-[tools/make_report_site.py](tools/make_report_site.py) says how to add one. The reports' timing experiments are
-separate from the consensus checks.
+[Browse the report index](https://adapton.github.io/adapton-consensus/reports/)
 
 ## Illustrating a DCG
 
