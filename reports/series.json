@@ -50,10 +50,10 @@
   {
     "n": 7,
     "title": "What happens when the next gap is full?",
-    "subtitle": "Editable blocks, repeated insertions and the cost of making room",
+    "subtitle": "Editable chunks, repeated insertions and the cost of making room",
     "date": "2026-12-16",
     "kind": "Implementation report",
-    "blurb": "Repeated insertion at one location exhausted the sparse traversal’s gaps. We compared a global rebuild with five block capacities, timed the slowest edits and checked every result against cold DefStatics."
+    "blurb": "Repeated insertion at one location exhausted the sparse traversal’s gaps. We compared a global rebuild with five chunk capacities, timed the slowest edits and checked every result against cold DefStatics."
   },
   {
     "n": 8,

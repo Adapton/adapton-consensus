@@ -49,7 +49,7 @@ def loop(p):
  return fig(frame(p,270,'Loop step publishes a binding after demanding its analysis',o),'The step names and demands a memoized analysis. The analysis reads two cells. The step publishes the resulting entry for downstream users. Arrows start at the actor. They do not show the direction in which values flow.')
 def boundary(p,mode):
  label,one,two,cap={
- 'block':('A block splits','[ a   b   c   d ]','[ a   b ]   [ x   c   d ]','Position handles move into new leaves. The analysis of d still reads the entry for c. Splitting alone does not require a new binding identity.'),
+ 'block':('A chunk splits','[ a   b   c   d ]','[ a   b ]   [ x   c   d ]','Position handles move into new leaves. The analysis of d still reads the entry for c. Splitting alone does not require a new binding identity.'),
  'summary':('Demand a suffix','[ a   b ]   [ c   d ]','                [ c   d ]','The query combines cached ranges. The description on the left represents host data, not another set of DCG nodes. A request for every elaborated suffix still has to produce those results.'),
  'browser':('Module as one item','[ scene containing many lets ]','[ one edited scene ]','The browser experiment wraps the scene in one binding. The outer reader sees one entry. Rechecking the body inside that binding can still be expensive.')}[mode]
  o=txt(20,28,label,True)+txt(412,28,'DCG excerpt',True)+txt(22,80,one)+txt(22,143,two)
@@ -70,3 +70,17 @@ def cutoff(p):
  o+=txt(100,99,'put · same entry')+txt(323,99,'get · unchanged')+txt(529,99,'get · same ID')
  o+=txt(18,191,'A summary can still contain the new literal even when the next type check is reusable.')
  return fig(frame(p,213,'Stable binding read after changing a literal',o),'Simplified dependencies for let a = 1 followed by let b = a + 2. The repair ring is on the producer. The thin double head marks publication. Both reads point back to cells. The entry stayed equal, so neither read is marked as signaled. In the driver, publication happens immediately after the memo returns.').replace('check a','step a')
+
+def gap(p):
+ o=''
+ for i,title in enumerate(['Before · two definitions','After · the same four cells']):
+  x=390*i
+  o+=txt(x+16,26,title,True)
+  for j,label in enumerate(['x = 1','x = 2' if i else 'empty','y = x','empty']):
+   u=x+45+94*j
+   o+=txt(u-19,60,'slot '+str(j))+txt(u-19,81,label)+D.cell(u,105,'',state='changed' if i and j==1 else None)
+  target=x+(139 if i else 45)
+  o+=D.edge(p,x+222,179,target+5,119,'get')
+  o+=D.thunk(x+233,186,'check y',side=True,state='repair' if i else None)
+  o+=txt(x+17,226,'y reads slot '+('1' if i else '0')+' and still has type Int.')
+ return fig(frame(p,245,'A shadow changes which x the check of y reads',o),'A simplified DCG. Squares show binding cells and circles show checks. The get arrow points from the check to the binding it reads. Magenta marks the changed input and the brown ring marks repair. The lookup index and intermediate calls are omitted.')
