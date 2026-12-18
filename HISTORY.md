@@ -2,6 +2,26 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 22. 2026-12-18 · All thirteen members reproduce v7
+
+The [v7 standard](https://github.com/Adapton/adapton-consensus/pull/43) covers eight manifest histories and 167 bounded grid histories, including 12 for [n-ary hash tries](standard/general-chunking.md#n-ary-hash-tries). The grid checks 4,831 demands per implementation. These results establish agreement on the prescribed workloads. The native [OCaml map API](https://github.com/Adapton/adapton-ml/pull/16) is a separate implementation choice.
+
+| Implementation | Merged revision | Conformance check |
+|---|---|---|
+| [OCaml #16](https://github.com/Adapton/adapton-ml/pull/16) | [`6da5ea2088`](https://github.com/Adapton/adapton-ml/commit/6da5ea2088f623fa39d5be562fad0e7fc17f6d06) | [Passed](https://github.com/Adapton/adapton-ml/actions/runs/50349673938) |
+| [Rust #10](https://github.com/Adapton/adapton-rs/pull/10) | [`09c9649a2d`](https://github.com/Adapton/adapton-rs/commit/09c9649a2de0822f3197c5cb7bb4ace02d815da8) | [Passed](https://github.com/Adapton/adapton-rs/actions/runs/50349241907) |
+| [Lean 4 #9](https://github.com/Adapton/adapton-lean/pull/9) | [`ba15d5cd73`](https://github.com/Adapton/adapton-lean/commit/ba15d5cd734a679c44ac5dc74919dc0c075fb938) | [Passed](https://github.com/Adapton/adapton-lean/actions/runs/50349232203) |
+| [Fumola (interpreter in Rust) #171](https://github.com/Adapton/fumola/pull/171) | [`22827a47f1`](https://github.com/Adapton/fumola/commit/22827a47f128ab297dac3bf4a40efe09394cae57) | [Passed](https://github.com/Adapton/fumola/actions/runs/50348069330) |
+| [Haskell #7](https://github.com/Adapton/adapton-hs/pull/7) | [`29b0b32d24`](https://github.com/Adapton/adapton-hs/commit/29b0b32d24a7c32d26bf9cece2cdbd1163a834c6) | [Passed](https://github.com/Adapton/adapton-hs/actions/runs/50348042301) |
+| [Racket #7](https://github.com/Adapton/adapton-rkt/pull/7) | [`42a828b9f6`](https://github.com/Adapton/adapton-rkt/commit/42a828b9f68d4b16579c21101e057d013c06d53f) | [Passed](https://github.com/Adapton/adapton-rkt/actions/runs/50348317992) |
+| [Motoko #7](https://github.com/Adapton/adapton-mo/pull/7) | [`eeb6e4be8d`](https://github.com/Adapton/adapton-mo/commit/eeb6e4be8dfb071fb4ca88e7df1863dca3413ad0) | [Passed](https://github.com/Adapton/adapton-mo/actions/runs/50348206980) |
+| [TypeScript #8](https://github.com/Adapton/adapton-ts/pull/8) | [`dd12010ffc`](https://github.com/Adapton/adapton-ts/commit/dd12010ffcb51251e9f62d9772086bae5a718d21) | [Passed](https://github.com/Adapton/adapton-ts/actions/runs/50348435085) |
+| [Python #10](https://github.com/Adapton/adapton-py/pull/10) | [`b5806a1949`](https://github.com/Adapton/adapton-py/commit/b5806a19494b14e780e0a0822e0961e61e8393d1) | [Passed](https://github.com/Adapton/adapton-py/actions/runs/50348172553) |
+| [Scala #6](https://github.com/Adapton/adapton-scala/pull/6) | [`9b4d0437a1`](https://github.com/Adapton/adapton-scala/commit/9b4d0437a1f94776273b80f42222eaafed78fd36) | [Passed](https://github.com/Adapton/adapton-scala/actions/runs/50348345367) |
+| [Swift #6](https://github.com/Adapton/adapton-swift/pull/6) | [`1632f74c03`](https://github.com/Adapton/adapton-swift/commit/1632f74c036a41b5b0588b33caec46b857846a93) | [Passed](https://github.com/Adapton/adapton-swift/actions/runs/50348306257) |
+| [Julia #8](https://github.com/Adapton/adapton-jl/pull/8) | [`8035a9abdf`](https://github.com/Adapton/adapton-jl/commit/8035a9abdf51dbb3a485e3cf3ce0455bcd40f28e) | [Passed](https://github.com/Adapton/adapton-jl/actions/runs/50348186106) |
+| [Elixir #7](https://github.com/Adapton/adapton-ex/pull/7) | [`b12e7e39e6`](https://github.com/Adapton/adapton-ex/commit/b12e7e39e6679f351691c0c599a51cc829d6aa43) | [Passed](https://github.com/Adapton/adapton-ex/actions/runs/50348005757) |
+
 ## 21. 2026-12-18 · Version 7 · N-ary hash tries
 
 [Report 017](https://adapton.github.io/adapton-reports/017/#continuum) motivates an independent choice of branch width. Traversing multiple bits inside one cell removes intermediate reads and publications. Histories can therefore differ between layouts. Each implementation must reproduce the same normalized events, nodes and edges for each specified layout and return the fresh result after every edit.
