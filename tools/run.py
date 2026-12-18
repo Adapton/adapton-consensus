@@ -200,8 +200,14 @@ if a.standard and not a.only and int(open(os.path.join(a.standard, "VERSION")).r
         for m in selected:
             cmd.extend(["--"+m,getattr(a,m)])
         passed = subprocess.run(cmd).returncode == 0
+        counts = "155 histories and 4,499 demands"
+        if int(open(os.path.join(a.standard, "VERSION")).read()) >= 7:
+            cmd[cmd.index("--fixture") + 1] = os.path.join(a.standard, "fanout.json")
+            wide_passed = subprocess.run(cmd + ["--fanout"]).returncode == 0
+            passed = passed and wide_passed
+            counts = "167 histories and 4,831 demands"
         all_ok &= passed
-        grid_note = "General chunking · 155 histories and 4,499 demands per port · " + ("PASS" if passed else "FAIL")
+        grid_note = f"General chunking · {counts} per port · " + ("PASS" if passed else "FAIL")
         summaries.append({"name":"general-chunking","ports":selected,"agree":passed})
 
 versions = json.load(open(os.path.join(ROOT, "versions.json")))

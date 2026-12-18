@@ -206,9 +206,9 @@ def verify(language, command, selected=(), batch=8):
     extra = {ex["name"]: ex for ex in manifest if ex["kind"] in ("scope", "rename")}
     if set(extra) != {"typecheck-scope", "typecheck-rename-8", "typecheck-rename-17"}:
         raise ValueError("incomplete manifest")
-    cases = {case[0]: case for case in grid.cases()}
-    fixtures = json.loads((root / "standard/grid.json").read_text())
-    if len(cases) != 155 or cases.keys() != fixtures.keys():
+    cases = {case[0]: case for case in grid.standard_cases()}
+    fixtures = grid.standard_fixtures()
+    if len(cases) != 167 or cases.keys() != fixtures.keys():
         raise ValueError("incomplete matrix")
     todo = [x for x in extra if not selected or x in selected]
     if not selected:
@@ -254,6 +254,6 @@ def verify(language, command, selected=(), batch=8):
         if start and start % 32 == 0:
             print(f"{language} checked {demands} grid demands", flush=True)
     if not selected:
-        if demands != 4499:
+        if demands != 4831:
             raise ValueError("incomplete demands")
         print(f"{language} passed {len(cases)} histories and {demands} grid demands")

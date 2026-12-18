@@ -98,6 +98,51 @@ def inputs(shape, demands):
     return states,[tc.statics([(x,e) for _,_,x,e in state]) for state in states]
 
 
+def fanout_cases():
+    for k in (0, 2):
+        yield f'wide-2-identity-K{k}', 'identity', k, 2, 11
+    for shape in ('large', 'scope'):
+        for policy in ('2', '3', '6', 'global', 'local'):
+            yield f'wide-{policy}-{shape}', shape, 2, 6, 31
+
+
+def standard_cases():
+    yield from cases()
+    yield from fanout_cases()
+
+
+def standard_fixtures():
+    fixtures = {}
+    for filename, count in [('grid.json', 155), ('fanout.json', 12)]:
+        data = json.loads((ROOT/'standard'/filename).read_text())
+        if len(data) != count or fixtures.keys() & data.keys():
+            raise ValueError(f'invalid fixture set in {filename}')
+        fixtures.update(data)
+    return fixtures
+
+
+def layout(depth, routes, policy, size):
+    # Width is fixed across demands, even when the visible bindings change.
+    widths = {}
+    def plan(path, names):
+        d = len(path)
+        if d == depth:
+            return
+        if policy in ('global', 'local'):
+            pop = size if policy == 'global' else len(names)
+            width = next((w for w in range(1, 6) if pop <= 8**w), 6)
+        else:
+            width = int(policy)
+        w = widths[path] = min(width, depth-d)
+        groups = {}
+        for x in names:
+            groups.setdefault(routes[x][:d+w], []).append(x)
+        for prefix, group in groups.items():
+            plan(prefix, group)
+    plan('', routes)
+    return widths
+
+
 class Body:
     def __init__(self):
         self.code = []
@@ -139,10 +184,17 @@ class Body:
                         old = op('S',old)
                 value = self.seq(vals)
             else:
-                children = [visit(path+bit,[x for x in keys if routes[x][len(path)]==bit],
-                                  None if init else op(side,old),init)
-                            for bit,side in [('0','F'),('1','S')]]
-                value = op('P',*children)
+                # Pair projections inside a wide node are pure. Only a
+                # complete digit crosses a cell boundary.
+                stop = len(path) + widths[path]
+                def pack(prefix, group, reg):
+                    if len(prefix) == stop:
+                        return visit(prefix, group, reg, init)
+                    return op('P', *(pack(prefix+bit,
+                                         [x for x in group if routes[x][len(prefix)] == bit],
+                                         None if init else op(side, reg))
+                                     for bit,side in [('0','F'),('1','S')]))
+                value = pack(path, keys, old)
             return op('W',f'node{start}_{path}',value)
 
         def read(path,ptr):
@@ -150,7 +202,7 @@ class Body:
                 cache[path] = op('G',ptr)
             return cache[path]
 
-        depth,routes = tree
+        depth,routes,widths = tree
         if defs is None:
             return op('W','rootI',visit('',sorted(routes),init=True))
         root = op('G',op('R','root'+prev))
@@ -158,9 +210,12 @@ class Body:
             if x in pending:
                 return pending[x]
             ptr,path = root,''
-            for bit in routes[x]:
-                ptr = op('F' if bit=='0' else 'S',read(path,ptr))
-                path += bit
+            while len(path) < depth:
+                bits = routes[x][len(path):len(path)+widths[path]]
+                ptr = read(path,ptr)
+                for bit in bits:
+                    ptr = op('F' if bit=='0' else 'S',ptr)
+                path += bits
             leaf = read(path,ptr)
             for name in sorted(routes):
                 if name==x:
@@ -219,9 +274,11 @@ def compile_case(case):
     keys = {item[2] for state in states for item in state if item}
     routes = {x:(format('xyzu'.index(x),'02b')[:d] if identity
                  else ''.join(str((_hash(x)>>i)&1) for i in range(d))) for x in keys}
+    policy = name.split('-')[1] if name.startswith('wide-') else '1'
+    widths = layout(d, routes, policy, len(states[0]))
     def body(state,start,end,prev):
         b = Body()
-        result = b.compile(state,start,end,prev,(d,routes),identity)
+        result = b.compile(state,start,end,prev,(d,routes,widths),identity)
         return ' '.join([str(start),str(result),*b.code])
     lines = [body(None,'I',0,None)]
     for turn,state in enumerate(states):

@@ -3,13 +3,13 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-All three Core and ten Secondary members reproduce **v6**. Each passed the eight manifest experiments and 155 bounded histories covering 4,499 additional demands. See the [recorded runs](HISTORY.md) and [rollout criteria](V6-ROLLOUT.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
+**v7** adds n-ary hash tries. Full checks cover the eight manifest experiments and 167 bounded histories covering 4,831 additional demands. See the [recorded runs](HISTORY.md) and [rollout criteria](V6-ROLLOUT.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
 
 | Member | Language | Group | Standard |
 |---|---|---|---|
-| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v6 |
-| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v6 |
-| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v6 |
+| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v7 |
+| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v7 |
+| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v7 |
 | [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v6 |
 | [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v6 |
 | [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v6 |
@@ -28,7 +28,7 @@ Each keeps a **history** in its history mode: every event, every node version an
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
 at each put, poke, get, force, end of an evaluation and re-evaluation). Each writes it in the JSON of Fumola's
 `IntoJSON` (`{ "events": [...], "nodes": [...], "edges": [...] }`). **Agreement** means the same items, in the same
-order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, and omits edge status in the eight historical manifest fixtures. The 155 grid fingerprints include edge status.
+order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, and omits edge status in the eight historical manifest fixtures. The 167 grid fingerprints include edge status.
 It checks experiment outputs separately against from-scratch results.
 
 ## Adapton implementation notes
@@ -47,7 +47,7 @@ item for item: the history, where each timed span begins and ends, and the engin
 
 **`typecheck-scope`** checks [binding identity across scope changes](SCOPE.md).
 Insert a same-type shadow, move it, retype it, then delete and restore bindings.
-The oracle checks each use even when the type stays the same. The [general chunking suite](standard/general-chunking.md) adds 155 required histories, including nine K/B settings for this trace and the bounded workloads from Reports 010 and 011. Each full Core check compares 4,499 additional demands. Timings never determine agreement.
+The oracle checks each use even when the type stays the same. The [general chunking suite](standard/general-chunking.md) adds 167 required histories, including nine K/B settings for this trace and the bounded workloads from Reports 010 and 011. Each full Core check compares 4,831 additional demands. Timings never determine agreement.
 
 **`typecheck-rename-8` and `typecheck-rename-17`** run [seeded refactorings](RENAME.md) with stable slots.
 Each edit replaces a binder and all its uses before one demand. The oracle checks the rewritten program and its statics.
