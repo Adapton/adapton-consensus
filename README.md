@@ -3,23 +3,23 @@
 **Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
 what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
 
-**v7** adds n-ary hash tries. Full checks cover the eight manifest experiments and 167 bounded histories covering 4,831 additional demands. See the [recorded runs](HISTORY.md) and [rollout criteria](V6-ROLLOUT.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
+All three Core and ten Secondary members reproduce **v7**, including the n-ary hash trie suite. Each passed eight manifest experiments and 167 bounded histories with 4,831 additional demands. See the [recorded runs](HISTORY.md) and [adoption process](WORKFLOW.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
 
 | Member | Language | Group | Standard |
 |---|---|---|---|
 | [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v7 |
 | [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v7 |
 | [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v7 |
-| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v6 |
-| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v6 |
-| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v6 |
-| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v6 |
-| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v6 |
-| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v6 |
-| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v6 |
-| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v6 |
-| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v6 |
-| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary | v6 |
+| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v7 |
+| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v7 |
+| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v7 |
+| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v7 |
+| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v7 |
+| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v7 |
+| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v7 |
+| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v7 |
+| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v7 |
+| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary | v7 |
 
 Lean 4 formalizes Adapton’s graphical semantics. Its executable evaluator produces histories for programs in
 its core calculus. Fumola is a language whose execution model is Adapton.
@@ -41,7 +41,7 @@ The standard includes an [optional visual language for agents and implementors](
 
 ## The experiments
 
-The standard is **version 6** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 18): eight experiments, named in
+The standard is **version 7** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 21): eight experiments, named in
 [`experiments.json`](experiments.json), each run by every Core member in the same steps, in the same order, and agreed on
 item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
 
