@@ -1,6 +1,6 @@
-# Version 6 · General chunking in two dimensions
+# Version 7 · General chunking and branch width
 
-This suite extends [the scope experiment](../SCOPE.md) with the two independent choices in [Report 010](https://adapton.github.io/adapton-reports/010/#cumulative). The eight manifest histories include the bespoke scope control. A separate grid adds 155 histories, each checked on every full Core run. Timing, crossover position and memory usage are outside conformance.
+This suite extends [the scope experiment](../SCOPE.md) with the two independent choices in [Report 010](https://adapton.github.io/adapton-reports/010/#cumulative). The eight manifest histories include the bespoke scope control. The original binary grid adds 155 histories, each checked on every full Core run. Timing, crossover position and memory usage are outside conformance.
 
 ## Inputs and cuts
 
@@ -39,7 +39,7 @@ The checker compares the lengths and SHA-256 of the compact JSON encoding of the
 
 ## N-ary hash tries
 
-Proposed extension for the next standard. [Report 017](https://adapton.github.io/adapton-reports/017/#continuum) finds that wide branches reduce path work on long dependency chains but can increase repair after scattered renames. Keep width independent of both AST chunk level K and total route length D. Binary routing is the default.
+[Report 017](https://adapton.github.io/adapton-reports/017/#continuum) finds that wide branches reduce path work on long dependency chains but can increase repair after scattered renames. Keep width independent of both AST chunk level K and total route length D. Binary routing is the default.
 
 * At a branch with d consumed bits choose a width w ≥ 1, clipped to D − d. One node selects among 2^w slots using the next w route bits in their existing order. A final partial digit uses only the remaining bits. D = 0 gives one leaf. Match the full spelling within a leaf.
 * Use a fixed width, or choose the smallest w in 1…6 with population ≤ 8^w, saturating at 6. Global population counts initial definition slots. Local population counts distinct routed spellings below the prefix in the fixture’s static key domain, including spellings introduced later. Freeze the plan before the first demand. The performance study uses initial keys for its local estimate. Neither policy requires a rescan during repair.

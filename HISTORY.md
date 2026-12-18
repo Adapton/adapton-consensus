@@ -2,6 +2,12 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 21. 2026-12-18 · Version 7 · N-ary hash tries
+
+[Report 017](https://adapton.github.io/adapton-reports/017/#continuum) motivates an independent choice of branch width. Traversing multiple bits inside one cell removes intermediate reads and publications. Histories can therefore differ between layouts. Each implementation must reproduce the same normalized events, nodes and edges for each specified layout and return the fresh result after every edit.
+
+[Core run](https://github.com/Adapton/adapton-consensus/actions/runs/50343877327) compared OCaml, Rust and Lean on 12 new histories and 332 demands per engine. The 155 v6 tapes and eight manifest histories are unchanged. The two grids now total 167 histories and 4,831 demands. The compiler supplies branch layouts to each engine. Conformance makes no claim about a port’s native map API or its performance.
+
 ## 20. 2026-12-17 · All thirteen members reproduce v6
 
 Each port passed the eight manifest experiments and 155 bounded histories

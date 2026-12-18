@@ -4,9 +4,9 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 ## General chunking
 
-A full Core run includes [155 bounded histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).
+A full Core run includes [155 binary histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).
 
-The [n-ary hash trie proposal](general-chunking.md#n-ary-hash-tries) adds a separate Core comparison across 12 layouts and workloads. The v6 fixtures remain unchanged.
+Version 7 adds [12 n-ary hash trie histories](general-chunking.md#n-ary-hash-tries) to each full check. Together the two grids cover 167 histories and 4,831 demands. The v6 fixtures remain unchanged.
 
 ## The top-level caller in performance mode
 

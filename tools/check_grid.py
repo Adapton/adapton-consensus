@@ -62,7 +62,7 @@ def main():
     parser.add_argument('--jobs',type=int,default=1)
     parser.add_argument('--out',type=Path)
     parser.add_argument('--fixture',type=Path)
-    parser.add_argument('--fanout',action='store_true',help='run the proposed wide trie suite')
+    parser.add_argument('--fanout',action='store_true',help='run the v7 wide trie suite')
     a = parser.parse_args()
     commands = {}
     for port,binary,tc in [('ocaml',a.ocaml,'typecheck.exe'),('rust',a.rust,'typecheck')]:

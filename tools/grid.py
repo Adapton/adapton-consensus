@@ -106,6 +106,21 @@ def fanout_cases():
             yield f'wide-{policy}-{shape}', shape, 2, 6, 31
 
 
+def standard_cases():
+    yield from cases()
+    yield from fanout_cases()
+
+
+def standard_fixtures():
+    fixtures = {}
+    for filename, count in [('grid.json', 155), ('fanout.json', 12)]:
+        data = json.loads((ROOT/'standard'/filename).read_text())
+        if len(data) != count or fixtures.keys() & data.keys():
+            raise ValueError(f'invalid fixture set in {filename}')
+        fixtures.update(data)
+    return fixtures
+
+
 def layout(depth, routes, policy, size):
     # Width is fixed across demands, even when the visible bindings change.
     widths = {}
