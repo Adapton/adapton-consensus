@@ -6,6 +6,18 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 A full Core run includes [155 bounded histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).
 
+The [n-ary hash trie proposal](general-chunking.md#n-ary-hash-tries) adds a separate Core comparison across 12 layouts and workloads. The v6 fixtures remain unchanged.
+
+## The top-level caller in performance mode
+
+`Here` stands for the external caller. In history mode, keep its edges so the history and its illustrations show which entries the caller named, read or forced. These edges complete the account of the execution.
+
+In performance mode, perform those same operations **without recording edges from Here**. The caller has no recorded thunk body, so change propagation can never re-evaluate it. When a demand enters a thunk, record that thunk’s dependencies normally, including dependencies created by nested demands.
+
+For example, suppose the caller forces T and T reads cell C. The history shows both actions. The performance graph keeps T’s `get` edge to C. Changing C signals that edge, and the next demand can repair T. A collector that needs to keep T reachable can track its identity separately from the reader index.
+
+Disabling history output alone can leave caller edges in the live graph. [Report 015](https://adapton.github.io/adapton-reports/015/#here) discusses this distinction. This clarification leaves the v6 history fixtures and comparison rules unchanged.
+
 ## Drawing a demanded computation graph
 
 This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its illustrations.
@@ -34,9 +46,11 @@ The conventions build on Replayground and the [Hazel Report 098 drawings](https:
 | `get` | Thin (1.5) | One filled | Blue `#0088aa` | Read a cell |
 | `force` | Thick (3.4) | One hollow | Blue `#0088aa` | Demand a thunk |
 | `put` | Thin (1.5) | Two filled | Teal `#008877` | Name a cell or thunk |
-| `putForce` | Widest (6) | Filled, then hollow | Teal core (3) inside blue | Name and demand a thunk, as in memoization |
+| `putForce`² | Widest (6) | Filled, then hollow | Teal core (3) inside blue | Name and demand a thunk, as in memoization |
 
-Draw from the actor to the node it acts on. Both heads of a double arrow point forward. A `putForce` contracts a `put` followed by a `force`. Read the heads in that order from source to target. The filled teal head comes first and the hollow blue head sits nearest the target.
+² `putForce` is a visual contraction of two consecutive actions, a `put` followed by a `force`. DCG edge lists record each action separately.
+
+Draw from the actor to the node it acts on. Both heads of a double arrow point forward. Read the heads in that order from source to target. The filled teal head comes first and the hollow blue head sits nearest the target.
 
 For example, if thunk T reads cell C, draw a thin single-headed arrow from T to C. Changing C may signal this edge. Keep the arrow pointing toward C. Signaling alone does not mean T ran again.
 

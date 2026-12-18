@@ -61,7 +61,8 @@ def main():
     parser.add_argument('--record',action='store_true',help='write a new fixture after all three agree')
     parser.add_argument('--jobs',type=int,default=1)
     parser.add_argument('--out',type=Path)
-    parser.add_argument('--fixture',type=Path,default=FIXTURE)
+    parser.add_argument('--fixture',type=Path)
+    parser.add_argument('--fanout',action='store_true',help='run the proposed wide trie suite')
     a = parser.parse_args()
     commands = {}
     for port,binary,tc in [('ocaml',a.ocaml,'typecheck.exe'),('rust',a.rust,'typecheck')]:
@@ -75,17 +76,19 @@ def main():
     if a.out:
         a.out=a.out.resolve()
         a.out.mkdir(exist_ok=True,parents=True)
-    cases=list(grid.cases())
-    if len(set(c[0] for c in cases))!=155 or sum(c[-1] for c in cases)!=4499:
+    fixture = a.fixture or (FIXTURE.with_name('fanout.json') if a.fanout else FIXTURE)
+    cases = list(grid.fanout_cases() if a.fanout else grid.cases())
+    count, demands = (12, 332) if a.fanout else (155, 4499)
+    if len(set(c[0] for c in cases))!=count or sum(c[-1] for c in cases)!=demands:
         raise ValueError('incomplete grid')
-    fixtures={} if a.record else json.loads(a.fixture.read_text())
+    fixtures={} if a.record else json.loads(fixture.read_text())
     if not a.record and (not all(isinstance(v,dict) for v in fixtures.values()) or set(fixtures)!={c[0] for c in cases}):
         raise ValueError('fixture set differs')
     with ProcessPoolExecutor(a.jobs) as pool:
         results=dict(pool.map(run_case,[(c,commands,a.out,None if a.record else fixtures[c[0]]) for c in cases]))
     if a.record:
-        FIXTURE.write_text(json.dumps(results,sort_keys=True,indent=1)+'\n')
-    print(f'{", ".join(commands)}: 155 histories, 4499 demands per port passed')
+        fixture.write_text(json.dumps(results,sort_keys=True,indent=1)+'\n')
+    print(f'{", ".join(commands)}: {count} histories, {demands} demands per port passed')
 
 
 if __name__=='__main__':

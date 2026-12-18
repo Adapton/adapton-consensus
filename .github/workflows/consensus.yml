@@ -148,6 +148,11 @@ jobs:
           FUMOLA=""; [ -x impl/fumola/target/release/fumola-eval ] && FUMOLA="--fumola impl/fumola"
           python3 tools/run.py --standard --secondary fumola --out out $FUMOLA --rust drivers/rust/target/release/consensus \
             --ocaml drivers/ocaml/_build/default/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
+      - name: Compare proposed n-ary trie histories across Core
+        run: |
+          python3 tools/check_grid.py --fanout --jobs 2 --out out/fanout \
+            --rust drivers/rust/target/release/consensus --ocaml drivers/ocaml/_build/default/consensus.exe \
+            --lean impl/adapton-lean/.lake/build/bin/adapton-lean
       - name: The report
         if: always()
         run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true

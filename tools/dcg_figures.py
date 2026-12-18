@@ -13,10 +13,11 @@ def key(p):
  o+=D.cell(38,192,'Changed cell*',side=True,highlight_edit=True)+D.thunk(38,234,'Thunk under repair',state='repair',side=True)
  for i,(k,s) in enumerate(D.WORDS.items()):
   y=72+i*52
-  o+=txt(250,y-2,k,True)+txt(250,y+16,s)
+  o+=txt(250,y-2,k+('†' if k=='putForce' else ''),True)+txt(250,y+16,s)
   o+=D.edge(p,535,y,620,y,k)+D.edge(p,665,y,750,y,k,'signaled')
  o+=txt(20,280,'* The outer square marks an edit in the illustration. Only edges carry signal states in the DCG.')
- return frame(p,300,'DCG key with unsignaled and signaled actions',o)
+ o+=txt(20,305,'† putForce is a visual contraction of a put followed by a force. DCG edge lists record each separately.')
+ return frame(p,325,'DCG key with unsignaled and signaled actions',o)
 def lookup(p,mode='shadow'):
  o=''
  for i in range(2):
