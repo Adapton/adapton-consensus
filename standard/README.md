@@ -2,6 +2,8 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
+See the [v8 direct counter proposal](counts-v8.md) for the pending interface and probe.
+
 ## General chunking
 
 A full Core run includes [155 binary histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).

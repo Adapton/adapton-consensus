@@ -2,6 +2,10 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## Proposed v8 · Direct signal and repair counts
+
+The [counter proposal](standard/counts-v8.md) adds four direct statistics and a six-window probe. Performance counting requires no history. The original history serialization remains unchanged. OCaml supplied the proposed rows. Core agreement is pending.
+
 ## 22. 2026-12-18 · All thirteen members reproduce v7
 
 The [v7 standard](https://github.com/Adapton/adapton-consensus/pull/43) covers eight manifest histories and 167 bounded grid histories, including 12 for [n-ary hash tries](standard/general-chunking.md#n-ary-hash-tries). The grid checks 4,831 demands per implementation. These results establish agreement on the prescribed workloads. The native [OCaml map API](https://github.com/Adapton/adapton-ml/pull/16) is a separate implementation choice.
