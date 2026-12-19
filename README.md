@@ -1,25 +1,27 @@
 # adapton-consensus
 
-**Do the implementations of Adapton agree?** This repository holds the experiments, run in each, and the comparison of
-what each logged. Its members are in two groups ([`members.json`](members.json), [WORKFLOW](WORKFLOW.md)).
+**Do the implementations of Adapton agree?** Each port runs the same experiments and records
+what happened. We compare the outputs and computation histories. No implementation serves as the reference.
 
-All three Core and ten Secondary members reproduce **v7**, including the n-ary hash trie suite. Each passed eight manifest experiments and 167 bounded histories with 4,831 additional demands. See the [recorded runs](HISTORY.md) and [adoption process](WORKFLOW.md). Adoption requires agreement from the three Core members. Secondary members can advance independently.
+Every **Core** member must reproduce a proposed change before adoption. **Secondary** members
+advance independently. Check the [member registry](members.json) for each port’s adopted standard,
+the [workflow](WORKFLOW.md) for how to propose a change and the [history](HISTORY.md) for past decisions.
 
-| Member | Language | Group | Standard |
-|---|---|---|---|
-| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core | v7 |
-| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core | v7 |
-| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core | v7 |
-| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary | v7 |
-| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary | v7 |
-| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary | v7 |
-| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary | v7 |
-| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary | v7 |
-| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary | v7 |
-| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary | v7 |
-| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary | v7 |
-| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary | v7 |
-| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary | v7 |
+| Member | Language | Group |
+|---|---|---|
+| [adapton-ml](https://github.com/Adapton/adapton-ml) | OCaml | Core |
+| [adapton-rs](https://github.com/Adapton/adapton-rs) | Rust | Core |
+| [adapton-lean](https://github.com/Adapton/adapton-lean) | Lean 4 | Core |
+| [Fumola](https://github.com/Adapton/fumola) | Fumola (interpreter in Rust) | Secondary |
+| [adapton-hs](https://github.com/Adapton/adapton-hs) | Haskell | Secondary |
+| [adapton-rkt](https://github.com/Adapton/adapton-rkt) | Racket | Secondary |
+| [adapton-mo](https://github.com/Adapton/adapton-mo) | Motoko | Secondary |
+| [adapton-ts](https://github.com/Adapton/adapton-ts) | TypeScript | Secondary |
+| [adapton-py](https://github.com/Adapton/adapton-py) | Python | Secondary |
+| [adapton-scala](https://github.com/Adapton/adapton-scala) | Scala | Secondary |
+| [adapton-swift](https://github.com/Adapton/adapton-swift) | Swift | Secondary |
+| [adapton-jl](https://github.com/Adapton/adapton-jl) | Julia | Secondary |
+| [adapton-ex](https://github.com/Adapton/adapton-ex) | Elixir | Secondary |
 
 Lean 4 formalizes Adapton’s graphical semantics. Its executable evaluator produces histories for programs in
 its core calculus. Fumola is a language whose execution model is Adapton.
@@ -28,12 +30,12 @@ Each keeps a **history** in its history mode: every event, every node version an
 happened, with Fumola's identities (node ids `(space, time, meta-time)`, edge ids from 1001, and a meta-time that ticks
 at each put, poke, get, force, end of an evaluation and re-evaluation). Each writes it in the JSON of Fumola's
 `IntoJSON` (`{ "events": [...], "nodes": [...], "edges": [...] }`). **Agreement** means the same items, in the same
-order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, and omits edge status in the eight historical manifest fixtures. The 167 grid fingerprints include edge status.
+order, with the same identities and shapes. The checker ignores the printed representations of values, bodies and projections, and omits edge status in the historical manifest fixtures. The grid fingerprints include edge status.
 It checks experiment outputs separately against from-scratch results.
 
 ## Adapton implementation notes
 
-[Browse the report index](https://adapton.github.io/adapton-reports/)
+[Browse the report index](https://adapton.github.io/adapton-reports/) · [Related work by year](https://github.com/Adapton/adapton-reports/blob/main/related-work/README.md)
 
 ## Illustrating a DCG
 
@@ -41,13 +43,13 @@ The standard includes an [optional visual language for agents and implementors](
 
 ## The experiments
 
-The standard is **version 7** ([`standard/`](standard), [HISTORY](HISTORY.md) entry 21): eight experiments, named in
-[`experiments.json`](experiments.json), each run by every Core member in the same steps, in the same order, and agreed on
-item for item: the history, where each timed span begins and ends, and the engine's counts within each span.
+The [manifest](experiments.json) describes the experiments. For each one, the [standard](standard/)
+records the history, the boundaries of timed spans and the operation counts within each span.
+Implementations must agree on the order of events and the work recorded in each span.
 
 **`typecheck-scope`** checks [binding identity across scope changes](SCOPE.md).
 Insert a same-type shadow, move it, retype it, then delete and restore bindings.
-The oracle checks each use even when the type stays the same. The [general chunking suite](standard/general-chunking.md) adds 167 required histories, including nine K/B settings for this trace and the bounded workloads from Reports 010 and 011. Each full Core check compares 4,831 additional demands. Timings never determine agreement.
+The oracle checks each use even when the type stays the same. The [general chunking suite](standard/general-chunking.md) checks a bounded selection of workloads from Reports 010 and 011 across chunk sizes and trie layouts. Wall-clock time does not affect agreement.
 
 **`typecheck-rename-8` and `typecheck-rename-17`** run [seeded refactorings](RENAME.md) with stable slots.
 Each edit replaces a binder and all its uses before one demand. The oracle checks the rewritten program and its statics.
@@ -60,24 +62,22 @@ context is a **hash trie** read by **projected gets**, its definitions a **loop*
 value from step to step by destination), each definition's check a thunk. Its outputs (each definition's type and
 errors after each repair) must equal the statics from scratch ([`tools/typecheck_ref.py`](tools/typecheck_ref.py)).
 
-**`listtree-list`, `listtree-tree`** (version 3): the list-tree incremental isomorphism, the merge sort's treeFromList
+**`listtree-list`, `listtree-tree`** test the list-tree incremental isomorphism, the merge sort's treeFromList
 preparation step. A list of named cells becomes a chunked level tree by a DCG; `reduceUp` turns the tree into a chunk
 stream, and the stream becomes the output level tree. Then 24 edits, made to the list or to the tree, each repaired.
 The demand is the output tree. Timed spans mark `inputTree` and `outputTree`, then `edit` and `repair` for each edit.
 
-**`mergesort-tree`, `mergesort-list`** (version 4): the merge sort on the list tree: the same program with a merge
+**`mergesort-tree`, `mergesort-list`** sort the same tree with a merge
 where that one appends. Each leaf's chunk is sorted (`chunkSort(head)`), each node's two sorted sides are merged
 lazily (within `cmerge(symbol)`), and the sorted stream becomes the output level tree. The same 24 edits and spans;
-the outputs must equal a sort of the list as edited so far. These replace the `mergesort` experiment of versions 1
-to 3 (report 92's sort, 300 elements, 20 removals), whose edits walked the list and whose cuts re-read it: it is no
-longer in the standard.
+the outputs must equal a sort of the list as edited so far.
 
-The [original scope sketch](tools/tc789/candidate.md) documents the motivation for the v6 trace.
+The [original scope sketch](tools/tc789/candidate.md) explains why the scope experiment checks binding identity.
 
 ## Drivers and checks
 
-Central CI runs the three core members and reports Fumola separately. The other nine members run
-the shared checker in their own repositories. [Fumola’s adapter](https://github.com/Adapton/fumola/pull/169) also checks the full grid and the exported edge status in its own CI. See the adapters for
+Central CI checks Core members and reports Fumola separately. Secondary ports also run checks
+in their own repositories. See the adapters for
 [Haskell](https://github.com/Adapton/adapton-hs/blob/main/test/check.py),
 [Racket](https://github.com/Adapton/adapton-rkt/blob/main/tests/check.py),
 [Motoko](https://github.com/Adapton/adapton-mo/blob/main/tests/check.py),
@@ -109,18 +109,15 @@ reports ms (first run, median repair, from scratch) and MB (peak resident set). 
 (the language with nice syntax, for design explorations) and adapton-lean (the formalization) agree on the histories
 but are not timed.
 
-## Versions
-
-[`members.json`](members.json) records membership and the standard each member reproduces.
-[`versions.json`](versions.json) pins the four repositories built by [central CI](.github/workflows/consensus.yml).
-The run summary and `consensus` artifact report the comparison.
-[`HISTORY.md`](HISTORY.md) records changes to the standard.
-
 ## How consensus is kept
 
-Any member may propose a change. The agreed history is the standard. A proposal can be adopted when
-OCaml, Rust and Lean 4 all reproduce it. A secondary member can keep checking against an earlier tag
-until it catches up. See [WORKFLOW.md](WORKFLOW.md) for the adoption and joining procedures.
+Each port’s `consensus-ref` selects the checkout it tests. To change an expected history,
+open a proposal here and have the Core ports check against it. Once they agree, record the
+adoption in [HISTORY.md](HISTORY.md) and update [members.json](members.json). Secondary
+ports can keep testing their previous reference until they reproduce the change.
+
+[`versions.json`](versions.json) pins the implementation revisions used by [central CI](.github/workflows/consensus.yml).
+The run summary and `consensus` artifact show the comparison.
 
 ## Running it here
 
