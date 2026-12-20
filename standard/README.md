@@ -2,7 +2,7 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
-See the [v8 direct counter proposal](counts-v8.md) for the pending interface and probe.
+See the [v8 direct counter proposal](counts-v8.md) for the pending interface and probe. The same v8 proposal includes [history checkpoints for settled frames](settled-v8.md).
 
 ## General chunking
 
