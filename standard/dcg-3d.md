@@ -86,6 +86,31 @@ Switch to **K2 event replay**. This run keeps recursive work inside chunk produc
 - At large sizes, collapse by chunk, subtree or region. Report hidden site and edge counts and support expansion. Distinguish a filtered view from the full graph.
 - For mergeSort, show input order, the recursive sorts, two incoming chunks and one open output chunk at a merge, then the final demand tree. For graph search, align occupancy, frontier work and cost information with board tiles. A rejected candidate can still have a recorded read.
 
+## Animate one edit at a time
+
+Use the [mergeSort movie](https://adapton.github.io/adapton-reports/023/#merge) as the default playback model. The [recursive QuickHull movie](https://adapton.github.io/adapton-reports/023/#quickhull-play) shows two successive edits. Keep the same conventions across layouts and rendering libraries.
+
+1. Begin at a completed demand. Keep the camera and surviving site positions stable. Let the viewer orbit, pause, change speed, scrub, step by one event and jump to significant checks. Allow a pause before the outer demand starts repair.
+2. Advance in recorded order, even at equal meta-times. Keep the current event and edge IDs visible. Use mint for the current event, magenta for signaled actions and amber rings for open repair checks. Preserve direction. Allow additional signaling during repair.
+3. Track nested forces and repair checks separately. A repair can choose re-evaluation and close its check before the body finishes. Removing an edge retires that action. A later action between the same endpoints may have a fresh identity.
+4. After the final recorded event of **each** edit, verify that the outer demand returned and both stacks are empty. Add a distinct **settled frame**. Clear all active-event cues and replace the playback legend. Stepping back once should reveal the last real event. The extra frame belongs to the viewer and contributes no runtime events, counts or timing.
+5. Compare the settled answer with the immediately preceding completed demand. Hold the diff long enough to inspect and allow a pause. In a removal and reinsertion pair, compare the reinsertion with the removed state.
+
+### Settled frame key
+
+| Object | Meaning | Default appearance |
+| --- | --- | --- |
+| Untouched site | No recorded visit in the edit | Ordinary glyph without a ring |
+| Visited, same value | Cell contents or cached thunk result compare equal | Violet ring (#cf9aff) |
+| Visited, changed value | The stored value differs | Orange ring (#ff9865) |
+| Cleaned action | A previously existing edge signaled and returned to alignment with the same ID | Dashed cyan (#5edaff) |
+| New action | An edge first recorded during the edit survives in the final graph | Solid green (#8be78e) |
+| Other retained action | No such transition | Subdued shaft |
+
+Keep the action heads and node shapes. List the status in text on selection. Expand a putForce pair if its two actions have different statuses. Classify a fresh edge as new even if cleaned later in that edit. Removed edges are absent. Preserve identities across temporary disconnection. Mark reattachment and detachment separately with + and −. A retained ID reappearing in the traversal is not a new allocation.
+
+Use the footprint visible in the history. A node event visits its site. An action visits the actor and target. Removing an action alone visits only its actor. Count sites and actions in the final reachable graph and label any additional context. Compare actual values using the runtime’s equality, with references compared as stored. A version change or re-execution alone cannot establish a value change. Show missing comparisons as unknown. A genuinely new site has no previous value and needs a separate first-appearance annotation.
+
 ## Review a rendering
 
 Check a small deterministic input before scaling up. Compare the reachable site and action counts with the source before any grouping. Pick a shared child, a lazy thunk and a contracted arrow where available. Resolve their identities and actions against the record. Scrub through an edit, repair and undo. Confirm that obsolete edges disappear at the correct event and that reused work stays identifiable.
