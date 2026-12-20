@@ -1,0 +1,77 @@
+# Rendering a demanded computation graph in 3D
+
+This guide extends the [2D DCG key](README.md#drawing-a-demanded-computation-graph). It is informative and optional. It adds no conformance tests, required APIs, history fields or renderer dependencies.
+
+**A reader should be able to pick a result and trace it back to the computation that produced it.** Show the input, the actual dependencies and the demanded output together. Let the reader distinguish a stored pointer from an operation performed by a thunk.
+
+[Explore QuickHull in Report 023](https://adapton.github.io/adapton-reports/023/#prototype) · [Read the two runs](https://adapton.github.io/adapton-reports/023/#reading)
+
+## Choose a root and an instant
+
+Start at the benchmark’s output demand root after the initial answer. Identify the implementation, workload, input, chunk levels, root and checkpoint. Label a schematic, a recorded run and a proposed design distinctly. A more finely memoized teaching run has its own DCG, even if its answers agree with the benchmark.
+
+- **Completed demand.** Follow the current ordered outgoing traces from the root. Draw a shared node once with all incoming edges. Distinguish lazy thunks, cached answers and cells. Show any external caller or unreachable historical context separately from root-reachable counts.
+- **Live inspection.** Capture from the outer driver with an empty thunk stack and the engine quiescent. Read existing descriptors without forcing lazy results, installing dependencies or changing counters. Release the engine before laying out the immutable snapshot. A driver can use ordinary loops to inspect it.
+- **Replay.** Reconstruct frames from recorded history in event order, including events with equal meta-time. Preserve complete node versions, edge IDs and action order. Replay can show a repair in progress without inspecting the live runtime inside a thunk. A final snapshot alone cannot establish allocation order or earlier signal states.
+
+Treat scene objects as derived data. Keep a reference from every rendered action to its recorded edge or edges. Preserve the root, input reference, coordinate units, layout version and deterministic tie rules needed to recreate the scene. Supply missing geometry from the matching input or a documented companion capture. Label unavailable details as unknown.
+
+## Read the scene from bottom to top
+
+Use height for computational roles. Keep time on a separate control. For spatial algorithms use the problem’s own coordinates on the plane at height zero. Preserve distances and orientation with a documented uniform scale. For sequences, use input or output order along a horizontal axis.
+
+| Layer | Placement | What to inspect |
+| --- | --- | --- |
+| Input structure | Put the binary input root at the lowest point. Raise children toward the plane. Center each parent over its ordered leaf span. | Show both children and the chunk leaves. Draw a fine membership line from each leaf to each member on the plane. Preserve input order even when random membership makes lines cross. |
+| Domain | Draw the actual points, tiles or regions on the plane. | Keep stable anchors through edits. Highlight the edited item separately from its readers. |
+| Recursive computation | Above the plane, give the primary call tree room. Put its root above its children, with terminal calls nearest the plane. | Emphasize recorded recursive `putForce` pairs. Keep other actions available. Preserve shared subcomputations and cross-links. |
+| Intermediate output | Above the producers, arrange emitted values in traversal order. | Show actual cons cells, tail destinations and chunk boundaries where present. For packed values, draw slots inside their owner. |
+| Output demand | Place the output leaves above the chunks they index. Raise internal branches toward the result root. Put the demand thunk highest. | Distinguish stored tree children from the thunks that build or demand them. Follow one leaf to the root. |
+
+Use only layers the run has. If the input tree is an ordinary value, show it as structure with a separate key. If a producer uses a private stack, its frames are not memoized child thunks. When a node cannot sit over its spatial anchor and also preserve output order, connect the two positions with a guide. Do not duplicate the DCG node.
+
+## Carry the 2D key into depth
+
+| Meaning | 3D treatment |
+| --- | --- |
+| Thunk | Blue sphere (`#4488aa`). Use a hollow, dashed silhouette for a lazy thunk. |
+| Cell | Green cube (`#55aa44`). An outer magenta frame marks an edit annotation only. |
+| `get` | Thin blue shaft, one filled head. |
+| `force` | Thick blue shaft, one hollow head. |
+| `put` | Thin teal shaft, two filled heads. |
+| `putForce` | Widest shaft with a teal core and blue exterior. A filled teal head precedes a hollow blue head nearest the target. |
+| Signaled action | Use magenta (`#f06ecb`) on shaft and heads. Preserve width, head count, fill and direction. |
+| Repair | Brown ring (`#e6b775`) around the active thunk. Reserve a distinct treatment for selection. |
+
+Use the [action colors and relative widths](README.md#drawing-a-demanded-computation-graph) from the shared key. Point from actor to target. Keep arrowheads clear of the target surface and readable when the camera rotates. A screen-facing outline can keep a hollow head open. Signaling does not reverse the arrow or prove that a thunk re-evaluated.
+
+Contract only a consecutive put and force by the same actor on the same target in its trace. Preserve both IDs and their order in the inspector. Expand the pair if contraction would hide different states. Never infer a pair from common endpoints alone.
+
+Give **stored pointers** a separate line style without action heads. Use lighter guides for membership, spatial alignment, chunk brackets and selection paths. Label these in the key. Exclude them from action totals. If the scene dims secondary edges, restore their direction and labels on selection.
+
+## Follow one pivot
+
+In Report 023, open **Recursive DCG**, choose **Initial answer** and select **Find allocation** for pivot 4. The completed scene contains 148 reachable sites and 286 recorded action edges before visual contractions.
+
+1. On the plane, locate point 4 and the segment from 0 to 23. Below it, follow the membership guide to the input chunk beginning at 3.
+2. Select `solve-0-23`. Its put `#1039` allocates `cons-4` before the left recursion. The cons already refers to `tail-4`. A later call, `solve-4-3`, fills that destination with put `#1088`.
+3. Read the list from left to right. The first seven slots are 0, 15, 9, 12, 8, 11, 4. The first pivot reserved occupies the seventh slot. Its output chunk begins at 12.
+4. Follow the chunk leaf up the output tree. The highlighted path indicates containment. Inspect the action list separately to see which thunk read the tail.
+
+Switch to **K2 event replay**. This run keeps recursive work inside chunk producers. Its history supports a different picture. Showing the teaching run’s recursive edges over K2 would misrepresent the benchmark.
+
+## Make edits comparable
+
+- Start with a readable oblique view. Offer orbit, top view, zoom, layer spacing and reset. Preserve the camera and selection across checkpoints when possible. Mark a missing selection as absent.
+- Let readers toggle membership, pointers, actions and labels independently. Make the primary structure legible before adding secondary detail. Offer a text inspector with names, versions, actions, signal states and edge IDs.
+- Keep unchanged sites stable. If layout changes follow from a changed split or output order, preserve identity across the move. Separate event playback from stepping through allocations on a completed graph.
+- At large sizes, collapse by chunk, subtree or region. Report hidden site and edge counts and support expansion. Distinguish a filtered view from the full graph.
+- For mergeSort, show input order, the recursive sorts, two incoming chunks and one open output chunk at a merge, then the final demand tree. For graph search, align occupancy, frontier work and cost information with board tiles. A rejected candidate can still have a recorded read.
+
+## Review a rendering
+
+Check a small deterministic input before scaling up. Compare the reachable site and action counts with the source before any grouping. Pick a shared child, a lazy thunk and a contracted arrow where available. Resolve their identities and actions against the record. Scrub through an edit, repair and undo. Confirm that obsolete edges disappear at the correct event and that reused work stays identifiable.
+
+Check both themes, a narrow viewport and several camera angles. Explain the selected path in text. When live capture is available, compare runs with and without inspection for identical answers, histories, counts and subsequent repair behavior.
+
+[Report 023 implementation and fixtures](https://github.com/Adapton/adapton-reports/tree/main/reports/023) · [Reflection and replay](https://adapton.github.io/adapton-reports/023/#reflection) · [Design patterns](https://adapton.github.io/adapton-reports/design-patterns/)

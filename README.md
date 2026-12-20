@@ -57,7 +57,7 @@ Collect viability timings first with counts and history disabled. Use a separate
 
 ## Illustrating a DCG
 
-The standard includes an [optional visual language for agents and implementors](standard/README.md#drawing-a-demanded-computation-graph). It covers node shapes, action arrows, signaling and repair. Illustrations have no effect on conformance.
+The standard includes an [optional visual language for agents and implementors](standard/README.md#drawing-a-demanded-computation-graph). It covers node shapes, action arrows, signaling and repair. See [Rendering a DCG in 3D](standard/dcg-3d.md) for layered layouts, inspecting actual dependencies and replaying edits. Illustrations have no effect on conformance.
 
 ## The experiments
 
