@@ -36,12 +36,32 @@ Check the first few edits mechanically where possible. For a paired trace assert
 - **Shortest paths.** Distinguish synthetic weighted edge deletion/restoration from game movement, cost changes and shared multi-agent queries. Sample edges across the graph. Report distances and next-hop demands separately. Include any external index work. An ordered edge prefix is a pilot.
 - **Spatial queries.** Identify distributions, query result size, ties, change to the probe and whether a named delta arrives for free. Show scan, rebuild and explicit maintenance separately. Include delta discovery if the actual input is a new snapshot.
 
+## Speedup and crossover
+
+Use the same initial data, changes in the same order, and equivalent answers for the two clients. For comparisons across languages verify the actual edited positions and replacement values. Identical seeds can drive different generators. Give each implementation its own assessment against its native plain from-scratch baseline.
+
+Let `F₀` and `I₀` measure setup through the first complete answer for the fresh and incremental clients. For each edit `i ≥ 1`, measure `Fᵢ` from submission through a fresh answer and `Iᵢ` from submission through the repaired answer. Include signaling, re-demand and any output materialization required by the contract. Keep correctness checks outside both intervals.
+
+| Quantity | Definition | Question |
+| --- | --- | --- |
+| Startup overhead | `I₀ / F₀` | How expensive is the first answer? |
+| Per-edit speedup | `median(F₁ … Fₙ) / median(I₁ … Iₙ)` | How much faster is a typical update? |
+| Cumulative speedup at edit t | `sum(F₀ … Fₜ) / sum(I₀ … Iₜ)` | Has this session repaid its initial investment? |
+
+For both speedups, values above 1 favor incremental execution. The per-edit statistic takes the two medians separately. A median of paired ratios answers a different question. If only means are available, label the ratio of means explicitly. Report unavailable for an empty edit sample or a denominator below timer resolution. Include slower repairs and show tails separately.
+
+For example, a fresh client takes 2 ms each time. An incremental client takes 10 ms initially and 0.5 ms per repair. Per-edit speedup is 4×. After five edits cumulative speedup is only 12 / 12.5 = 0.96×. After six it is 14 / 13 ≈ 1.08×. With those costs the first sustained lead occurs at six.
+
+- Retain each run’s individual durations or difference consecutive cumulative timestamps **within that run** before aggregation. Differences of pointwise medians can mix different runs. For a balanced sweep, pool all measured edits across equal-length runs, seeds and repetitions for a single setting. State the horizon, clock, sample size and aggregation. Report separate edit directions where they differ.
+- Build cumulative curves by summing within each run first. Describe how repetitions and seeds are combined at each point. Show seed variation. Never reconstruct a crossover by multiplying the median edit time by the edit count.
+- The first crossing is the first strict cumulative lead. The sustained crossing is the earliest edit from which the lead holds at **every** measured edit through the end. Include zero, count ties as breaks, and distinguish a missing sustained lead from missing observations. Use the sustained crossing for polish. A favorable typical update can coexist with a late crossing or none at all.
+
 ## Evidence for the dashboard
 
 1. Start with performance without counts. Use stable local symbol levels for boundaries, including output and auxiliary structures. Sweep levels and record the actual lengths. Never choose cuts by absolute position as a default. Avoid a linear output walk on re-demand. A constant-time root request can still trigger expensive repair.
-2. Record cumulative time for each client at zero and after every edit. Compute the first strict lead and the earliest edit after which every observed point through the end is strictly ahead. A tie breaks a lead. Show seed spread and horizon. The goal is one edit and ideally fewer than ten. A lead after dozens needs work. Show initial overhead and speedup at multiple prefixes. Endpoint totals, sampled checkpoints and fitted curves cannot certify an exact sustained crossover.
+2. Record cumulative time for each client at zero and after every edit. Compute the first strict lead and the earliest edit after which every observed point through the end is strictly ahead. A tie breaks a lead. Show seed spread and horizon. The goal is one edit and ideally fewer than ten. A lead after dozens needs work. Show initial overhead, median per-edit speedup and cumulative speedup at multiple prefixes. Endpoint totals, sampled checkpoints and fitted curves cannot certify an exact sustained crossover.
 3. Rerun in performance mode with direct counters, without a history. Separate directions, medians, tails and worst edit IDs for signals, readers scanned, checks, evaluations, misses, allocations and workload-specific work. Inspect worst edits even when time looks good.
 4. Run output checks independently, including large sizes. Use focused history mode for actual graph comparisons. Keep full history, counts and output traversal outside the timing pass. Record missing evidence explicitly.
-5. Update the [dashboard](https://adapton.github.io/adapton-reports/022/) and the source study. Explain every plotted line and the reason for each baseline. Keep the original reproduction path intact. Begin with OCaml and defer Rust porting until the corresponding design is ready.
+5. Update the [dashboard](https://adapton.github.io/adapton-reports/022/) and the source study. Explain every plotted line and the reason for each baseline. Keep the original reproduction path intact. Track port availability separately from the polish grade in each language.
 
 Use 10K, 50K, 100K and 1M where the domain supports them. Start small and explain exceptions. See the [reuse audit](https://github.com/Adapton/adapton-reports/blob/main/reports/022/study/README.md) for concrete drivers.
