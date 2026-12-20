@@ -16,9 +16,27 @@ Start at the benchmark’s output demand root after the initial answer. Identify
 
 Treat scene objects as derived data. Keep a reference from every rendered action to its recorded edge or edges. Preserve the root, input reference, coordinate units, layout version and deterministic tie rules needed to recreate the scene. Supply missing geometry from the matching input or a documented companion capture. Label unavailable details as unknown.
 
-## Read the scene from bottom to top
+## Choose an orientation from the data
 
-Use height for computational roles. Keep time on a separate control. For spatial algorithms use the problem’s own coordinates on the plane at height zero. Preserve distances and orientation with a documented uniform scale. For sequences, use input or output order along a horizontal axis.
+Preserve the geometry that helps people recognize the input. Use a remaining axis to separate computational roles. Keep time on a separate control. Explain the camera’s starting position and label the direction of progression. The axis is a layout choice. An arrow always points from actor to target, even when a demand travels against that progression.
+
+### Sequences and trees · front to back
+
+Use the horizontal axis for sequence order and the vertical axis for tree height. Place successive structures at different depths. In [Fumola’s mergeSort scene](https://github.com/Adapton/fumola/blob/133a8e40dde2b47efa91badf9e583951f0449f77/fumola/examples/mergeSort/mergeSort.fumola#L82-L152), the input tree determines the spacing. Its height sets a depth interval. The reduction follows the tree and the lazy merge streams extend along depth in smaller steps.
+
+| From the front | Placement and meaning |
+| --- | --- |
+| Source list, when present | Place the source in sequence order one interval in front of the input tree. |
+| Conversion | Show the thunks that construct the tree halfway between the list and tree. Omit this stage for a tree supplied directly. |
+| Input tree | Anchor the tree at zero depth. Place leaves in input order and preserve the recursive branching pattern. |
+| Recursive sorts and streams | Place the child sorts behind the corresponding input subtrees. Keep the first producer aligned with its fork. Extend each chunk continuation farther back. Distinguish child putForce pairs from a tail put by one thunk and forced later by another. |
+| Output tree, when demanded | Beyond the streams, place chunk leaves in sorted order and show the actual demand thunks and stored child pointers. Preserve occurrence identity across the change of order. |
+
+[Report 023’s 23-item mergeSort](https://adapton.github.io/adapton-reports/023/#merge) extends that layout with the output demand tree. Start obliquely. A side view exposes depth intervals. A front view of an isolated tree exposes branching without depth overlap. Select an occurrence and compare its input leaf, intermediate chunks and output leaf before and after an edit. Treat matching contents and a retained cached result as separate observations.
+
+### Spatial problems · bottom to top
+
+For spatial algorithms use the problem’s own coordinates on the plane at height zero. Preserve distances and orientation with a documented uniform scale. Use height to separate computational roles. The following example is QuickHull.
 
 | Layer | Placement | What to inspect |
 | --- | --- | --- |
