@@ -39,6 +39,8 @@ It checks experiment outputs separately against from-scratch results.
 
 ## What makes a polished example?
 
+Before running or reusing a benchmark, consult the [experiment design guide and workload cards](EXPERIMENTS.md).
+
 Judge a specific workload, port, chunking policy and demand together. [Report 022](https://adapton.github.io/adapton-reports/022/) tracks the evidence, exceptions and next experiments. These are performance goals for examples. Agreement on the standard remains a separate correctness question.
 
 **An early crossover is the first priority for a well-polished example.** Aim to beat plain from-scratch execution after **one edit**, ideally in **fewer than 10 edits**. An example that takes dozens of edits to pull ahead is **not well polished**, even if it eventually delivers a large speedup.

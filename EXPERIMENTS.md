@@ -1,0 +1,37 @@
+# Experiment design and reuse
+
+Start here before reusing a driver. This is a research guide for [Report 022](https://adapton.github.io/adapton-reports/022/), separate from the versioned agreement tests. The [README](README.md#what-makes-a-polished-example) defines polish. Keep these decisions in the repository so a collaborator can pick up an experiment without reconstructing a conversation.
+
+## Before spending time on a sweep
+
+Write a short workload card in the study directory. Inspect the actual source and one untimed example. Use the latest explicit instructions to resolve conflicts. If the card and code disagree, adapt the driver or mark the run as a separate diagnostic. Never silently substitute an earlier workload. No user sign-off is needed for routine checks.
+
+|Record|Check against the code|
+|---|---|
+|Identity|Port, revision, driver, compiler, mode, generator, seed, size, distribution, tie rules and output size|
+|Edit|Two consecutive concrete actions, stable IDs, what may change, how the position is found and whether an edit is undone|
+|Demand|Exactly what is ready at zero and after **each** action, root handle, any deferred work and export cost|
+|Plain control|Same data, edits, outputs and stopping rules. Include a competitive fresh implementation. Label explicit maintenance separately.|
+|Chunking|Local symbol, level rule, K sweep, observed lengths, named cells and thunks on both input and output|
+|Measurement|Setup charged to each side, horizon, repetitions, aggregation, correctness and count runs, known limitations|
+
+Check the first few edits mechanically where possible. For a paired trace assert the same ID, restored state, unchanged coordinates and two demands per pair. For distinct-board traces assert uniqueness instead. Check timings actually cover the initial answer, edit submission, signaling, repair and demand. Recheck after changing a generator or baseline.
+
+## Current workload decisions
+
+- **QuickHull.** At each seed shuffle Gaussian, area-uniform disk and circle inputs. Use the same IDs on both sides. At 10K choose 64 distinct random nonendpoint IDs. Remove one, demand the complete ordered hull, restore the same point at the same position, demand again. Repeat. Odd steps are removals and even steps are insertions. Keep both directional costs. The one-absent-ID representation only supports this paired protocol. Track output length, chain entries processed and worst repair as well as DCG counts. Compare local hulls with both ordinary fresh QuickHull and plain local reconstruction. Coordinate nudges, replacements and new extremes belong to the older comparison-edge investigation.
+- **Sorting and list/tree conversion.** Record list versus tree edits, replacement versus kept removal, partial versus full demand and whether values are exported. For sorting use a fresh native sort including equivalent preparation. An array copy is only a value baseline for a round trip. A conversion benchmark also needs equivalent structure construction. Keep full-output and prefix experiments separate.
+- **Type checking.** Identify body shape, dependencies, scope, binding identity and demanded diagnostics. Separate changing an expression from renaming every use. Charge rewriting and measure fan-out. Tiny agreement fixtures test semantics. Measure realistic sizes separately. Compare general and direct bindings on identical traces.
+- **FIFO, BFS and A*.** Distinguish a command edit from a changed board. Record both open ends of the FIFO, batched visited writes and search boundaries. Separate repeated boards, never-repeated boulder moves and game trajectories. Use matched fresh search per plot. Compare the two fresh searches separately. Identify fixed-count controls explicitly.
+- **Shortest paths.** Distinguish synthetic weighted edge deletion/restoration from game movement, cost changes and shared multi-agent queries. Sample edges across the graph. Report distances and next-hop demands separately. Include any external index work. An ordered edge prefix is a pilot.
+- **Spatial queries.** Identify distributions, query result size, ties, change to the probe and whether a named delta arrives for free. Show scan, rebuild and explicit maintenance separately. Include delta discovery if the actual input is a new snapshot.
+
+## Evidence for the dashboard
+
+1. Start with performance without counts. Use stable local symbol levels for boundaries, including output and auxiliary structures. Sweep levels and record the actual lengths. Never choose cuts by absolute position as a default. Avoid a linear output walk on re-demand. A constant-time root request can still trigger expensive repair.
+2. Record cumulative time for each client at zero and after every edit. Compute the first strict lead and the earliest edit after which every observed point through the end is strictly ahead. A tie breaks a lead. Show seed spread and horizon. The goal is one edit and ideally fewer than ten. A lead after dozens needs work. Show initial overhead and speedup at multiple prefixes. Endpoint totals, sampled checkpoints and fitted curves cannot certify an exact sustained crossover.
+3. Rerun in performance mode with direct counters, without a history. Separate directions, medians, tails and worst edit IDs for signals, readers scanned, checks, evaluations, misses, allocations and workload-specific work. Inspect worst edits even when time looks good.
+4. Run output checks independently, including large sizes. Use focused history mode for actual graph comparisons. Keep full history, counts and output traversal outside the timing pass. Record missing evidence explicitly.
+5. Update the [dashboard](https://adapton.github.io/adapton-reports/022/) and the source study. Explain every plotted line and the reason for each baseline. Keep the original reproduction path intact. Begin with OCaml and defer Rust porting until the corresponding design is ready.
+
+Use 10K, 50K, 100K and 1M where the domain supports them. Start small and explain exceptions. See the [reuse audit](https://github.com/Adapton/adapton-reports/blob/main/reports/022/study/README.md) for concrete drivers.
