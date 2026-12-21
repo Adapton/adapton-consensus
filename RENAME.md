@@ -21,7 +21,7 @@ The first fixture revisits already renamed binders and changes both operands of 
 2. After building the loop, run it and read every destination in order. For each rename, rewrite the binder and both operands of every affected expression. Call loop replacement once per changed definition in increasing slot order, then demand the root once. No observer sees an intermediate rename.
 3. Emit a flat row of four numbers per definition in order. These are the binder spelling, left spelling, right spelling and static code. Literal operand spellings are zero. The checker compares each row to a fresh rendering from immutable binding edges, checked from scratch by resolving spellings in a plain environment. A rename that accidentally leaves the original source untouched would pass a type-only test. The spelling fields reject it.
 
-The [Lean driver](drivers/lean/Rename.lean) uses the pinned Core evaluator through Lake. The refactor itself runs in the host language, as with other input edits. Memoization, dependency reads, replacement, repair and observation execute in the calculus. The native drivers add a rename command to their typecheck binaries. All three run from the consensus checkout against unchanged library pins.
+The [Lean driver](https://github.com/Adapton/adapton-lean/blob/main/experiments/Rename.lean) uses the pinned Core evaluator through Lake. The refactor itself runs in the host language, as with other input edits. Memoization, dependency reads, replacement, repair and observation execute in the calculus. The native drivers add a rename command to their typecheck binaries. All three run from the consensus checkout using the pinned implementations.
 
 ## Reproduce
 
@@ -29,8 +29,8 @@ After building the three Core implementations as in the README, run the followin
 
 ```sh
 python3 tools/run.py --standard --out out/v5 \
-  --ocaml drivers/ocaml/_build/default/consensus.exe \
-  --rust drivers/rust/target/release/consensus \
+  --ocaml impl/adapton-ml/_build/default/experiments/consensus.exe \
+  --rust impl/adapton-rs/experiments/target/release/consensus \
   --lean impl/adapton-lean/.lake/build/bin/adapton-lean
 python3 tools/bench_rename.py > out/rename.csv
 ```

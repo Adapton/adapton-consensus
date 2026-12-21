@@ -8,7 +8,7 @@ python3 tools/make_report_site.py _site
 ```
 
 For new measurements use a disposable checkout with OCaml 5.3.0, Dune 3.17.2
-and the repository's pinned adapton-ml under drivers/ocaml/vendor/adapton-ml.
+and the repository's pinned adapton-ml under impl/adapton-ml.
 The build script temporarily adds a Dune target and restores the build file.
 It copies the original definitions from typecheck.ml, including the program
 generator, the type rules, the fine trie steps and the independent fresh
@@ -62,8 +62,8 @@ Unset TRIE_DEPTH outside grid.py to use the driver default.
 
 ```
 unset TRIE_DEPTH
-(cd ../../drivers/ocaml && dune build ./typecheck.exe)
-(cd ../../drivers/rust && cargo build --locked --release --bin typecheck)
+(cd ../../impl/adapton-ml/experiments && dune build ./typecheck.exe)
+(cd ../../impl/adapton-rs/experiments && cargo build --locked --release --bin typecheck)
 sh compare.sh
 sh rust.sh
 python3 compare.py

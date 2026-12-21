@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Run every experiment in each implementation that is given, then compare them (tools/compare.py).
 
-  python3 tools/run.py --fumola impl/fumola --rust drivers/rust/target/release/consensus \\
-      --ocaml drivers/ocaml/_build/default/consensus.exe --out out
+  python3 tools/run.py --fumola impl/fumola --rust impl/adapton-rs/experiments/target/release/consensus \\
+      --ocaml impl/adapton-ml/_build/default/experiments/consensus.exe --out out
 
   --fumola DIR   a Fumola checkout with target/release/fumola-eval built (the program runs from its root, every
                  .fumola file under fumola/ imported)
-  --rust BIN     the Rust driver (drivers/rust), built against adapton-rs
-  --ocaml BIN    the OCaml driver (drivers/ocaml), built against adapton-ml
+  --rust BIN     the Rust driver (adapton-rs/experiments), built against adapton-rs
+  --ocaml BIN    the OCaml driver (adapton-ml/experiments), built against adapton-ml
 
   --lean BIN     adapton-lean's executable
   --secondary L  the secondary members among them, comma separated (default: fumola; see members.json and WORKFLOW.md).
@@ -18,7 +18,7 @@
 Any of them may be left out (a partial comparison of the others). Writes out/NAME/{fumola,rust,ocaml}.json (the
 histories), .out (their outputs), report.md and summary.json, and out/report.md and out/summary.json over all
 experiments. Exits 1 if any experiment disagrees or any output is wrong."""
-import argparse, glob, json, os, subprocess, sys, time
+import argparse, json, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -61,24 +61,10 @@ def run(cmd, cwd=None, out=None, timeout=3600):
 
 
 def run_fumola(ex, d):
-    """the experiment as a Fumola program (drivers/fumola/gen.py), run by fumola-eval from the Fumola checkout's root"""
-    g = subprocess.run([sys.executable, os.path.join(ROOT, "drivers", "fumola", "gen.py"), a.experiments, ex["name"]], capture_output=True, text=True)
-    if g.returncode == 3:
-        print(f"{ex['name']}: fumola has no program for it yet", flush=True); return
-    g.check_returncode()
-    prog = g.stdout
-    open(os.path.join(d, "program.fumola"), "w").write(prog)
-    files = sorted(os.path.relpath(p, a.fumola) for p in glob.glob(os.path.join(a.fumola, "fumola", "**", "*.fumola"), recursive=True))
-    r, s = run([os.path.join(os.path.abspath(a.fumola), "target", "release", "fumola-eval"), "--log-warn", "eval", prog, "-i", *files], cwd=a.fumola)
-    lines = r.stdout.splitlines()
-    open(os.path.join(d, "fumola.out"), "w").write("\n".join(l for l in lines if l.startswith("OUT ")) + "\n")
-    # (the history is one print, and may span many lines: everything from "HISTORY " to the end of its object)
-    i = r.stdout.find("HISTORY ")
-    hist = r.stdout[i + len("HISTORY "):] if i >= 0 else None
-    if hist is not None:
-        j = hist.rfind("\n}")
-        open(os.path.join(d, "fumola.json"), "w").write(hist[:j + 2] if j >= 0 else hist)
-    print(f"{ex['name']}: fumola {s:.1f} s" + ("" if hist else ", NO HISTORY"), flush=True)
+    driver = os.path.join(a.fumola, "experiments", "run.py")
+    r, elapsed = run([sys.executable, driver, a.experiments, ex["name"], d])
+    r.check_returncode()
+    print(f"{ex['name']}: fumola {elapsed:.1f} s", flush=True)
 
 
 all_ok, reports, summaries, lagging = True, [], [], {}
@@ -105,10 +91,9 @@ for ex in EXS:
                 continue
             cwd = None
             if impl == "lean":
-                # Use the selected Lean build's evaluator and library, like the
-                # OCaml/Rust drivers that live here alongside the standard.
+                # Take the program and evaluator from the same Lean checkout.
                 cwd = os.path.abspath(os.path.join(os.path.dirname(binary), "../../.."))
-                cmd = ["lake", "env", "lean", "--run", os.path.join(ROOT,"drivers","lean",driver)]
+                cmd = ["lake", "env", "lean", "--run", os.path.join(cwd, "experiments", driver)]
             else:
                 tc = "typecheck.exe" if impl == "ocaml" else "typecheck"
                 cmd = [os.path.join(os.path.dirname(os.path.abspath(binary)), tc), ex["kind"]]
@@ -122,7 +107,7 @@ for ex in EXS:
         edits = ",".join(f"{i}:{kind}" for i, kind in ex["edits"])
         if a.fumola: run_fumola(ex, d)
         if a.rust:
-            # (the Rust driver's second binary, drivers/rust/src/bin/typecheck.rs, beside the merge sort's)
+            # (the Rust driver's second binary, adapton-rs/experiments/src/bin/typecheck.rs, beside the merge sort's)
             tc = os.path.join(os.path.dirname(os.path.abspath(a.rust)), "typecheck")
             r, s = run([tc, "history", ex["name"], ex["shape"], str(ex["n"]), str(ex["k"]), edits, os.path.join(d, "rust.json")],
                        out=os.path.join(d, "rust.out"))

@@ -40,7 +40,7 @@ jobs:
         with:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
-          path: drivers/ocaml/vendor/adapton-ml
+          path: impl/adapton-ml
       - uses: actions/checkout@v4
         with:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
@@ -49,18 +49,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: drivers/rust
+          workspaces: impl/adapton-rs/experiments
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
       - name: adapton-rs (the Rust driver)
-        working-directory: drivers/rust
-        run: cargo +stable build --release
+        working-directory: impl/adapton-rs/experiments
+        run: cargo +stable build --release --locked
       - name: adapton-ml (the OCaml driver)
-        working-directory: drivers/ocaml
+        working-directory: impl/adapton-ml
         run: |
           opam install -y dune
-          opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe
+          opam exec -- dune build --profile release experiments/consensus.exe experiments/typecheck.exe
       - name: Incremental (the opam package) and its driver
         working-directory: drivers/incremental
         run: |
@@ -72,7 +72,7 @@ jobs:
           set -e
           M=$(python3 -c "import json;e=next(x for x in json.load(open('experiments.json')) if x['name']=='mergesort');print(e['n'],e['k'],e['sticky_above'],e['seed'],','.join(map(str,e['removals'])))")
           set -- $M
-          drivers/ocaml/_build/default/consensus.exe mergesort "$@" /tmp/h.json > /tmp/ms-ml.out
+          impl/adapton-ml/_build/default/experiments/consensus.exe mergesort "$@" /tmp/h.json > /tmp/ms-ml.out
           for mode in memo bind; do
             drivers/incremental/_build/default/mergesort.exe out "$@" $mode > /tmp/ms-inc-$mode.out
             cmp /tmp/ms-inc-$mode.out /tmp/ms-ml.out
@@ -89,7 +89,7 @@ jobs:
       - name: Bench
         if: github.event_name != 'pull_request'
         run: >
-          python3 tools/bench_incremental.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          python3 tools/bench_incremental.py --rust impl/adapton-rs/experiments/target/release --ocaml impl/adapton-ml/_build/default/experiments
           --incremental drivers/incremental/_build/default --rounds "${{ github.event.inputs.rounds || '15' }}"
           --out out/bench-incremental
       - name: The report

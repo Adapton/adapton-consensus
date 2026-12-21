@@ -3,7 +3,7 @@
 repair after an edit to one definition, against checking the whole edited program from scratch without Adapton, over
 programs of 100 to 5,000 definitions, small and large, at chunk levels K = 0, 2 and 4. adapton-ml only, for now.
 
-  python3 tools/bench_typecheck.py --ocaml drivers/ocaml/_build/default/typecheck.exe --out out/typecheck-bench
+  python3 tools/bench_typecheck.py --ocaml impl/adapton-ml/_build/default/experiments/typecheck.exe --out out/typecheck-bench
 Writes bench.jsonl (one line per edit) and report.md (medians over the nine edits of each program)."""
 import argparse, json, os, statistics as st, subprocess
 

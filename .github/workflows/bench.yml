@@ -37,27 +37,27 @@ jobs:
         with:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
-          path: drivers/ocaml/vendor/adapton-ml
+          path: impl/adapton-ml
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: drivers/rust
+          workspaces: impl/adapton-rs/experiments
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
       - name: adapton-rs (the Rust driver)
-        working-directory: drivers/rust
-        run: cargo +stable build --release
+        working-directory: impl/adapton-rs/experiments
+        run: cargo +stable build --release --locked
       - name: adapton-ml (the OCaml driver)
-        working-directory: drivers/ocaml
+        working-directory: impl/adapton-ml
         run: |
           opam install -y dune
-          opam exec -- dune build --profile release ./consensus.exe ./typecheck.exe
+          opam exec -- dune build --profile release experiments/consensus.exe experiments/typecheck.exe
       - name: The runner (and GNU time, for peak memory)
         run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m; rustc --version; opam exec -- ocamlopt -version
       - name: Bench
         run: >
-          python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default
+          python3 tools/bench.py --rust impl/adapton-rs/experiments/target/release --ocaml impl/adapton-ml/_build/default/experiments
           --rounds "${{ github.event.inputs.rounds || '15' }}" --out out/bench
       - name: The report
         if: always()

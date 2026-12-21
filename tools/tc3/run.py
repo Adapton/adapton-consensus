@@ -9,8 +9,8 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "tools"))
 from typecheck_ref import expected
 
-programs = {"ml": "drivers/ocaml/_build/default/typecheck.exe",
-            "rs": "drivers/rust/target/release/typecheck"}
+programs = {"ml": "impl/adapton-ml/_build/default/experiments/typecheck.exe",
+            "rs": "impl/adapton-rs/experiments/target/release/typecheck"}
 variants = ["trie", "shallow", "direct"]
 
 
