@@ -1,7 +1,7 @@
 name: incremental
-# Jane Street's Incremental on the standard's two experiments (drivers/incremental), for comparison only: Incremental
+# Jane Street's Incremental on two benchmarks (drivers/incremental), for comparison only: Incremental
 # keeps no history in the standard's format, so it takes no part in the consensus (consensus.yml).
-#   check  its outputs on the standard's experiments: mergesort's against adapton-ml's (and each step against a sort
+#   check  its outputs: mergesort's against adapton-ml's (and each step against a sort
 #          from scratch, in the driver), typecheck's against tools/typecheck_ref.py
 #   bench  timed beside adapton-rs and adapton-ml, all alternating in one job (tools/bench_incremental.py)
 on:
@@ -67,11 +67,13 @@ jobs:
           opam install -y incremental
           opam list incremental core | tee -a "$GITHUB_STEP_SUMMARY"
           opam exec -- dune build --profile release ./mergesort.exe ./typecheck.exe
-      - name: Check the outputs on the standard's experiments
+      - name: Check removal-only merge sort and the standard type checker
         run: |
           set -e
-          M=$(python3 -c "import json;e=next(x for x in json.load(open('experiments.json')) if x['name']=='mergesort');print(e['n'],e['k'],e['sticky_above'],e['seed'],','.join(map(str,e['removals'])))")
-          set -- $M
+          # The v8 list/tree cases mix insertions and removals. This baseline
+          # supports removals only, so replay the first bench_incremental.py case.
+          removals=$(python3 -c "import random; print(','.join(map(str, random.Random(92).sample(range(1000), 20))))")
+          set -- 1000 3 3 10 "$removals"
           impl/adapton-ml/_build/default/experiments/consensus.exe mergesort "$@" /tmp/h.json > /tmp/ms-ml.out
           for mode in memo bind; do
             drivers/incremental/_build/default/mergesort.exe out "$@" $mode > /tmp/ms-inc-$mode.out
