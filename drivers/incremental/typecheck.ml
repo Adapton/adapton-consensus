@@ -2,7 +2,7 @@
    Incremental keeps no history in the standard's format, so this driver takes no part in the consensus. It measures
    the experiment's outputs and costs.
 
-   The language, its checking rules, the programs and the edits are drivers/ocaml/typecheck.ml's, copied here
+   The language, its checking rules, the programs and the edits are adapton-ml/experiments/typecheck.ml's, copied here
    unchanged (the checker, vars_of, b_body, program, edit_exp, scratch). What differs is the incremental program
    around the checker. adapton-ml's keeps the context as a hash trie with a version per definition, and each
    definition's check is a thunk that reads, by projected gets, only the trie entries for the variables it uses.
@@ -32,7 +32,7 @@ type exp = Int of int | Float of float | Var of string | Bin of string * exp * e
 
 let ty_code = function TInt -> 0 | TFloat -> 1 | TBool -> 2 | TUnknown -> 3
 
-(* ---- the checker, the programs and the edits: drivers/ocaml/typecheck.ml's *)
+(* ---- the checker, the programs and the edits: adapton-ml/experiments/typecheck.ml's *)
 
 let rec check (look : string -> ty option) (e : exp) : ty * int =
   let arith t = match t with TFloat | TBool -> 1 | TInt | TUnknown -> 0 in

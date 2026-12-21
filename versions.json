@@ -11,12 +11,12 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "8699500a158ae851a3c44e7c3bef7fb37499b1b7",
+    "commit": "1762e4520c6e137f425dbc34acc9cd40811ca9fe",
     "note": "Adapton/adapton-ml#22 supplies the port's v8 experiment drivers"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "bb967ffd3b2c7e0f83a7355064ee014b34060ff1",
+    "commit": "c1d2b894a63f463fddebf7fccb3e28d4633fe73f",
     "note": "Adapton/adapton-lean#13 supplies the port's v8 experiment drivers"
   }
 }

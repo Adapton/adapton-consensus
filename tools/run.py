@@ -63,7 +63,15 @@ def run(cmd, cwd=None, out=None, timeout=3600):
 def run_fumola(ex, d):
     driver = os.path.join(a.fumola, "experiments", "run.py")
     r, elapsed = run([sys.executable, driver, a.experiments, ex["name"], d])
-    r.check_returncode()
+    if r.returncode:
+        # A failed secondary run must never reuse a previous history.
+        for filename in ("fumola.json", "fumola.out"):
+            try:
+                os.remove(os.path.join(d, filename))
+            except FileNotFoundError:
+                pass
+        if not (a.standard and "fumola" in SECONDARY):
+            r.check_returncode()
     print(f"{ex['name']}: fumola {elapsed:.1f} s", flush=True)
 
 

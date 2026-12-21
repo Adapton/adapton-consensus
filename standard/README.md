@@ -24,6 +24,8 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 <!-- /experiment-index -->
 
+From the repository root, run `python3 tools/experiment_index.py --write` to refresh both README tables. Run it without `--write` to check them.
+
 [Run a port’s examples](../README.md#drivers-and-checks) · [Reproduce agreement](../README.md#running-it-here) · [Shared inputs](../experiments.json)
 
 ## Version 8
