@@ -2,6 +2,12 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 24. 2026-12-21 · Fumola reproduces v8
+
+[Fumola #173](https://github.com/Adapton/fumola/pull/173) merged as [2a59872d38](https://github.com/Adapton/fumola/commit/2a59872d38884a33809851ee805001f3815cbeaa). The registry records Fumola as a Secondary member at v8 and the evaluator pin now uses this revision.
+
+The [conformance run](https://github.com/Adapton/fumola/actions/runs/50889511021) checked the six counter windows in all three modes and matched the Core fingerprints for QuickHull, mergeSort and the alternating-root control. It also reproduced the eight inherited experiments and all 167 grid histories covering 4,831 demands. The standard and Core pins are unchanged.
+
 ## 23. 2026-12-21 · [Standard v8](standard/release-v8.md) adds direct counts and settled values
 
 [Consensus #45](https://github.com/Adapton/adapton-consensus/pull/45) pins the merged revisions of [OCaml #18](https://github.com/Adapton/adapton-ml/pull/18), [Rust #11](https://github.com/Adapton/adapton-rs/pull/11) and [Lean #10](https://github.com/Adapton/adapton-lean/pull/10). All three passed the [six-window probe](standard/counts-v8.md) locally in all three modes. On the same source trees each port reproduced all eight manifest experiments and both bounded grids (167 histories and 4,831 demands per port). The tests preserve the six fields in timeEnd. No v7 history changed.

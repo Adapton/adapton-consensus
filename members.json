@@ -29,9 +29,9 @@
         "name": "Fumola",
         "repository": "Adapton/fumola",
         "language": "Fumola (interpreter in Rust)",
-        "standard": 7,
-        "status": "lagging",
-        "note": "secondary because its checks are slow; it would be core if it were faster. Reproduced v7 in Adapton/fumola#171 (22827a47f128ab297dac3bf4a40efe09394cae57)"
+        "standard": 8,
+        "status": "member",
+        "note": "Reproduced v8 in Adapton/fumola#173 (2a59872d38884a33809851ee805001f3815cbeaa). Secondary because of check time."
       },
       {
         "name": "adapton-hs",

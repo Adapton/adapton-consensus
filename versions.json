@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "9e48529a83f9c006c1240b9e769f5ea5c7bb4d5c",
-    "note": "Adapton/fumola#169 tested head, with native v6 programs and edge status export"
+    "commit": "2a59872d38884a33809851ee805001f3815cbeaa",
+    "note": "Adapton/fumola#173 merged with direct counts, settled checkpoints and v8 conformance checks"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
