@@ -6,7 +6,7 @@ Each time the experiment is redone: the versions pinned, what was compared, and 
 
 The candidate pins [OCaml #18](https://github.com/Adapton/adapton-ml/pull/18), [Rust #11](https://github.com/Adapton/adapton-rs/pull/11) and [Lean #10](https://github.com/Adapton/adapton-lean/pull/10). All three passed the [six-window probe](standard/counts-v8.md) locally in all three modes. On the same source trees each port reproduced all eight manifest experiments and both bounded grids (167 histories and 4,831 demands per port). The tests preserve the six fields in timeEnd. No v7 history changed.
 
-The [checkpoint probe](standard/settled-v8.md) checks actual stored values and version changes for three named sites. General checkpoint export and agreement on larger edit histories remain open. Keep VERSION at 7 during review.
+The [settled checkpoint tests](standard/settled-v8.md) now compare all named sites across Core. QuickHull (510 events), mergeSort (683) and an alternating-root control (59) agreed across 12 completed demands per port. The independently checked outputs, counter vectors and original three history lists also matched with capture disabled. Keep VERSION at 7 during review.
 
 ## 22. 2026-12-18 · All thirteen members reproduce v7
 

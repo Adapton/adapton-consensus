@@ -4,7 +4,7 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 ## Preparing version 8
 
-The [direct counter proposal](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint proposal](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The current fixtures still target v7.
+The [direct counter proposal](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint proposal](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The [candidate checks](../tools/check_settled.py) compare QuickHull, mergeSort and an alternating-root control. The adopted fixtures still target v7.
 
 ## General chunking
 

@@ -15,3 +15,8 @@
  (name listtree)
  (modules listtree)
  (libraries adapton unix))
+
+(executable
+ (name checkpoints)
+ (modules checkpoints)
+ (libraries adapton unix))

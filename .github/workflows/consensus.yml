@@ -134,7 +134,7 @@ jobs:
         working-directory: drivers/ocaml
         run: |
           opam install -y dune
-          opam exec -- dune build ./consensus.exe ./typecheck.exe ./listtree.exe
+          opam exec -- dune build ./consensus.exe ./typecheck.exe ./listtree.exe ./checkpoints.exe
       - name: adapton-lean (its executable; building it also checks its theorems)
         uses: leanprover/lean-action@v1
         with:
@@ -147,6 +147,8 @@ jobs:
           cargo +stable test --locked --manifest-path impl/adapton-rs/Cargo.toml --test counts_v8
           (cd drivers/ocaml/vendor/adapton-ml && opam exec -- dune exec --root . test/counts_v8.exe) > "$RUNNER_TEMP/ocaml-counts"
           diff -w standard/counts-v8.txt "$RUNNER_TEMP/ocaml-counts"
+      - name: Compare v8 QuickHull and mergeSort checkpoints across Core
+        run: python3 tools/check_settled.py
       - name: Run and compare
         # (the core members decide the result: adapton-rs, adapton-ml, adapton-lean; Fumola, secondary, is compared
         # with the standard on its own and reported as agreeing or lagging: members.json, WORKFLOW.md)

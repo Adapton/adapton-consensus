@@ -6,17 +6,17 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "a6af7e4311608401dcd3ba34c2f02b16b461d7d4",
-    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
+    "commit": "a0823f40f712e0461b47925980255fd32055d3ba",
+    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "3bfe6944042549c697dcf84f685e2e72cfa79a0a",
-    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
+    "commit": "df43093ea3085cdf3f86db31550378cadec3e5f1",
+    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "d8c6828ac7f7aaadba334b9354b3285385033824",
-    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
+    "commit": "da3a53f9d427f03f644811f6f5596cc1c2931013",
+    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
   }
 }

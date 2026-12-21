@@ -1,6 +1,6 @@
 # v8 proposal · history checkpoints for settled frames
 
-Part of the same proposed v8 update as [direct counts](counts-v8.md). Pending Core agreement. The current standard and its fixtures remain unchanged.
+Part of the same proposed v8 update as [direct counts](counts-v8.md). Implemented on the three Core candidate branches, pending adoption. The current standard and its fixtures remain unchanged.
 
 ## Why history needs a little more information
 
@@ -10,7 +10,7 @@ In [Report 023](https://adapton.github.io/adapton-reports/023/#settled), the rec
 
 ## Proposed history evidence
 
-In history mode, record checkpoints for the initial completed demand and each completed edit demand. Store them beside events, with no synthetic execution events. One possible representation follows. The example shows a single comparison row from a larger table.
+In history mode, record checkpoints for the initial completed demand and each completed edit demand. Store them beside events, with no synthetic execution events. When requested the history gains a `checkpoints` array. The example shows a single comparison row from a larger table.
 
 ```json
 {
@@ -49,11 +49,23 @@ The [counter probe](counts-v8.md) also samples three named sites after each comp
 | 5 | 3, 1, 1 | All three | All three |
 | 6 | 3, 1, 1 | Input | None |
 
-Window 3 separates reevaluation from a changed result. Window 6 separates two writes from a net change. These tests inspect the actual cell and both cached results in history mode. They establish the expected relations for this fixture only. They do not yet produce a general serialized checkpoint table.
+Window 3 separates reevaluation from a changed result. Window 6 separates two writes from a net change. These tests inspect the actual cell and both cached results in history mode.
+## Calling the exporter
 
-## Agreement tests to add
+Immediately after an outer force, call `Adapton.checkpoint t` in OCaml, `adapton_rs::checkpoint(&t)` in Rust or `Adapton.checkpoint name` in the Lean evaluator. Export the usual history. Lean callers use `State.history` since a derivation alone contains only execution records. A wrong root, duplicate checkpoint or open evaluation is invalid in history mode. A fresh run resets the baselines. A demand without capture does not replace a baseline.
 
-1. Use the [mergeSort edit](https://adapton.github.io/adapton-reports/023/#merge) to distinguish a clean cached right sort, a re-evaluated producer whose F G chunk stays equal, and the changed C chunk. Include an untouched subtree.
-2. Use [QuickHull removal and reinsertion](https://adapton.github.io/adapton-reports/023/#quickhull-play) to exercise detached and returning sites, additional signals during repair, a retained cleaned edge and a replacement between the same endpoints.
-3. Include a long value with an unchanged printed prefix, a lazy child and two writes restoring the original value before demand. Verify the final comparison and that inspection does not force the child.
-4. Compare normalized checkpoint relations and action classifications across Core implementations for matching traces. Validate complete event prefixes and output equivalence with observation enabled and disabled. Rendering remains optional.
+Each checkpoint includes all named sites, even disconnected or untouched entries. Row order has no meaning. A missing version or predecessor is JSON null. An empty cache is unevaluated, including on initial allocation. The first result after an empty cache has unknown prior evidence. The current engines retain disconnected sites. Disconnection alone never means absent.
+
+Values published to the engine must remain immutable. Replace values through the engine so that propagation and checkpoint equality see the same changes. Native engines keep references to previous immutable values and Lean retains the persistent graph. Budget for one baseline per distinct root and one row per site per capture. Use this for diagnostic histories only.
+
+## Core agreement
+
+After the normal Core builds, build `./checkpoints.exe` alongside the OCaml drivers and run `python3 tools/check_settled.py` from the repository root. The [checker](../tools/check_settled.py) runs each case twice per implementation. It compares unnormalized execution records, outputs and cumulative counts within each port with capture on and off. Across ports it compares normalized events, nodes and edges including status, exact checkpoints, visits, reachability and action identity, outputs and all ten counts. It finds demand ends from outer force events including any final edge update. These fixtures issue separate commands with distinct demand boundaries.
+
+The [candidate fingerprints](checkpoints-v8.json) guard against coordinated drift. Use `--record` only for an intentional fixture revision after inspecting the plans. Recording still requires independent answers, semantic assertions and all three ports to agree.
+
+These are bounded diagnostic graphs derived from Report 023. They exercise real force, cell, publication and repair operations in each engine. They do not reproduce the full performance benchmarks or require identical layouts to the report.
+
+- [mergeSort](https://adapton.github.io/adapton-reports/023/#merge) sorts 23 keys with original position as a stable tie breaker. Change B from 2 to 6 and back. Each port merges recursively over a fixed split tree, then produces four key ranges. F G has a new version with equal contents, C changes, the right half is reused and its descendants are untouched. A fresh sort checks every output.
+- [QuickHull](https://adapton.github.io/adapton-reports/023/#quickhull-play) uses the [24 integer points](quickhull-v8.csv) from [Report 023](https://github.com/Adapton/adapton-reports/blob/main/reports/023/points.csv). The generator uses exact signed areas to specialize fixed pivot choices and verifies point 6 is the sole candidate at 20–21. Each port reads its presence during execution, detaches the two subproblems on removal and reuses them on reinsertion. A publisher writes the hull before a reader demands its first vertex. This signals during repair, cleans a retained force and replaces a different force between the same endpoints. An independent monotone chain checks the entire clockwise sequence.
+- The control changes the last of 129 values, restores a value through two writes before demand, alternates roots and repeats a clean demand. An unused thunk refers to a missing cell so any accidental evaluation fails.
