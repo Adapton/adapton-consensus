@@ -35,22 +35,22 @@ jobs:
         with:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
-          path: drivers/ocaml/vendor/adapton-ml
+          path: impl/adapton-ml
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: drivers/rust
+          workspaces: impl/adapton-rs/experiments
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
       - name: adapton-rs (the Rust driver; its listtree binary, if it has one yet)
-        working-directory: drivers/rust
-        run: cargo +stable build --release || true
+        working-directory: impl/adapton-rs/experiments
+        run: cargo +stable build --release --locked || true
       - name: adapton-ml (the OCaml driver)
-        working-directory: drivers/ocaml
+        working-directory: impl/adapton-ml
         run: |
           opam install -y dune
-          opam exec -- dune build --profile release ./listtree.exe
+          opam exec -- dune build --profile release experiments/listtree.exe
       - name: The runner (and GNU time, for peak memory)
         run: (test -x /usr/bin/time || (sudo apt-get update && sudo apt-get install -y time)); lscpu; free -m; opam exec -- ocamlopt -version; rustc --version
       - name: Bench
@@ -58,7 +58,7 @@ jobs:
         # runner down with it, as a 1,000,000-element merge sort did; the report is rewritten after every size)
         run: |
           ulimit -v 10000000
-          python3 tools/bench_listtree.py --ocaml drivers/ocaml/_build/default --rust drivers/rust/target/release \
+          python3 tools/bench_listtree.py --ocaml impl/adapton-ml/_build/default/experiments --rust impl/adapton-rs/experiments/target/release \
             --sizes 10000,30000,100000,300000 --rounds 5 --edits 30 --out out/listtree-bench
       - name: The report
         if: always()

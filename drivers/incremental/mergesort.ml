@@ -2,7 +2,7 @@
    only: Incremental keeps no history in the standard's format, so this driver takes no part in the consensus. It
    measures the experiment's outputs and costs.
 
-   The same input as adapton-ml's driver (drivers/ocaml/consensus.ml): the same N elements from the same generator
+   The same input as adapton-ml's driver (adapton-ml/experiments/consensus.ml): the same N elements from the same generator
    and seed, the same symbols, sticky placeholders at level K + STICKY_ABOVE and chunks cut at whole level K, all
    computed by adapton-ml's own pure Symbol and Random modules (no Adapton engine is run here), so every chunk boundary
    is bit for bit the one the Adapton drivers cut. The same divide: report 88's balanced cut over the list of chunks

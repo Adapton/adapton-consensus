@@ -5,7 +5,7 @@ Each implementation's listtree binary runs in performance mode and times the spa
 (inputTree and outputTree in the first run; edit and repair for each edit), and, for the merge sort, a native sort of
 the edited input after each step. Rounds alternate between implementations, in one job on one runner.
 
-  python3 tools/bench_listtree.py --ocaml drivers/ocaml/_build/default [--rust drivers/rust/target/release] \\
+  python3 tools/bench_listtree.py --ocaml impl/adapton-ml/_build/default/experiments [--rust impl/adapton-rs/experiments/target/release] \\
       [--sizes 10000,100000] [--k 3] [--edits 30] [--rounds 5] --out out/listtree-bench
 
 Writes out/bench.jsonl (every line every binary printed, with impl, round and peak_kb added), report.md (medians, by

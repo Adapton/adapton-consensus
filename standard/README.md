@@ -2,6 +2,32 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
+## What runs in v8
+
+<!-- experiment-index -->
+
+**8 manifest histories**
+
+| Example | Fixtures | What changes |
+|---|---|---|
+| Type checking | [`typecheck`](typecheck.json) | Replace an expression, change its type and restore it. Check dependent errors through projected hash-trie reads. |
+| Renaming | [`typecheck-rename-8`](typecheck-rename-8.json), [`typecheck-rename-17`](typecheck-rename-17.json) | Rename a binder and all of its uses before one demand. |
+| Scope | [`typecheck-scope`](typecheck-scope.json) | Track binding identity as definitions move, shadow one another and disappear. |
+| List and tree conversion | [`listtree-list`](listtree-list.json), [`listtree-tree`](listtree-tree.json) | Edit either representation and demand the output tree. |
+| Merge sort | [`mergesort-list`](mergesort-list.json), [`mergesort-tree`](mergesort-tree.json) | Compare sorted output after edits to the list or tree. |
+
+**Additional agreement checks**
+
+- [Type checking across trie layouts](general-chunking.md) covers 155 binary and 12 n-ary histories, totaling 4,831 demands. The grid varies both definition chunks and trie layout.
+- [Direct repair counters](counts-v8.md) check 6 windows in three modes.
+- [Settled checkpoints](settled-v8.md#core-agreement) cover 12 demands. QuickHull removes and restores point 6 (3 demands), mergeSort changes and restores a key (3), and the control alternates roots (6). QuickHull uses a bounded pivot plan here. The full performance study lives in [Report 023](https://adapton.github.io/adapton-reports/023/).
+
+<!-- /experiment-index -->
+
+From the repository root, run `python3 tools/experiment_index.py --write` to refresh both README tables. Run it without `--write` to check them.
+
+[Run a port’s examples](../README.md#drivers-and-checks) · [Reproduce agreement](../README.md#running-it-here) · [Shared inputs](../experiments.json)
+
 ## Version 8
 
 The [direct counter specification](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint specification](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The [agreement checks](../tools/check_settled.py) compare QuickHull, mergeSort and an alternating-root control. The v7 execution histories remain unchanged. See the [v8 release notes](release-v8.md).

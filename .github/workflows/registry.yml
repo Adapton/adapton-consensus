@@ -1,10 +1,14 @@
 name: Membership registry
 on:
   pull_request:
-    paths: ['members.json', '.github/workflows/registry.yml']
+    paths: ['members.json', '.github/workflows/registry.yml', 'README.md', 'standard/README.md',
+            'experiments.json', 'tools/experiment_index.py', 'tools/grid.py', 'tools/check_settled.py',
+            'standard/counts-v8.txt', 'standard/checkpoints-v8.json']
   push:
     branches: [main]
-    paths: ['members.json', '.github/workflows/registry.yml']
+    paths: ['members.json', '.github/workflows/registry.yml', 'README.md', 'standard/README.md',
+            'experiments.json', 'tools/experiment_index.py', 'tools/grid.py', 'tools/check_settled.py',
+            'standard/counts-v8.txt', 'standard/checkpoints-v8.json']
 permissions:
   contents: read
 jobs:
@@ -14,6 +18,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check the experiment inventory in both READMEs
+        run: python3 tools/experiment_index.py
       - name: Check membership without rebuilding the engines
         run: |
           python3 - <<'PY'

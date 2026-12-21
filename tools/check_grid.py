@@ -69,7 +69,7 @@ def main():
         if binary:
             commands[port]=([binary.absolute().with_name(tc),'grid'],None)
     if a.lean:
-        commands['lean']=(['lake','env','lean','-s65536','--run',grid.ROOT/'drivers/lean/Grid.lean'],
+        commands['lean']=(['lake','env','lean','-s65536','--run','experiments/Grid.lean'],
                           a.lean.absolute().parents[3])
     if not commands or (a.record and len(commands)!=3):
         parser.error('select a Core port, or all three for --record')

@@ -4,7 +4,7 @@ adapton-ml (ms and MB). Not part of the consensus: Incremental keeps no history 
 configurations, inputs, edits and seeds as tools/bench.py, and the same method: one process per implementation and
 configuration, all of them alternating within each round, on one machine.
 
-  python3 tools/bench_incremental.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default \
+  python3 tools/bench_incremental.py --rust impl/adapton-rs/experiments/target/release --ocaml impl/adapton-ml/_build/default/experiments \
       --incremental drivers/incremental/_build/default --rounds 15 --out out/bench-incremental
 
   mergesort  Incremental in two modes: bind (the merge tree rebuilt inside a bind when the list of chunks changes)

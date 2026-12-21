@@ -240,13 +240,13 @@ def main():
     if not __debug__:
         raise RuntimeError("run with assertions enabled")
     p = argparse.ArgumentParser()
-    p.add_argument("--ocaml", type=Path, default=ROOT/"drivers/ocaml/_build/default/checkpoints.exe")
-    p.add_argument("--rust", type=Path, default=ROOT/"drivers/rust/target/release/checkpoints")
+    p.add_argument("--ocaml", type=Path, default=ROOT/"impl/adapton-ml/_build/default/experiments/checkpoints.exe")
+    p.add_argument("--rust", type=Path, default=ROOT/"impl/adapton-rs/experiments/target/release/checkpoints")
     p.add_argument("--lean", type=Path, default=ROOT/"impl/adapton-lean")
     p.add_argument("--record", action="store_true")
     args = p.parse_args()
     commands = {"ocaml":([args.ocaml.resolve()],ROOT), "rust":([args.rust.resolve()],ROOT),
-                "lean":(["lake","env","lean","-s65536","--run",ROOT/"drivers/lean/Checkpoints.lean"],args.lean)}
+                "lean":(["lake","env","lean","-s65536","--run","experiments/Checkpoints.lean"],args.lean)}
     cases = {"QuickHull":quick_hull, "mergeSort":merge_sort, "control":long_value}
     with tempfile.TemporaryDirectory() as tmp:
         actual = {k:run(k,f,commands,Path(tmp)) for k,f in cases.items()}

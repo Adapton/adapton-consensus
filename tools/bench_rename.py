@@ -16,8 +16,8 @@ def run():
             reference = expected(ex)
             inputs = [list(map(int,t.split("."))) for t in terms if "." in t]
             for k in (0, 2, 4):
-                for port, binary in (("OCaml","drivers/ocaml/_build/default/typecheck.exe"),
-                                     ("Rust","drivers/rust/target/release/typecheck")):
+                for port, binary in (("OCaml","impl/adapton-ml/_build/default/experiments/typecheck.exe"),
+                                     ("Rust","impl/adapton-rs/experiments/target/release/typecheck")):
                     cmd = [binary,"rename",",".join(terms),str(k),",".join(map(str,edits)),"-"]
                     lines = subprocess.check_output(cmd, text=True).splitlines()
                     assert len(lines) == 2 * len(reference)

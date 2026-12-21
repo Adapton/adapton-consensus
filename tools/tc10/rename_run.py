@@ -6,7 +6,7 @@ import rename_ref
 versions=[e for e in json.loads((p.parents[1]/'experiments.json').read_text()) if e.get('kind')=='rename']
 jobs=[(v['n'],v['seed'],v['k'],v['renames']) for v in versions]+[(n,27,k,12) for n in (256,1024,4096) for k in (0,3,6)]
 rng=random.Random(27)
-bins={'ml':p.parents[1]/'drivers/ocaml/_build/default/typecheck.exe','rs':p.parents[1]/'drivers/rust/target/release/typecheck'}
+bins={'ml':p.parents[1]/'impl/adapton-ml/_build/default/experiments/typecheck.exe','rs':p.parents[1]/'impl/adapton-rs/experiments/target/release/typecheck'}
 with open(p/'rename_times.csv','w') as f:
  w=csv.writer(f,lineterminator='\n');w.writerow(['trial','lang','method','n','seed','k','turn','ns','checks'])
  for trial in range(1,6):

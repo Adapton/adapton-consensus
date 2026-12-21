@@ -70,7 +70,7 @@ jobs:
         with:
           repository: ${{ steps.pins.outputs.adapton_ml_repo }}
           ref: ${{ steps.pins.outputs.adapton_ml_commit }}
-          path: drivers/ocaml/vendor/adapton-ml
+          path: impl/adapton-ml
       - uses: actions/checkout@v4
         with:
           repository: ${{ steps.pins.outputs.adapton_lean_repo }}
@@ -83,7 +83,7 @@ jobs:
         with:
           workspaces: |
             impl/fumola
-            drivers/rust
+            impl/adapton-rs/experiments
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.2"
@@ -128,13 +128,13 @@ jobs:
           path: impl/fumola/target/release/fumola-eval
           key: ${{ steps.fumola-key.outputs.key }}
       - name: adapton-rs (the Rust driver)
-        working-directory: drivers/rust
-        run: cargo +stable build --release
+        working-directory: impl/adapton-rs/experiments
+        run: cargo +stable build --release --locked
       - name: adapton-ml (the OCaml driver)
-        working-directory: drivers/ocaml
+        working-directory: impl/adapton-ml
         run: |
           opam install -y dune
-          opam exec -- dune build ./consensus.exe ./typecheck.exe ./listtree.exe ./checkpoints.exe
+          opam exec -- dune build experiments/consensus.exe experiments/typecheck.exe experiments/listtree.exe experiments/checkpoints.exe
       - name: adapton-lean (its executable; building it also checks its theorems)
         uses: leanprover/lean-action@v1
         with:
@@ -145,7 +145,7 @@ jobs:
         # The Lean library build above checks AdaptonLean.Tests.CountsV8.
         run: |
           cargo +stable test --locked --manifest-path impl/adapton-rs/Cargo.toml --test counts_v8
-          (cd drivers/ocaml/vendor/adapton-ml && opam exec -- dune exec --root . test/counts_v8.exe) > "$RUNNER_TEMP/ocaml-counts"
+          (cd impl/adapton-ml && opam exec -- dune exec --root . test/counts_v8.exe) > "$RUNNER_TEMP/ocaml-counts"
           diff -w standard/counts-v8.txt "$RUNNER_TEMP/ocaml-counts"
       - name: Compare v8 QuickHull and mergeSort checkpoints across Core
         run: python3 tools/check_settled.py
@@ -154,15 +154,15 @@ jobs:
         # with the standard on its own and reported as agreeing or lagging: members.json, WORKFLOW.md)
         run: |
           FUMOLA=""; [ -x impl/fumola/target/release/fumola-eval ] && FUMOLA="--fumola impl/fumola"
-          python3 tools/run.py --standard --secondary fumola --out out $FUMOLA --rust drivers/rust/target/release/consensus \
-            --ocaml drivers/ocaml/_build/default/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
+          python3 tools/run.py --standard --secondary fumola --out out $FUMOLA --rust impl/adapton-rs/experiments/target/release/consensus \
+            --ocaml impl/adapton-ml/_build/default/experiments/consensus.exe --lean impl/adapton-lean/.lake/build/bin/adapton-lean
       - name: The report
         if: always()
         run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Type checking's timing (adapton-ml; not part of the consensus)
         if: always()
         run: |
-          python3 tools/bench_typecheck.py --ocaml drivers/ocaml/_build/default/typecheck.exe --out out/typecheck-bench
+          python3 tools/bench_typecheck.py --ocaml impl/adapton-ml/_build/default/experiments/typecheck.exe --out out/typecheck-bench
           cat out/typecheck-bench/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

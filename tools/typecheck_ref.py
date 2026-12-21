@@ -2,7 +2,7 @@
 """The type-checking experiment from scratch: the outputs every implementation's incremental run must print, one per
 force of the program's statics (after the first run, then after each edit), made here without Adapton.
 
-The language, its checking rules, the programs and the edits are drivers/ocaml/typecheck.ml's, as described there and in
+The language, its checking rules, the programs and the edits are adapton-ml/experiments/typecheck.ml's, as described there and in
 the experiment's entry in experiments.json. An output lists, for each definition in order, its type's code times 100
 plus its errors (Int 0, Float 1, Bool 2, Unknown 3).
 

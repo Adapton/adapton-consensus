@@ -67,6 +67,28 @@ The standard includes an [optional visual language for agents and implementors](
 
 ## The experiments
 
+<!-- experiment-index -->
+
+**8 manifest histories**
+
+| Example | Fixtures | What changes |
+|---|---|---|
+| Type checking | [`typecheck`](standard/typecheck.json) | Replace an expression, change its type and restore it. Check dependent errors through projected hash-trie reads. |
+| Renaming | [`typecheck-rename-8`](standard/typecheck-rename-8.json), [`typecheck-rename-17`](standard/typecheck-rename-17.json) | Rename a binder and all of its uses before one demand. |
+| Scope | [`typecheck-scope`](standard/typecheck-scope.json) | Track binding identity as definitions move, shadow one another and disappear. |
+| List and tree conversion | [`listtree-list`](standard/listtree-list.json), [`listtree-tree`](standard/listtree-tree.json) | Edit either representation and demand the output tree. |
+| Merge sort | [`mergesort-list`](standard/mergesort-list.json), [`mergesort-tree`](standard/mergesort-tree.json) | Compare sorted output after edits to the list or tree. |
+
+**Additional agreement checks**
+
+- [Type checking across trie layouts](standard/general-chunking.md) covers 155 binary and 12 n-ary histories, totaling 4,831 demands. The grid varies both definition chunks and trie layout.
+- [Direct repair counters](standard/counts-v8.md) check 6 windows in three modes.
+- [Settled checkpoints](standard/settled-v8.md#core-agreement) cover 12 demands. QuickHull removes and restores point 6 (3 demands), mergeSort changes and restores a key (3), and the control alternates roots (6). QuickHull uses a bounded pivot plan here. The full performance study lives in [Report 023](https://adapton.github.io/adapton-reports/023/).
+
+<!-- /experiment-index -->
+
+### How the experiments work
+
 The [manifest](experiments.json) describes the experiments. For each one, the [standard](standard/)
 records the history, the boundaries of timed spans and the operation counts within each span.
 Implementations must agree on the order of events and the work recorded in each span.
@@ -100,26 +122,15 @@ The [original scope sketch](tools/tc789/candidate.md) explains why the scope exp
 
 ## Drivers and checks
 
-Central CI checks Core members and reports Fumola separately. Secondary ports also run checks
-in their own repositories. See the adapters for
-[Haskell](https://github.com/Adapton/adapton-hs/blob/main/test/check.py),
-[Racket](https://github.com/Adapton/adapton-rkt/blob/main/tests/check.py),
-[Motoko](https://github.com/Adapton/adapton-mo/blob/main/tests/check.py),
-[TypeScript](https://github.com/Adapton/adapton-ts/blob/main/tests/check.py),
-[Python](https://github.com/Adapton/adapton-py/blob/main/tests/check.py),
-[Scala](https://github.com/Adapton/adapton-scala/blob/main/tests/check.py),
-[Swift](https://github.com/Adapton/adapton-swift/blob/main/tests/check.py),
-[Julia](https://github.com/Adapton/adapton-jl/blob/main/test/check.py) and
-[Elixir](https://github.com/Adapton/adapton-ex/blob/main/test/check.py).
+Start with a port’s example guide. Each one runs the same three edits to a small program and links the driver to its implementation. The first two definitions initially have type Int. After the second edit, the first becomes a Float and its client reports one error. The final edit clears it.
 
-| | Fumola | adapton-rs | adapton-ml | adapton-lean |
-|---|---|---|---|---|
-| list-tree and merge sort drivers | [generator](drivers/fumola/gen.py) and `fumola-eval` | [listtree.rs](drivers/rust/src/bin/listtree.rs) | [listtree.ml](drivers/ocaml/listtree.ml) | [Lean executable](drivers/lean/README.md) with the `listtree` command |
-| typecheck driver | `gen.py` writes it (`fumola/examples/typecheck/typecheck.fumola`) | [`drivers/rust/src/bin/typecheck.rs`](drivers/rust/src/bin/typecheck.rs) | [`drivers/ocaml/typecheck.ml`](drivers/ocaml/typecheck.ml) | its executable: `adapton-lean typecheck history ...` |
-| projected gets | `getAt` (`adapton.fumola`) | `src/proj.rs`, `get_at` | `src/proj.ml`, `get_at` | in the calculus and its derivation rules |
-| the hash trie | `fumola/collections/hashTrie.fumola` | `src/hash_trie.rs` | `src/hash_trie.ml` | `AdaptonLean/Lib/HashTrie.lean` |
-| the loop | `fumola/collections/loop.fumola` | `src/loops.rs` | `src/loop.ml` | `AdaptonLean/Lib/Loop.lean` |
-| the history as JSON | `adapton.fumola`'s `IntoJSON` | `history::into_json` | `History.to_json` | `History.json`, read off the run's derivation |
+| Core | Secondary |
+|---|---|
+| [OCaml](https://github.com/Adapton/adapton-ml/blob/main/EXAMPLES.md) | [Fumola](https://github.com/Adapton/fumola/blob/main/EXAMPLES.md) · [Racket](https://github.com/Adapton/adapton-rkt/blob/main/EXAMPLES.md) · [Motoko](https://github.com/Adapton/adapton-mo/blob/main/EXAMPLES.md) |
+| [Rust](https://github.com/Adapton/adapton-rs/blob/main/EXAMPLES.md) | [Python](https://github.com/Adapton/adapton-py/blob/main/EXAMPLES.md) · [TypeScript](https://github.com/Adapton/adapton-ts/blob/main/EXAMPLES.md) · [Haskell](https://github.com/Adapton/adapton-hs/blob/main/EXAMPLES.md) |
+| [Lean](https://github.com/Adapton/adapton-lean/blob/main/EXAMPLES.md) | [Julia](https://github.com/Adapton/adapton-jl/blob/main/EXAMPLES.md) · [Elixir](https://github.com/Adapton/adapton-ex/blob/main/EXAMPLES.md) · [Scala](https://github.com/Adapton/adapton-scala/blob/main/EXAMPLES.md) · [Swift](https://github.com/Adapton/adapton-swift/blob/main/EXAMPLES.md) |
+
+The ports own their programs and language-specific drivers. This repository defines the inputs, independent answers, histories and comparisons. Central CI runs the pinned Core ports and reports Fumola separately. Each other port selects its adopted standard with `consensus-ref`. See [membership](members.json) for coverage.
 
 [`tools/compare.py`](tools/compare.py) compares the histories and checks the outputs;
 [`tools/bench_typecheck.py`](tools/bench_typecheck.py) times `typecheck`'s repairs against checking from scratch (not part
@@ -145,14 +156,19 @@ The run summary and `consensus` artifact show the comparison.
 
 ## Running it here
 
-```
-python3 tools/run.py --standard --secondary fumola --fumola ../fumola --rust drivers/rust/target/release/consensus \
-    --ocaml drivers/ocaml/_build/default/consensus.exe \
+Check out each [pinned revision](versions.json) under `impl/` using the repository name. From the consensus root, build and run the Core checks. Set up Cargo, Dune and Lake first.
+
+```sh
+cargo build --release --locked --manifest-path impl/adapton-rs/experiments/Cargo.toml
+(cd impl/adapton-ml && dune build experiments/)
+(cd impl/adapton-lean && lake build adapton-lean)
+python3 tools/check_settled.py
+python3 tools/run.py --standard --rust impl/adapton-rs/experiments/target/release/consensus \
+    --ocaml impl/adapton-ml/_build/default/experiments/consensus.exe \
     --lean impl/adapton-lean/.lake/build/bin/adapton-lean --out out
 ```
 
-Build the executables first. The [CI workflow](.github/workflows/consensus.yml) shows the checkout paths and
-build commands for all four. The example uses a sibling Fumola checkout and a local Lean build.
+To include Fumola, build `fumola-eval` in release mode as in [CI](.github/workflows/consensus.yml) and add `--secondary fumola --fumola impl/fumola` to the last command. For the earlier checkout layout see [the v8 release tree](https://github.com/Adapton/adapton-consensus/tree/v8/drivers).
 Keep the Rust and OCaml list-tree and type-checking executables beside their respective consensus binaries.
 Omit a driver flag to run a subset. See `out/report.md` for the comparison.
 

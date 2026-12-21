@@ -3,7 +3,7 @@
 (OCaml): milliseconds and megabytes. Not part of the consensus, which compares histories: here each driver runs in
 performance mode (no history), at sizes larger than the standard's, on the same inputs, edits and seeds in both.
 
-  python3 tools/bench.py --rust drivers/rust/target/release --ocaml drivers/ocaml/_build/default --rounds 15 --out out/bench
+  python3 tools/bench.py --rust impl/adapton-rs/experiments/target/release --ocaml impl/adapton-ml/_build/default/experiments --rounds 15 --out out/bench
 
   mergesort  report 92's lazy incremental merge sort (consensus bench): N elements (seed 10), chunk level K, sticky
              level K + 3; the first run (building the input and forcing the whole sorted output), then 20 removals at
