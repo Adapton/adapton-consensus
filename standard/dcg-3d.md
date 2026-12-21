@@ -4,7 +4,18 @@ This guide extends the [2D DCG key](README.md#drawing-a-demanded-computation-gra
 
 **A reader should be able to pick a result and trace it back to the computation that produced it.** Show the input, the actual dependencies and the demanded output together. Let the reader distinguish a stored pointer from an operation performed by a thunk.
 
-[Explore QuickHull in Report 023](https://adapton.github.io/adapton-reports/023/#prototype) · [Read the two runs](https://adapton.github.io/adapton-reports/023/#reading)
+## Explore the graphs in Report 029
+
+Start with [What changes after one edit?](https://adapton.github.io/adapton-reports/029/#explore) Pick a workload, pause after removal and follow one dependency back to its input. After reinsertion, check whether the same site returns and which actions survived. Each replay links to its measurements and to the matching [OCaml listing and margin notes](https://adapton.github.io/adapton-reports/029/#appendix).
+
+| Workload | Open a replay | What to follow |
+| --- | --- | --- |
+| Matrix multiplication | [Dense product](https://adapton.github.io/adapton-reports/029/#run-matrix) | Switch the edited input from A to B. Follow a tile’s two reads to see why the affected strip changes direction. |
+| QuickHull | [Gaussian](https://adapton.github.io/adapton-reports/029/#run-gaussian) · [Uniform disk](https://adapton.github.io/adapton-reports/029/#run-disk) | Compare the pivot choices. Switch **Recording** to **Original · circle** to see how point coordinates anchor the recursion. |
+| mergeSort | [First chunk](https://adapton.github.io/adapton-reports/029/#run-sort0) · [10%](https://adapton.github.io/adapton-reports/029/#run-sort10) · [25%](https://adapton.github.io/adapton-reports/029/#run-sort25) · [50%](https://adapton.github.io/adapton-reports/029/#run-sort50) · [Full](https://adapton.github.io/adapton-reports/029/#run-sort100) | Change the amount of output requested. Which producers does the demand reach? |
+| Type checking | Single name [General](https://adapton.github.io/adapton-reports/029/#run-single-general) · [Bespoke](https://adapton.github.io/adapton-reports/029/#run-single-bespoke) <br> Eight names [General](https://adapton.github.io/adapton-reports/029/#run-general) · [Bespoke](https://adapton.github.io/adapton-reports/029/#run-bespoke) | Follow a binding through the environment trie, then compare the direct export in the Bespoke graph. |
+| Quadtree | [Construction](https://adapton.github.io/adapton-reports/029/#run-quad) | Remove a point and watch a region collapse. Trace the writer that restores it. |
+| List reversal | [Chunked list](https://adapton.github.io/adapton-reports/029/#run-reverse) | Compare a chunk that shrinks with one that disappears. Check the order of the two output streams. |
 
 ## Choose a root and an instant
 
@@ -34,6 +45,8 @@ Use the horizontal axis for sequence order and the vertical axis for tree height
 
 [Report 023’s 23-item mergeSort](https://adapton.github.io/adapton-reports/023/#merge) extends that layout with the output demand tree. Start obliquely. A side view exposes depth intervals. A front view of an isolated tree exposes branching without depth overlap. Select an occurrence and compare its input leaf, intermediate chunks and output leaf before and after an edit. Treat matching contents and a retained cached result as separate observations.
 
+[Report 025](https://adapton.github.io/adapton-reports/025/#merge) lets you follow two merge streams through an edit. Compare the point where the streams [rejoin](https://adapton.github.io/adapton-reports/025/#rejoin) with the first output chunk that changes.
+
 ### Spatial problems · bottom to top
 
 For spatial algorithms use the problem’s own coordinates on the plane at height zero. Preserve distances and orientation with a documented uniform scale. Use height to separate computational roles. The following example is QuickHull.
@@ -47,6 +60,12 @@ For spatial algorithms use the problem’s own coordinates on the plane at heigh
 | Output demand | Place the output leaves above the chunks they index. Raise internal branches toward the result root. Put the demand thunk highest. | Distinguish stored tree children from the thunks that build or demand them. Follow one leaf to the root. |
 
 Use only layers the run has. If the input tree is an ordinary value, show it as structure with a separate key. If a producer uses a private stack, its frames are not memoized child thunks. When a node cannot sit over its spatial anchor and also preserve output order, connect the two positions with a guide. Do not duplicate the DCG node.
+
+For a region-based layout, start at the [point plane in Report 024](https://adapton.github.io/adapton-reports/024/#points), then [read the layers from below](https://adapton.github.io/adapton-reports/024/#read). Look for [the four thunks above an empty quadrant](https://adapton.github.io/adapton-reports/024/#joins) and identify the join that needs them.
+
+### Source code as a plane
+
+In [Report 026](https://adapton.github.io/adapton-reports/026/#3d), select **3D mode**. Look down at the source text, then switch to the oblique view. Trace one name from its definition to the uses that depend on it. [Report 027’s gallery](https://adapton.github.io/adapton-reports/027/gallery.html#gallery) lets you compare what stays in place across edits.
 
 ## Carry the 2D key into depth
 
@@ -69,7 +88,7 @@ Give **stored pointers** a separate line style without action heads. Use lighter
 
 ## Follow one pivot
 
-In Report 023, open **Recursive DCG**, choose **Initial answer** and select **Find allocation** for pivot 4. The completed scene contains 148 reachable sites and 286 recorded action edges before visual contractions.
+In [Report 023](https://adapton.github.io/adapton-reports/023/#prototype), [compare the two runs](https://adapton.github.io/adapton-reports/023/#reading), then open **Recursive DCG**, choose **Initial answer** and select **Find allocation** for pivot 4. The completed scene contains 148 reachable sites and 286 recorded action edges before visual contractions.
 
 1. On the plane, locate point 4 and the segment from 0 to 23. Below it, follow the membership guide to the input chunk beginning at 3.
 2. Select `solve-0-23`. Its put `#1039` allocates `cons-4` before the left recursion. The cons already refers to `tail-4`. A later call, `solve-4-3`, fills that destination with put `#1088`.
@@ -88,7 +107,7 @@ Switch to **K2 event replay**. This run keeps recursive work inside chunk produc
 
 ## Animate one edit at a time
 
-Use the [mergeSort movie](https://adapton.github.io/adapton-reports/023/#merge) as the default playback model. The [recursive QuickHull movie](https://adapton.github.io/adapton-reports/023/#quickhull-play) shows two successive edits. Keep the same conventions across layouts and rendering libraries.
+Use the [mergeSort movie](https://adapton.github.io/adapton-reports/023/#merge) as the default playback model. The [recursive QuickHull movie](https://adapton.github.io/adapton-reports/023/#quickhull-movie) shows two successive edits. Keep the same conventions across layouts and rendering libraries.
 
 1. Begin at a completed demand. Keep the camera and surviving site positions stable. Let the viewer orbit, pause, change speed, scrub, step by one event and jump to significant checks. Allow a pause before the outer demand starts repair.
 2. Advance in recorded order, even at equal meta-times. Keep the current event and edge IDs visible. Use mint for the current event, magenta for signaled actions and amber rings for open repair checks. Preserve direction. Allow additional signaling during repair.
@@ -97,6 +116,8 @@ Use the [mergeSort movie](https://adapton.github.io/adapton-reports/023/#merge) 
 5. Compare the settled answer with the immediately preceding completed demand. Hold the diff long enough to inspect and allow a pause. In a removal and reinsertion pair, compare the reinsertion with the removed state.
 
 ### Settled frame key
+
+[Report 023’s worked example](https://adapton.github.io/adapton-reports/023/#settled) shows how to read a completed repair. The [v8 checkpoint format](settled-v8.md) explains how to tell a changed value from a new version with the same result.
 
 | Object | Meaning | Default appearance |
 | --- | --- | --- |
@@ -117,4 +138,4 @@ Check a small deterministic input before scaling up. Compare the reachable site 
 
 Check both themes, a narrow viewport and several camera angles. Explain the selected path in text. When live capture is available, compare runs with and without inspection for identical answers, histories, counts and subsequent repair behavior.
 
-[Report 023 implementation and fixtures](https://github.com/Adapton/adapton-reports/tree/main/reports/023) · [Reflection and replay](https://adapton.github.io/adapton-reports/023/#reflection) · [Design patterns](https://adapton.github.io/adapton-reports/design-patterns/)
+[Report 029 collection and players](https://github.com/Adapton/adapton-reports/tree/main/reports/029) · [Report 023 implementation and fixtures](https://github.com/Adapton/adapton-reports/tree/main/reports/023) · [Reflection and replay](https://adapton.github.io/adapton-reports/023/#reflection) · [Design patterns](https://adapton.github.io/adapton-reports/design-patterns/)
