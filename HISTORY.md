@@ -2,6 +2,12 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 23. 2026-12-21 · [Standard v8](standard/release-v8.md) adds direct counts and settled values
+
+[Consensus #45](https://github.com/Adapton/adapton-consensus/pull/45) pins the merged revisions of [OCaml #18](https://github.com/Adapton/adapton-ml/pull/18), [Rust #11](https://github.com/Adapton/adapton-rs/pull/11) and [Lean #10](https://github.com/Adapton/adapton-lean/pull/10). All three passed the [six-window probe](standard/counts-v8.md) locally in all three modes. On the same source trees each port reproduced all eight manifest experiments and both bounded grids (167 histories and 4,831 demands per port). The tests preserve the six fields in timeEnd. No v7 history changed.
+
+The [settled checkpoint tests](standard/settled-v8.md) now compare all named sites across Core. QuickHull (510 events), mergeSort (683) and an alternating-root control (59) agreed across 12 completed demands per port. The independently checked outputs, counter vectors and original three history lists also matched with capture disabled. The ten Secondary members remain at v7 pending independent checks.
+
 ## 22. 2026-12-18 · All thirteen members reproduce v7
 
 The [v7 standard](https://github.com/Adapton/adapton-consensus/pull/43) covers eight manifest histories and 167 bounded grid histories, including 12 for [n-ary hash tries](standard/general-chunking.md#n-ary-hash-tries). The grid checks 4,831 demands per implementation. These results establish agreement on the prescribed workloads. The native [OCaml map API](https://github.com/Adapton/adapton-ml/pull/16) is a separate implementation choice.
