@@ -45,17 +45,17 @@
         "name": "adapton-rkt",
         "repository": "Adapton/adapton-rkt",
         "language": "Racket",
-        "standard": 7,
-        "status": "lagging",
-        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v7 in Adapton/adapton-rkt#7 (42a828b9f68d4b16579c21101e057d013c06d53f)"
+        "standard": 8,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v8 in Adapton/adapton-rkt#8 (89a70dc02b27d83dc5bef68d403e1f3f9f7f0d83)."
       },
       {
         "name": "adapton-mo",
         "repository": "Adapton/adapton-mo",
         "language": "Motoko",
-        "standard": 7,
-        "status": "lagging",
-        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v7 in Adapton/adapton-mo#7 (eeb6e4be8dfb071fb4ca88e7df1863dca3413ad0)"
+        "standard": 8,
+        "status": "member",
+        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v8 in Adapton/adapton-mo#9 (4b98872423b78044dab0a25fb921d0a00866a050)."
       },
       {
         "name": "adapton-ts",
