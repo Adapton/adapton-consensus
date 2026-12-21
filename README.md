@@ -37,9 +37,31 @@ It checks experiment outputs separately against from-scratch results.
 
 [Browse the report index](https://adapton.github.io/adapton-reports/) · [Related work by year](https://github.com/Adapton/adapton-reports/blob/main/related-work/README.md)
 
+## What makes a polished example?
+
+Before running or reusing a benchmark, consult the [experiment design guide and workload cards](EXPERIMENTS.md).
+
+Judge a specific workload, port, chunking policy and demand together. [Report 022](https://adapton.github.io/adapton-reports/022/) tracks the evidence, exceptions and next experiments. These are performance goals for examples. Agreement on the standard remains a separate correctness question.
+
+**An early crossover is the first priority for a well-polished example.** Aim to beat plain from-scratch execution after **one edit**, ideally in **fewer than 10 edits**. An example that takes dozens of edits to pull ahead is **not well polished**, even if it eventually delivers a large speedup.
+
+Charge each client for its first complete answer at edit zero. After every edit, compare the cumulative cost of all fresh executions with the incremental build plus all edits, signaling, repairs and demands so far. Report the first strict lead and the first edit from which the lead lasts through the measured sequence. Use that sustained crossover for the rating. Mark an initial lead at zero, and report “no crossover observed” if the incremental client finishes tied or behind. State the baseline, trace length and any variation across seeds.
+
+Report [both speedups](EXPERIMENTS.md#speedup-and-crossover). **Per-edit speedup** divides the median fresh edit time by the median incremental repair time, excluding the first answer. **Cumulative speedup** divides total fresh time by total incremental time through a stated edit, including the first answer. The former describes a typical update. The latter shows whether savings have repaid startup and determines crossover. Grade each language independently against its own native fresh client.
+
+- **Whole benchmark.** Only rate an end-to-end client with a single named input edit and one stable demand root for the complete requested answer. Track active components separately. Archive components of retired designs with their original clients. See the [role audit](EXPERIMENTS.md#classify-the-client-first).
+- **Chunking throughout.** Chunk the input, intermediate trees and streams, and output using local symbol levels. Inspect the realized structure at every stage. A chunked producer with an unchunked source or result still needs work.
+- **Low initial overhead.** On sufficiently chunked inputs, the first complete incremental answer costs **less than 10×** the equivalent plain computation, ideally **5× or less**. Include graph construction. Explain chunk boundaries, sweep local symbol levels and report observed sizes.
+- **Growing cumulative benefit.** Run both programs through the same actual edit sequence. Divide cumulative plain time by cumulative incremental time at several prefixes. Look for a sustained advantage that grows as edits accumulate, allowing local fluctuations.
+- **Explainable inputs.** Specify the distribution, sizes, seeds, edit probabilities, demand and tie rules. Include the effect of output size. Our usual scale labels are small (10K), medium-small (50K), medium (100K) and large (1M). Identify the subset tested and why.
+- **Constant-time interface.** Selecting and submitting a random edit and requesting the cached result each take O(1) work. Include all signaling and repair in the measured interval from edit through re-demand. Account separately for materializing or checking the answer. Disclose any copying, traversal or restricted edit model.
+- **Predictable repair.** Count work directly per edit. Compare typical, tail and worst cases for signals, checks, evaluations, misses and other relevant work. Inspect outliers against the change in output and the work inside chunks. Explain unavoidable costs and keep any unresolved limitation visible.
+
+Collect viability timings first with counts and history disabled. Use a separate counted replay without retaining histories, a separate output check including large cases, and small deterministic DCG history comparisons. Compare equivalent results and disclose differences between the plain baseline and the incremental client.
+
 ## Illustrating a DCG
 
-The standard includes an [optional visual language for agents and implementors](standard/README.md#drawing-a-demanded-computation-graph). It covers node shapes, action arrows, signaling and repair. Illustrations have no effect on conformance.
+The standard includes an [optional visual language for agents and implementors](standard/README.md#drawing-a-demanded-computation-graph). It covers node shapes, action arrows, signaling and repair. See [Rendering a DCG in 3D](standard/dcg-3d.md) for layered layouts, inspecting actual dependencies and replaying edits. Illustrations have no effect on conformance.
 
 ## The experiments
 

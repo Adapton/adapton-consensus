@@ -40,4 +40,4 @@ Reader entries inspected during propagation expose fan-out and stale storage. Cl
 
 ## Adoption
 
-This is a proposed interface and probe. Keep v7 fixtures and VERSION intact until OCaml, Rust and Lean reproduce the probe and existing workloads. The next step is to run the probe in each Core driver's CI and compare direct snapshots. [Report 020](https://adapton.github.io/adapton-reports/020/#costs) gives a motivating example.
+This is a proposed interface and probe. Keep v7 fixtures and VERSION intact until OCaml, Rust and Lean reproduce the probe and existing workloads. The proposal pins three test implementations. OCaml runs `dune exec test/counts_v8.exe` and prints the rows. Rust runs `cargo test --test counts_v8`. Lean checks `AdaptonLean.Tests.CountsV8` at build time. Each checks all ten fields against these six rows, plus a zero vector in timing mode. [Report 020](https://adapton.github.io/adapton-reports/020/#costs) gives a motivating example.

@@ -2,9 +2,11 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
-## Proposed v8 · Direct signal and repair counts
+## Proposed v8 · Direct counts and settled values
 
-The [counter proposal](standard/counts-v8.md) adds four direct statistics and a six-window probe. Performance counting requires no history. The original history serialization remains unchanged. OCaml supplied the proposed rows. Core agreement is pending.
+The candidate pins [OCaml #18](https://github.com/Adapton/adapton-ml/pull/18), [Rust #11](https://github.com/Adapton/adapton-rs/pull/11) and [Lean #10](https://github.com/Adapton/adapton-lean/pull/10). All three passed the [six-window probe](standard/counts-v8.md) locally in all three modes. On the same source trees each port reproduced all eight manifest experiments and both bounded grids (167 histories and 4,831 demands per port). The tests preserve the six fields in timeEnd. No v7 history changed.
+
+The [checkpoint probe](standard/settled-v8.md) checks actual stored values and version changes for three named sites. General checkpoint export and agreement on larger edit histories remain open. Keep VERSION at 7 during review.
 
 ## 22. 2026-12-18 · All thirteen members reproduce v7
 

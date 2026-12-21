@@ -6,17 +6,17 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "0f490c59095e6af158b29ab7768b3e3903592280",
-    "note": "main at Adapton/adapton-rs#7's merge: the code review's speed edits (histories unchanged)"
+    "commit": "a6af7e4311608401dcd3ba34c2f02b16b461d7d4",
+    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "be22adc835a7b253c8af45ea3886483bf2b586eb",
-    "note": "main at Adapton/adapton-ml#6's merge: the speed review (first runs x0.64, repairs x0.81, one same-job run) and #7, a removed edge no longer keeps what it saw alive"
+    "commit": "3bfe6944042549c697dcf84f685e2e72cfa79a0a",
+    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "c1b763e9f81f86847772790e8725fb007f604b9d",
-    "note": "main at Adapton/adapton-lean#5's merge: the merge sort on the list tree (standard version 4), with #4's readability review"
+    "commit": "d8c6828ac7f7aaadba334b9354b3285385033824",
+    "note": "v8 candidate for the direct repair counter and parity checkpoint probe"
   }
 }

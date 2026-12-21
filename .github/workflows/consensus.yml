@@ -141,6 +141,12 @@ jobs:
           lake-package-directory: impl/adapton-lean
           test: false
           lint: false
+      - name: Check v8 direct counters and settled parity values
+        # The Lean library build above checks AdaptonLean.Tests.CountsV8.
+        run: |
+          cargo +stable test --locked --manifest-path impl/adapton-rs/Cargo.toml --test counts_v8
+          (cd drivers/ocaml/vendor/adapton-ml && opam exec -- dune exec --root . test/counts_v8.exe) > "$RUNNER_TEMP/ocaml-counts"
+          diff -w standard/counts-v8.txt "$RUNNER_TEMP/ocaml-counts"
       - name: Run and compare
         # (the core members decide the result: adapton-rs, adapton-ml, adapton-lean; Fumola, secondary, is compared
         # with the standard on its own and reported as agreeing or lagging: members.json, WORKFLOW.md)

@@ -37,6 +37,20 @@ Use node events and the endpoints of recorded actions to calculate visits. An ed
 
 For surviving actions distinguish an old ID that signaled and returned to alignment from an ID created during this edit. Check actual edge state transitions, including updates to completed force observations. New takes precedence if both occurred. Separate put and force IDs even when their drawing is contracted. Track changed reachability independently of allocation or value equality.
 
+## First executable case
+
+The [counter probe](counts-v8.md) also samples three named sites after each completed demand. Window 2 publishes an edit without demanding the output. Window 3 therefore compares with window 1. A dot means the version stayed fixed.
+
+| Window | Input, parity, outer | New versions | Changed stored values |
+|---|---|---|---|
+| 1 | 0, 0, 0 | All initial | No predecessor |
+| 3 | 2, 0, 0 | Input and parity | Input |
+| 4 | 2, 0, 0 | · | None |
+| 5 | 3, 1, 1 | All three | All three |
+| 6 | 3, 1, 1 | Input | None |
+
+Window 3 separates reevaluation from a changed result. Window 6 separates two writes from a net change. These tests inspect the actual cell and both cached results in history mode. They establish the expected relations for this fixture only. They do not yet produce a general serialized checkpoint table.
+
 ## Agreement tests to add
 
 1. Use the [mergeSort edit](https://adapton.github.io/adapton-reports/023/#merge) to distinguish a clean cached right sort, a re-evaluated producer whose F G chunk stays equal, and the changed C chunk. Include an untouched subtree.

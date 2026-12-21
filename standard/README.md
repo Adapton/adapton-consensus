@@ -2,7 +2,9 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
-See the [v8 direct counter proposal](counts-v8.md) for the pending interface and probe. The same v8 proposal includes [history checkpoints for settled frames](settled-v8.md).
+## Preparing version 8
+
+The [direct counter proposal](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint proposal](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The current fixtures still target v7.
 
 ## General chunking
 
@@ -23,6 +25,8 @@ Disabling history output alone can leave caller edges in the live graph. [Report
 ## Drawing a demanded computation graph
 
 This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its illustrations.
+
+For an interactive scene, follow [Rendering a DCG in 3D](dcg-3d.md). It extends the key below to volumes, spatial layers, selection and replay. The same action meanings apply in both views.
 
 **Light mode**
 
@@ -59,7 +63,7 @@ For example, if thunk T reads cell C, draw a thin single-headed arrow from T to 
 ### For agents preparing an illustration
 
 1. Choose the operation and instant being explained. Say whether the picture is a trace, a schematic, or a proposal. If a single figure spans two instants, label them.
-2. Use the [shared Python shapes and markers](../tools/dcg_style.py) and [figure examples](../tools/dcg_figures.py). Give each SVG a page-unique prefix. Call `defs(prefix)` once, then `edge(prefix, x1, y1, x2, y2, kind, state)`, then `cell` and `thunk`. Widths above are in SVG user units. Scale the entire figure together.
+2. For SVG, use the [shared Python shapes and markers](../tools/dcg_style.py) and [figure examples](../tools/dcg_figures.py). Give each SVG a page-unique prefix. Call `defs(prefix)` once, then `edge(prefix, x1, y1, x2, y2, kind, state)`, then `cell` and `thunk`. Widths above are in SVG user units. Scale the entire figure together.
 3. Label the operation as well as showing color. Include the glyphs in use once in a key or explain them in the caption. State the effect in words for readers who cannot see the figure.
 4. Keep container structure, order and edit instructions separate from DCG actions. A balanced tree link does not by itself imply a force. An empty position can have a real cell holding a neutral value.
 5. Check labels and arrowheads on light and dark backgrounds and at phone width. Run `python3 tools/dcg_figures.py` to regenerate both versions of the key. The same shapes appear in [the sparse traversal report](../reports/006/index.html).
