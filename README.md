@@ -1,5 +1,7 @@
 # adapton-consensus
 
+**Standard v8** adds direct repair counters and optional settled checkpoints. [Release notes](standard/release-v8.md) · [Agreement tests](standard/settled-v8.md#core-agreement)
+
 **Do the implementations of Adapton agree?** Each port runs the same experiments and records
 what happened. We compare the outputs and computation histories. No implementation serves as the reference.
 

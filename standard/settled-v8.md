@@ -1,12 +1,12 @@
-# v8 proposal · history checkpoints for settled frames
+# Standard v8 · history checkpoints for settled frames
 
-Part of the same proposed v8 update as [direct counts](counts-v8.md). Implemented on the three Core candidate branches, pending adoption. The current standard and its fixtures remain unchanged.
+Part of standard v8 alongside [direct counts](counts-v8.md). The three Core implementations preserve all existing execution histories.
 
 ## Why history needs a little more information
 
 An edge ID tells us which action survived. A node version tells us which entry the runtime installed. Neither identifies whether re-evaluation produced the same result. A printed value may be truncated, function-valued or language-specific. Comparing its display string is unsound.
 
-In [Report 023](https://adapton.github.io/adapton-reports/023/#settled), the recursive QuickHull removal replaces nine versions among surviving sites. Five stored values change. A second OCaml run records equality without changing the JSON history. The goal for v8 is to supply that evidence in one history run. The [animation guide](https://github.com/Adapton/adapton-consensus/blob/main/standard/dcg-3d.md#animate-one-edit-at-a-time) describes the default presentation.
+In [Report 023](https://adapton.github.io/adapton-reports/023/#settled), the recursive QuickHull removal replaces nine versions among surviving sites. Five stored values change. A second OCaml run records equality without changing the JSON history. Standard v8 supplies that evidence in one history run. The [animation guide](https://github.com/Adapton/adapton-consensus/blob/main/standard/dcg-3d.md#animate-one-edit-at-a-time) describes the default presentation.
 
 ## Proposed history evidence
 
@@ -62,7 +62,7 @@ Values published to the engine must remain immutable. Replace values through the
 
 After the normal Core builds, build `./checkpoints.exe` alongside the OCaml drivers and run `python3 tools/check_settled.py` from the repository root. The [checker](../tools/check_settled.py) runs each case twice per implementation. It compares unnormalized execution records, outputs and cumulative counts within each port with capture on and off. Across ports it compares normalized events, nodes and edges including status, exact checkpoints, visits, reachability and action identity, outputs and all ten counts. It finds demand ends from outer force events including any final edge update. These fixtures issue separate commands with distinct demand boundaries.
 
-The [candidate fingerprints](checkpoints-v8.json) guard against coordinated drift. Use `--record` only for an intentional fixture revision after inspecting the plans. Recording still requires independent answers, semantic assertions and all three ports to agree.
+The [v8 fingerprints](checkpoints-v8.json) guard against coordinated drift. Use `--record` only for an intentional fixture revision after inspecting the plans. Recording still requires independent answers, semantic assertions and all three ports to agree.
 
 These are bounded diagnostic graphs derived from Report 023. They exercise real force, cell, publication and repair operations in each engine. They do not reproduce the full performance benchmarks or require identical layouts to the report.
 

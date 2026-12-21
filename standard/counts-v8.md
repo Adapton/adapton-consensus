@@ -1,4 +1,4 @@
-# Proposal for v8 · Direct repair counters
+# Standard v8 · Direct repair counters
 
 A caller can snapshot ten cumulative integers without retaining a history. Subtract two snapshots componentwise for a span, including work done in nested calls. An explicit statistics reset zeros all fields. Do not reset inside an open measurement. Snapshot and reset perform no graph operations.
 
@@ -40,4 +40,4 @@ Reader entries inspected during propagation expose fan-out and stale storage. Cl
 
 ## Adoption
 
-This is a proposed interface and probe. Keep v7 fixtures and VERSION intact until OCaml, Rust and Lean reproduce the probe and existing workloads. The proposal pins three test implementations. OCaml runs `dune exec test/counts_v8.exe` and prints the rows. Rust runs `cargo test --test counts_v8`. Lean checks `AdaptonLean.Tests.CountsV8` at build time. Each checks all ten fields against these six rows, plus a zero vector in timing mode. [Report 020](https://adapton.github.io/adapton-reports/020/#costs) gives a motivating example.
+Standard v8 retains the v7 histories and adds this probe for all three Core implementations. OCaml runs `dune exec test/counts_v8.exe` and prints the rows. Rust runs `cargo test --test counts_v8`. Lean checks `AdaptonLean.Tests.CountsV8` at build time. Each checks all ten fields against these six rows, plus a zero vector in timing mode. [Report 020](https://adapton.github.io/adapton-reports/020/#costs) gives a motivating example.

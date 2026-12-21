@@ -6,17 +6,17 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "a0823f40f712e0461b47925980255fd32055d3ba",
-    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
+    "commit": "d27e7329a4070b7d927a92b90754d6b7b807b608",
+    "note": "Merged v8 direct counters and per-root settled checkpoints"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "df43093ea3085cdf3f86db31550378cadec3e5f1",
-    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
+    "commit": "8809e7b25f299b7137b112d64087be497c747b6b",
+    "note": "Merged v8 direct counters and per-root settled checkpoints"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "da3a53f9d427f03f644811f6f5596cc1c2931013",
-    "note": "v8 candidate with direct counts and per-root settled checkpoint export"
+    "commit": "79c1d6cecf91a7043aed19ba9a01d32ea15de7ca",
+    "note": "Merged v8 direct counters and per-root settled checkpoints"
   }
 }

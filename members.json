@@ -6,19 +6,19 @@
         "name": "adapton-ml",
         "repository": "Adapton/adapton-ml",
         "language": "OCaml",
-        "standard": 7
+        "standard": 8
       },
       {
         "name": "adapton-rs",
         "repository": "Adapton/adapton-rs",
         "language": "Rust",
-        "standard": 7
+        "standard": 8
       },
       {
         "name": "adapton-lean",
         "repository": "Adapton/adapton-lean",
         "language": "Lean 4",
-        "standard": 7
+        "standard": 8
       }
     ]
   },
@@ -30,7 +30,7 @@
         "repository": "Adapton/fumola",
         "language": "Fumola (interpreter in Rust)",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "secondary because its checks are slow; it would be core if it were faster. Reproduced v7 in Adapton/fumola#171 (22827a47f128ab297dac3bf4a40efe09394cae57)"
       },
       {
@@ -38,7 +38,7 @@
         "repository": "Adapton/adapton-hs",
         "language": "Haskell",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8). Reproduced v7 in Adapton/adapton-hs#7 (29b0b32d24a7c32d26bf9cece2cdbd1163a834c6)"
       },
       {
@@ -46,7 +46,7 @@
         "repository": "Adapton/adapton-rkt",
         "language": "Racket",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v7 in Adapton/adapton-rkt#7 (42a828b9f68d4b16579c21101e057d013c06d53f)"
       },
       {
@@ -54,7 +54,7 @@
         "repository": "Adapton/adapton-mo",
         "language": "Motoko",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v7 in Adapton/adapton-mo#7 (eeb6e4be8dfb071fb4ca88e7df1863dca3413ad0)"
       },
       {
@@ -62,7 +62,7 @@
         "repository": "Adapton/adapton-ts",
         "language": "TypeScript",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf). Reproduced v7 in Adapton/adapton-ts#8 (dd12010ffcb51251e9f62d9772086bae5a718d21)"
       },
       {
@@ -70,7 +70,7 @@
         "repository": "Adapton/adapton-py",
         "language": "Python",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38). Reproduced v7 in Adapton/adapton-py#10 (b5806a19494b14e780e0a0822e0961e61e8393d1)"
       },
       {
@@ -78,7 +78,7 @@
         "repository": "Adapton/adapton-scala",
         "language": "Scala",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29). Reproduced v7 in Adapton/adapton-scala#6 (9b4d0437a1f94776273b80f42222eaafed78fd36)"
       },
       {
@@ -86,7 +86,7 @@
         "repository": "Adapton/adapton-swift",
         "language": "Swift",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23). Reproduced v7 in Adapton/adapton-swift#6 (1632f74c036a41b5b0588b33caec46b857846a93)"
       },
       {
@@ -94,7 +94,7 @@
         "repository": "Adapton/adapton-jl",
         "language": "Julia",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3). Reproduced v7 in Adapton/adapton-jl#8 (8035a9abdf51dbb3a485e3cf3ce0455bcd40f28e)"
       },
       {
@@ -102,7 +102,7 @@
         "repository": "Adapton/adapton-ex",
         "language": "Elixir",
         "standard": 7,
-        "status": "member",
+        "status": "lagging",
         "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1). Reproduced v7 in Adapton/adapton-ex#7 (b12e7e39e6679f351691c0c599a51cc829d6aa43)"
       }
     ]

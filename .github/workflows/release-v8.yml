@@ -1,0 +1,20 @@
+name: Publish standard v8
+on:
+  push:
+    branches: [main]
+    paths: [standard/VERSION]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the adoption commit once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(cat standard/VERSION)" = 8 ] || exit 0
+          gh release create v8 --target "$GITHUB_SHA" --title "Adapton standard v8" --notes-file standard/release-v8.md
