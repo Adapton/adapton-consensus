@@ -1,5 +1,7 @@
 # adapton-consensus
 
+[Library registration and release queue](PACKAGES.md)
+
 **Standard v8** adds direct repair counters and optional settled checkpoints. [Release notes](standard/release-v8.md) · [Agreement tests](standard/settled-v8.md#core-agreement)
 
 **Do the implementations of Adapton agree?** Each port runs the same experiments and records
