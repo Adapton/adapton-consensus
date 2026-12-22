@@ -2,6 +2,12 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 25. 2026-12-21 · OCaml repair optimizations
+
+[adapton-ml #24](https://github.com/Adapton/adapton-ml/pull/24) merged as [3478627001](https://github.com/Adapton/adapton-ml/commit/3478627001c165b2e32435f6dfe843520942afdf). Only the OCaml pin changes. The signaling rules and v8 fixtures stay the same.
+
+[OCaml CI](https://github.com/Adapton/adapton-ml/actions/runs/50937167424) passed on 4.14 and 5.2. The candidate reproduced the eight manifest cases, 167 grid histories (4,831 demands) and the v8 checkpoint fingerprints. [Report 030](https://adapton.github.io/adapton-reports/030/) compares the original and optimized engines with Jane Street Incremental.
+
 ## 24. 2026-12-21 · Fumola reproduces v8
 
 [Fumola #173](https://github.com/Adapton/fumola/pull/173) merged as [2a59872d38](https://github.com/Adapton/fumola/commit/2a59872d38884a33809851ee805001f3815cbeaa). The registry records Fumola as a Secondary member at v8 and the evaluator pin now uses this revision.
