@@ -30,6 +30,7 @@ private def compute : List String → Exp
             (cons (v "h") (v "rest")) (v "rest"))))) [demand x]
   | ["join", a, b] => join a b
   | ["end", a] => singleton a
+  | ["choose", a, b] => ite (eq (hd (readCell "present")) (n 1)) (demand a) (demand b)
   | ["gate", x, a, b] => ite (eq (hd (readCell "present")) (n 1)) (join a b) (singleton x)
   | ["publish", x] => lett "xs" (demand x) (lett "_" (put (txt "published") (v "xs")) (v "xs"))
   | ["first"] => cons (hd (readCell "published")) nil
