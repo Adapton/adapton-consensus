@@ -69,3 +69,17 @@ These are bounded diagnostic graphs derived from Report 023. They exercise real 
 - [mergeSort](https://adapton.github.io/adapton-reports/023/#merge) sorts 23 keys with original position as a stable tie breaker. Change B from 2 to 6 and back. Each port merges recursively over a fixed split tree, then produces four key ranges. F G has a new version with equal contents, C changes, the right half is reused and its descendants are untouched. A fresh sort checks every output.
 - [QuickHull](https://adapton.github.io/adapton-reports/023/#quickhull-play) uses the [24 integer points](quickhull-v8.csv) from [Report 023](https://github.com/Adapton/adapton-reports/blob/main/reports/023/points.csv). The generator uses exact signed areas to specialize fixed pivot choices and verifies point 6 is the sole candidate at 20–21. Each port reads its presence during execution, detaches the two subproblems on removal and reuses them on reinsertion. A publisher writes the hull before a reader demands its first vertex. This signals during repair, cleans a retained force and replaces a different force between the same endpoints. An independent monotone chain checks the entire clockwise sequence.
 - The control changes the last of 129 values, restores a value through two writes before demand, alternates roots and repeats a clean demand. An unused thunk refers to a missing cell so any accidental evaluation fails.
+
+### Additional regression for same-demand publication
+
+The [Report 030 probe](https://adapton.github.io/adapton-reports/030/scale.html#schedule) motivates a second QuickHull case. The original pivot-6 trace keeps vertex 0 first, so its returned hull alone cannot detect a stale first-vertex read. The checker retains that trace and all released v8 fingerprints.
+
+`QuickHullEndpoint` starts with the same 24 points, removes the leftmost point (ID 0), then restores it at its original coordinates. The generator specializes two QuickHull trees using exact signed areas. Each Core driver selects one by reading the presence cell. A single demand forces the publisher, then the reader. The publisher writes the entire clockwise hull into the named cell. The reader forces a separate thunk that reads the first ID from that cell. The root returns the hull followed by the reader’s singleton result.
+
+| Demand | Hull length | Expected reader ID |
+|---|---:|---:|
+| Initial | 24 | 0 |
+| Remove 0 | 23 | 18 |
+| Restore 0 | 24 | 0 |
+
+An independent monotone chain checks the hull. The leftmost active input determines the expected reader ID. A one-demand delay would return 0 on removal and 18 on restoration, even if both hulls were correct. The checkpoint checks both the publication and read paths, the selected branch and the changed results on each repair. Run the usual `python3 tools/check_settled.py` command. This additional cross-port check runs outside the frozen v8 fingerprints and outside the timing suite.

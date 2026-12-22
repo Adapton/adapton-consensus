@@ -41,8 +41,15 @@ def merge_sort():
 
 
 def quick_hull():
-    # Specialize immutable partitions only. Prove that the edit can affect
-    # pivot choice at exactly one segment, whose two branches run in Core.
+    return _hull(endpoint=False)
+
+
+def endpoint_hull():
+    return _hull(endpoint=True)
+
+
+def _hull(endpoint):
+    # The original trace changes one pivot. Endpoint removal changes both chains.
     with (STANDARD / "quickhull-v8.csv").open() as f:
         points = {i:(x,y) for i,x,y in (map(int,row) for row in csv.reader(f))}
     plan = ["cell present 1"]
@@ -53,15 +60,15 @@ def quick_hull():
         w,z = points[c]
         return (u-x)*(z-y)-(v-y)*(w-x)
 
-    def segment(a,b,ids):
-        name = f"solve-{a}-{b}"
+    def segment(a,b,ids, prefix=""):
+        name = f"{prefix}solve-{a}-{b}"
         candidates = [i for i in ids if cross(a,b,i)>0]
         body = f"end {a}"
         if candidates:
             pivot = max(candidates, key=lambda i:(cross(a,b,i),-i))
-            left = segment(a,pivot,candidates)
-            right = segment(pivot,b,candidates)
-            if pivot == 6:
+            left = segment(a,pivot,candidates,prefix)
+            right = segment(pivot,b,candidates,prefix)
+            if not endpoint and pivot == 6:
                 assert candidates == [6]
                 body = f"gate {a} {left} {right}"
             else:
@@ -69,16 +76,28 @@ def quick_hull():
         plan.append(f"task {name} {body}")
         return name
 
-    plan.append(f"task hull join {segment(0,23,points)} {segment(23,0,points)}")
+    removed = 0 if endpoint else 6
+    if endpoint:
+        # Specialize the two possible partitions, force only the selected one.
+        for label, ids in [('full', set(points)), ('reduced', set(points)-{removed})]:
+            lo, hi = min(ids,key=points.get), max(ids,key=points.get)
+            upper = segment(lo,hi,ids,label+'-')
+            lower = segment(hi,lo,ids,label+'-')
+            plan.append(f"task {label} join {upper} {lower}")
+        plan.append("task hull choose full reduced")
+    else:
+        plan.append(f"task hull join {segment(0,23,points)} {segment(23,0,points)}")
+    # join forces left before right. Its final item is the reader's answer.
+    op = "join" if endpoint else "observe"
     plan += ["task publisher publish hull", "task first first", "task reader wrap first",
-             "task demand observe publisher reader"]
+             f"task demand {op} publisher reader"]
     outputs = []
     for i, present in enumerate([1,0,1]):
         if i:
             plan.append(f"cell present {present}")
         plan.append("demand demand")
         # Independent clockwise monotone chain, starting at the leftmost point.
-        ids = sorted((p for p in points if present or p != 6), key=points.get)
+        ids = sorted((p for p in points if present or p != removed), key=points.get)
         def chain(order):
             out = []
             for p in order:
@@ -86,7 +105,11 @@ def quick_hull():
                     out.pop()
                 out.append(p)
             return out[:-1]
-        outputs.append(chain(ids)+chain(reversed(ids)))
+        hull = chain(ids)+chain(reversed(ids))
+        outputs.append(hull + [ids[0]] if endpoint else hull)
+    if endpoint:
+        assert [xs[-1] for xs in outputs] == [0,18,0]
+        assert outputs[0] == outputs[2]
     return plan, outputs
 
 
@@ -198,6 +221,15 @@ def frames(case, h, roots):
                 repair = next(j for j,e in enumerate(window) if e["type"] == "repairBegin")
                 assert any(e["type"] == "edgeSignaled" and active[e["edgeId"]]["target"][0] == "published"
                            for e in window[repair:])
+        if case == "QuickHullEndpoint":
+            assert ("full" in reachable, "reduced" in reachable) == (i != 1, i == 1)
+            required = {("demand","publisher","force"), ("demand","reader","force"),
+                        ("publisher","published","put"), ("reader","first","force"),
+                        ("first","published","get")}
+            assert required <= {a[:3] for a in actions.values()}
+            if i:
+                for name in ("hull","publisher","published","first","reader","demand"):
+                    check(name,"changed",True)
         if case == "control":
             assert rows["lazy"]["relation"] == "unevaluated" and "missing" not in nodes
             if i >= 2:
@@ -224,6 +256,10 @@ def run(case, program, commands, folder):
         assert {k:v for k,v in h.items() if k != "checkpoints"} == base
         answers = [json.loads(x[4:]) for x in plain.splitlines() if x.startswith("OUT ")]
         counts = [json.loads(x[7:]) for x in plain.splitlines() if x.startswith("COUNTS ")]
+        if case == "QuickHullEndpoint":
+            for step, (xs, want) in enumerate(zip(answers, expected)):
+                assert xs[:-1] == want[:-1], (port, step, "hull", xs[:-1])
+                assert xs[-1:] == want[-1:], (port, step, "reader", xs[-1:], want[-1:])
         assert answers == expected and len(counts) == len(roots), (case,port,answers)
         data = dict(events=list(map(compare.event,h["events"])), nodes=list(map(compare.node,h["nodes"])),
                     edges=[compare.edge(e,True) for e in h["edges"]], frames=frames(case,h,roots),
@@ -250,6 +286,8 @@ def main():
     cases = {"QuickHull":quick_hull, "mergeSort":merge_sort, "control":long_value}
     with tempfile.TemporaryDirectory() as tmp:
         actual = {k:run(k,f,commands,Path(tmp)) for k,f in cases.items()}
+        # Additional regression, separate from the frozen v8 fingerprints.
+        run("QuickHullEndpoint", endpoint_hull, commands, Path(tmp))
     fixture = STANDARD / "checkpoints-v8.json"
     if args.record:
         fixture.write_text(json.dumps(actual,indent=2)+"\n")
