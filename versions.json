@@ -11,8 +11,8 @@
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "8809e7b25f299b7137b112d64087be497c747b6b",
-    "note": "Merged v8 direct counters and per-root settled checkpoints"
+    "commit": "3478627001c165b2e32435f6dfe843520942afdf",
+    "note": "Adapton/adapton-ml#24 optimizes repair allocation with unchanged v8 signaling rules"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
