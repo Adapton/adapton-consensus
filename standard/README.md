@@ -22,6 +22,16 @@ For example, suppose the caller forces T and T reads cell C. The history shows b
 
 Disabling history output alone can leave caller edges in the live graph. [Report 015](https://adapton.github.io/adapton-reports/015/#here) discusses this distinction. This clarification leaves the v6 history fixtures and comparison rules unchanged.
 
+## The top-level caller in performance mode
+
+`Here` stands for the external caller. In history mode, keep its edges so the history and its illustrations show which entries the caller named, read or forced. These edges complete the account of the execution.
+
+In performance mode, perform those same operations **without recording edges from Here**. The caller has no recorded thunk body, so change propagation can never re-evaluate it. When a demand enters a thunk, record that thunk’s dependencies normally, including dependencies created by nested demands.
+
+For example, suppose the caller forces T and T reads cell C. The history shows both actions. The performance graph keeps T’s `get` edge to C. Changing C signals that edge, and the next demand can repair T. A collector that needs to keep T reachable can track its identity separately from the reader index.
+
+Disabling history output alone can leave caller edges in the live graph. [Report 015](https://adapton.github.io/adapton-reports/015/#here) discusses this distinction. This clarification leaves the v6 history fixtures and comparison rules unchanged.
+
 ## Drawing a demanded computation graph
 
 This visual language is **informative and optional**. It helps people and agents share illustrations across implementations. It adds no events, serialization requirements, test conditions or version changes. An implementation need not draw a graph. The comparator ignores this guide and its illustrations.
