@@ -1,0 +1,47 @@
+use adapton_rs::*;
+use std::io::{self, BufRead};
+
+type Inputs = (Cell<bool>, Cell<u64>, Cell<u64>);
+fn pick(p: &Inputs) -> u64 { if get(&p.0) { get(&p.1) } else { get(&p.2) } }
+fn left(t: &Thunk<u64>) -> u64 { force(t) + 1 }
+fn right(t: &Thunk<u64>) -> u64 { force(t) * 2 }
+
+fn main() {
+    set_mode(Mode::History);
+    let branch = cell(Symbol::text("branch"), true);
+    let x = cell(Symbol::text("left-input"), 2u64);
+    let y = cell(Symbol::text("right-input"), 2u64);
+    let p = thunk(Symbol::text("pick-input"), pick, (branch.clone(), x.clone(), y.clone()));
+    let a = thunk(Symbol::text("left-root"), left, p.clone());
+    let b = thunk(Symbol::text("right-root"), right, p);
+    let root = |s: &str| match s {
+        "left-root" => &a, "right-root" => &b, _ => panic!("unknown root")
+    };
+    let mut live: Vec<(String, String, &Thunk<u64>)> = Vec::new();
+    for line in io::stdin().lock().lines() {
+        let line = line.unwrap();
+        let words: Vec<_> = line.split_whitespace().collect();
+        match words.as_slice() {
+            ["put","branch",v] => put(&branch,v.parse().unwrap()),
+            ["put","left-input",v] => put(&x,v.parse().unwrap()),
+            ["put","right-input",v] => put(&y,v.parse().unwrap()),
+            ["observe",group,id,r] => {
+                let t = root(r);
+                force(t);
+                live.push((group.to_string(), id.to_string(), t));
+            }
+            ["stabilize",group] => {
+                for (g,_,t) in &live { if g == *group { force(t); } }
+            }
+            ["release",id] => live.retain(|(_,i,_)| i != *id),
+            ["value",id] => match live.iter().find(|(_,i,_)| i == *id) {
+                Some((_,_,t)) => print!("{} ", force(t)),
+                None => print!("released "),
+            },
+            ["force",r] => print!("{} ", force(root(r))),
+            _ => panic!("bad command")
+        }
+    }
+    println!();
+    println!("{}", history::into_json(&history()));
+}

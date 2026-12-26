@@ -1,0 +1,54 @@
+name: Experimental observer agreement
+on:
+  pull_request:
+    paths: ['experiments/standing/**', '.github/workflows/observer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-rs
+          ref: d27e7329a4070b7d927a92b90754d6b7b807b608
+          path: rs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-lean
+          ref: 79c1d6cecf91a7043aed19ba9a01d32ea15de7ca
+          path: lean
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-ml
+          ref: 1a23508c055354cf62cdde11f024ee4b806e8a9d
+          path: ml
+          persist-credentials: false
+      - run: |
+          mkdir -p rs/examples ml/replay
+          cp experiments/standing/observer.rs rs/examples/
+          cp experiments/standing/observer.ml ml/replay/
+          echo '(executable (name observer) (libraries adapton))' > ml/replay/dune
+          cargo build --manifest-path rs/Cargo.toml --example observer
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y elan
+          cd lean
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build AdaptonLean.Core.Engine
+          lake env lean ../experiments/standing/Observer.lean
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - run: |
+          opam install -y dune
+          opam exec -- dune build --root ml replay/observer.exe
+          python3 experiments/standing/observer.py
+          git diff --exit-code experiments/standing/observer.json
+          python3 experiments/standing/check.py

@@ -1,0 +1,892 @@
+{
+  "status": "experimental",
+  "definitions": [
+    [
+      "pick-input",
+      "if",
+      "branch",
+      "left-input",
+      "right-input"
+    ],
+    [
+      "left-root",
+      "add",
+      "pick-input",
+      1
+    ],
+    [
+      "right-root",
+      "multiply",
+      "pick-input",
+      2
+    ]
+  ],
+  "scripts": [
+    {
+      "initial": {
+        "branch": true,
+        "left-input": 2,
+        "right-input": 2
+      },
+      "steps": [
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "first",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "second",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "duplicate",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "h",
+            "other",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ],
+            [
+              "right-root",
+              4
+            ],
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            4
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            2
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "branch",
+            false
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ],
+            [
+              "right-root",
+              4
+            ],
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "first"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "second"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            9
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            5
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "duplicate"
+          ],
+          "demands": [
+            [
+              "left-root",
+              6
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "force",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              10
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "left-root",
+              6
+            ],
+            [
+              "right-root",
+              10
+            ],
+            [
+              "left-root",
+              6
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "first"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "first"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "first"
+          ],
+          "demands": [],
+          "error": "released"
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            7
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "right-root",
+              14
+            ],
+            [
+              "left-root",
+              8
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "second"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "duplicate"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            8
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [
+            [
+              "right-root",
+              16
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "other"
+          ],
+          "demands": [
+            [
+              "right-root",
+              16
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "other"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            10
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "force",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              11
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "again",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              11
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "again"
+          ],
+          "demands": [
+            [
+              "left-root",
+              11
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "again"
+          ],
+          "demands": [],
+          "error": null
+        }
+      ]
+    },
+    {
+      "initial": {
+        "branch": true,
+        "left-input": 2,
+        "right-input": 2
+      },
+      "steps": [
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "first",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "second",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "duplicate",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "h",
+            "other",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ],
+            [
+              "left-root",
+              3
+            ],
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            4
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            2
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "branch",
+            false
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ],
+            [
+              "left-root",
+              3
+            ],
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "first"
+          ],
+          "demands": [
+            [
+              "right-root",
+              4
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "second"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "left-input",
+            9
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [
+            [
+              "left-root",
+              3
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            5
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "duplicate"
+          ],
+          "demands": [
+            [
+              "right-root",
+              10
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "force",
+            "left-root"
+          ],
+          "demands": [
+            [
+              "left-root",
+              6
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "right-root",
+              10
+            ],
+            [
+              "left-root",
+              6
+            ],
+            [
+              "right-root",
+              10
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "first"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "first"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "first"
+          ],
+          "demands": [],
+          "error": "released"
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            7
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [
+            [
+              "left-root",
+              8
+            ],
+            [
+              "right-root",
+              14
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "second"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "duplicate"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            8
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "g"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [
+            [
+              "left-root",
+              9
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "other"
+          ],
+          "demands": [
+            [
+              "left-root",
+              9
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "other"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "put",
+            "right-input",
+            10
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "stabilize",
+            "h"
+          ],
+          "demands": [],
+          "error": null
+        },
+        {
+          "command": [
+            "force",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              20
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "observe",
+            "g",
+            "again",
+            "right-root"
+          ],
+          "demands": [
+            [
+              "right-root",
+              20
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "value",
+            "again"
+          ],
+          "demands": [
+            [
+              "right-root",
+              20
+            ]
+          ],
+          "error": null
+        },
+        {
+          "command": [
+            "release",
+            "again"
+          ],
+          "demands": [],
+          "error": null
+        }
+      ]
+    }
+  ]
+}
