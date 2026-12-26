@@ -1,4 +1,4 @@
-import AdaptonLean.Core.Engine
+import AdaptonLean.Lib.Standing
 open Adapton
 
 def bindNode (n : String) (body rest : Exp) : Exp :=
@@ -46,11 +46,50 @@ def showReads : Value → List String
   | .cons .unit t => "released" :: showReads t
   | _ => panic! "bad result"
 
+def runEditor (cmds : List (List String)) (tag : Type) : Standing.Editor ListGraph tag Value := do
+  let g ← Standing.group
+  let h ← Standing.group
+  let groupFor := fun (n : String) => if n == "g" then g else h
+  let execute := fun (e : Exp) => eval (σ := ListGraph) 10000000 [] e
+  let _ ← liftM (execute (setupRoots .unit))
+  let mut handles : List (String × Standing.Observer tag) := []
+  let mut answers : List Value := []
+  for cmd in cmds do
+    match cmd with
+    | ["traps"] =>
+      let trap := fun (n : String) => Exp.thunk (.ite (.get (.sym (.text "branch"))) (.nat 1) (.force (.sym (.text n))))
+      let _ ← liftM (execute (bindNode "trap-left" (trap "left-input")
+        (bindNode "trap-right" (trap "right-input") .unit)))
+      pure ()
+    | ["put", n, v] =>
+      let e : Exp := if n == "branch" then .bool (v == "true") else .nat v.toNat!
+      let _ ← liftM (execute (.put (.sym (.text n)) e))
+      pure ()
+    | ["observe", grp, i, r] =>
+      let o ← Standing.observe (groupFor grp) (.text r)
+      handles := (i,o) :: handles
+    | ["stabilize", grp] => Standing.stabilize (groupFor grp)
+    | ["release", i] =>
+      let some (_, o) := handles.find? (fun p => p.1 == i) | throw "missing handle"
+      Standing.release o
+    | ["force", r] =>
+      let v ← liftM (execute (.force (.sym (.text r))))
+      answers := v :: answers
+    | ["value", i] =>
+      let some (_, o) := handles.find? (fun p => p.1 == i) | throw "missing handle"
+      let v ← Standing.value o
+      answers := v.getD .unit :: answers
+    | _ => throw "bad command"
+  return answers.foldl (fun acc v => .cons v acc) .nil
+
 def main (args : List String) : IO Unit := do
-  for file in args do
+  let native := args.head? == some "--native"
+  for file in (if native then args.drop 1 else args) do
     let lines := (← IO.FS.readFile file).splitOn "\n"
     let cmds := (lines.filter (fun l => l != "")).map (fun l => l.splitOn " ")
-    match runWith ListGraph 10000000 (setupRoots (compileSteps [] cmds)) with
+    let result := if native then (Standing.run (runEditor cmds)).run {}
+      else runWith ListGraph 10000000 (setupRoots (compileSteps [] cmds))
+    match result with
     | .error msg => throw (IO.userError msg)
     | .ok (v,s) =>
-      IO.FS.writeFile (file ++ ".lean") (String.intercalate " " (showReads v) ++ "\n" ++ s.history.json)
+      IO.FS.writeFile (file ++ (if native then ".nativelean" else ".lean")) (String.intercalate " " (showReads v) ++ "\n" ++ s.history.json)

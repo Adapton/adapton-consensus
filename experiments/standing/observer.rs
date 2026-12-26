@@ -23,6 +23,10 @@ fn main() {
     let root = |s: &str| match s {
         "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
     };
+    let native = std::env::args().any(|s| s == "--native");
+    let mut groups = [standing::Group::new().unwrap(), standing::Group::new().unwrap()];
+    let mut handles = std::collections::HashMap::new();
+    let index = |g: &str| match g { "g" => 0usize, "h" => 1, _ => panic!("unknown group") };
     let mut live: Vec<(String, String, &Thunk<u64>)> = Vec::new();
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
@@ -36,6 +40,24 @@ fn main() {
             ["put","branch",v] => put(&branch,v.parse().unwrap()),
             ["put","left-input",v] => put(&x,v.parse().unwrap()),
             ["put","right-input",v] => put(&y,v.parse().unwrap()),
+            ["observe",group,id,r] if native => {
+                let i = index(group);
+                let handle = groups[i].observe(root(r)).unwrap();
+                handles.insert(id.to_string(), (i, handle));
+            }
+            ["stabilize",group] if native => groups[index(group)].stabilize().unwrap(),
+            ["release",id] if native => {
+                let (i,h) = &handles[*id];
+                groups[*i].release(h).unwrap();
+            }
+            ["value",id] if native => {
+                let (i,h) = &handles[*id];
+                match groups[*i].value(h) {
+                    Ok(v) => print!("{v} "),
+                    Err(standing::Error::Inactive) => print!("released "),
+                    Err(e) => panic!("{e:?}"),
+                }
+            }
             ["observe",group,id,r] => {
                 let t = root(r);
                 force(t);

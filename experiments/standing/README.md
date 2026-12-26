@@ -13,8 +13,8 @@ For a root evaluation failure, stop at the first error. Abandon the session and 
 The two scripts in [observer.json](observer.json) use the same graph and reverse the root order. [observer.py](observer.py) generates expected demands and answers directly from the three current input values. The drivers implement the fixed graph and receive only commands. Changes to the graph require matching changes in all drivers.
 
 - OCaml uses the experimental group from [adapton-ml #85](https://github.com/Adapton/adapton-ml/pull/85).
-- Rust keeps an ordered vector of handles around ordinary engine forces.
-- Lean elaborates commands to an expression with explicit forces and evaluates it with ListGraph. Successful reads are the list result. A unit value denotes a released handle.
+- Rust uses [standing::Group](https://github.com/Adapton/adapton-rs/pull/26) and retains the vector driver as a control.
+- Lean uses the [Standing editor](https://github.com/Adapton/adapton-lean/pull/15) over ListGraph. The earlier elaboration to an expression with explicit forces is the control. Successful reads are the list result. A unit value denotes a released handle.
 
 For each of 72 prefixes, [check.py](check.py) starts from the initial graph, compares returned values and released-handle errors, and compares each history with an independent OCaml run of ordinary puts and explicit forces. The control checks every demanded value against fresh evaluation. We use the consensus normalizer and also compare edge statuses and checkpoint arrays. The scripts contain no explicit checkpoint or timed span. The experiment does not establish agreement on counts, failed histories or runtime scheduling.
 
@@ -24,4 +24,4 @@ A negative test observes an invalid root. Two more stabilize a valid root follow
 
 See the [workflow](../../.github/workflows/observer.yml) for the exact temporary checkout layout and build commands. Run from the consensus repository root with the three pinned checkouts. Use Python 3 without optimization. The checker writes the raw prefix inputs, output values and histories under observer-out.
 
-Keep this separate from the standard until the failure and lifetime rules are agreed, native APIs and common fixtures exist in all ports, and the consensus workflow passes. The region builder, scheduling policy, imports and ordered loops are outside this experiment.
+Keep this separate from the standard until the failure and lifetime rules are agreed, the experimental APIs cover the agreed fixtures, and the consensus workflow passes. The region builder, scheduling policy, imports and ordered loops are outside this experiment.

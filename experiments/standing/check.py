@@ -20,7 +20,7 @@ def line(cmd):
 
 def run(exe, path, commands):
     with path.open('w') as f:
-        sp.run([exe],input=commands,text=True,stdout=f,check=True)
+        sp.run(exe if isinstance(exe,list) else [exe],input=commands,text=True,stdout=f,check=True)
 
 def read(path):
     words=path.read_text().splitlines()[0].split()
@@ -30,6 +30,9 @@ def read(path):
     hist['checkpoints']=raw.get('checkpoints',[])
     return words,hist
 
+lean=['lake','env','lean','--run',here/'Observer.lean']
+ports={'ml':[ml],'rs':[rust],'nativers':[rust,'--native']}
+lean_ports={'lean':lean,'nativelean':lean+['--native']}
 cases={}
 for order,script in enumerate(fixture['scripts']):
     assert script['initial']=={'branch':True,'left-input':2,'right-input':2}
@@ -49,14 +52,15 @@ for order,script in enumerate(fixture['scripts']):
         path=out/f'{order}-{i:02}'
         path.write_text(commands)
         run(ml,path.with_suffix('.control'),explicit)
-        run(ml,path.with_suffix('.ml'),commands)
-        run(rust,path.with_suffix('.rs'),commands)
+        for port,argv in ports.items():
+            run(argv,path.with_suffix('.'+port),commands)
         cases[path]=(reads.copy(),expected.copy())
-sp.run(['lake','env','lean','--run',here/'Observer.lean',*cases],cwd=root/'lean',check=True)
+for argv in lean_ports.values():
+    sp.run([*argv,*cases],cwd=root/'lean',check=True)
 for path,(reads,expected) in cases.items():
     answers,ref=read(path.with_suffix('.control'))
     assert answers==expected,(path,answers,expected)
-    for port in ['ml','rs','lean']:
+    for port in [*ports,*lean_ports]:
         actual,hist=read(path.with_suffix('.'+port))
         assert actual==reads,(path,port,actual,reads)
         for k,xs in ref.items():
@@ -74,13 +78,14 @@ print('All 72 prefixes agree with explicit demands and expected reads.')
 def expect_failure(label,commands,cell):
     path=out/label
     path.write_text(commands)
-    for port,argv in [('ml',[ml]),('rs',[rust]),
-                      ('lean',['lake','env','lean','--run',here/'Observer.lean',path])]:
+    for port,argv in {**ports,**lean_ports}.items():
+        if port in lean_ports:
+            argv=[*argv,path]
         p=sp.run(argv,cwd=root/'lean',text=True,input=commands,capture_output=True)
         msg=p.stdout+p.stderr
         if p.returncode==0 or 'force of' not in msg or cell not in msg or 'a cell' not in msg:
             raise AssertionError((label,port,p.returncode,msg))
-    print(label,'all three rejected force of',cell)
+    print(label,'all five drivers rejected force of',cell)
 
 expect_failure('register','traps\nput branch false\nobserve g bad trap-left\n','left-input')
 for first,second in [('left','right'),('right','left')]:
@@ -93,10 +98,11 @@ for first,second in [('left','right'),('right','left')]:
 # claimed to survive a failed engine operation.
 clean=out/'restart'
 clean.write_text('observe g ok left-root\nvalue ok\n')
-for port,exe in [('ml',ml),('rs',rust)]:
+for port,exe in ports.items():
     run(exe,clean.with_suffix('.'+port),clean.read_text())
-sp.run(['lake','env','lean','--run',here/'Observer.lean',clean],cwd=root/'lean',check=True)
+for argv in lean_ports.values():
+    sp.run([*argv,clean],cwd=root/'lean',check=True)
 answer,history=read(clean.with_suffix('.ml'))
 assert answer==['3']
-assert all(read(clean.with_suffix('.'+p))==(answer,history) for p in ['rs','lean'])
+assert all(read(clean.with_suffix('.'+p))==(answer,history) for p in [*ports,*lean_ports])
 print('Fresh-session replay agrees after failures.')
