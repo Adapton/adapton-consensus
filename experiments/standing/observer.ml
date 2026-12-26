@@ -2,7 +2,10 @@ open Adapton
 module S = Standing
 
 let () =
-  set_mode History;
+  let flags = Array.to_list Sys.argv in
+  let spans = Stdlib.List.mem "--spans" flags in
+  set_mode (if Stdlib.List.mem "--counts" flags then Performance else History);
+  reset_stats ();
   let name = Symbol.text in
   let branch = cell (name "branch") true in
   let x = cell (name "left-input") 2 in
@@ -26,7 +29,11 @@ let () =
     | ["put";"left-input";v] -> put x (int_of_string v)
     | ["put";"right-input";v] -> put y (int_of_string v)
     | ["observe";grp;id;r] -> Hashtbl.add observers id (S.observe (group grp) (root r))
-    | ["stabilize";grp] -> S.stabilize (group grp)
+    | ["checkpoint";r] -> checkpoint (root r)
+    | ["stabilize";grp] ->
+        if spans then time_begin grp;
+        S.stabilize (group grp);
+        if spans then time_end grp
     | ["release";id] -> S.release (Hashtbl.find observers id)
     | ["value";id] ->
         let o = Hashtbl.find observers id in
@@ -39,4 +46,5 @@ let () =
   (try while true do run (String.split_on_char ' ' (read_line ())) done
    with End_of_file -> ());
   print_newline ();
+  print_endline (String.concat " " (Array.to_list (Array.map string_of_int (count_vector_v8 ()))));
   print_endline (History.to_json (history ()))

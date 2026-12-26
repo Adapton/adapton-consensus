@@ -46,7 +46,7 @@ def showReads : Value → List String
   | .cons .unit t => "released" :: showReads t
   | _ => panic! "bad result"
 
-def runEditor (cmds : List (List String)) (tag : Type) : Standing.Editor ListGraph tag Value := do
+def runEditor (spans : Bool) (cmds : List (List String)) (tag : Type) : Standing.Editor ListGraph tag Value := do
   let g ← Standing.group
   let h ← Standing.group
   let groupFor := fun (n : String) => if n == "g" then g else h
@@ -68,7 +68,12 @@ def runEditor (cmds : List (List String)) (tag : Type) : Standing.Editor ListGra
     | ["observe", grp, i, r] =>
       let o ← Standing.observe (groupFor grp) (.text r)
       handles := (i,o) :: handles
-    | ["stabilize", grp] => Standing.stabilize (groupFor grp)
+    | ["checkpoint", r] => liftM (checkpoint (σ := ListGraph) (.text r))
+    | ["stabilize", grp] =>
+      let batch : Standing.Editor ListGraph tag Unit := Standing.stabilize (groupFor grp)
+      if spans then
+        (fun state => withSpan grp (batch.run state) : Standing.Editor ListGraph tag Unit)
+      else batch
     | ["release", i] =>
       let some (_, o) := handles.find? (fun p => p.1 == i) | throw "missing handle"
       Standing.release o
@@ -84,12 +89,19 @@ def runEditor (cmds : List (List String)) (tag : Type) : Standing.Editor ListGra
 
 def main (args : List String) : IO Unit := do
   let native := args.head? == some "--native"
-  for file in (if native then args.drop 1 else args) do
+  let spans := args.contains "--spans"
+  let counts := args.contains "--counts"
+  for file in args.filter (fun x => !(x.startsWith "--")) do
     let lines := (← IO.FS.readFile file).splitOn "\n"
     let cmds := (lines.filter (fun l => l != "")).map (fun l => l.splitOn " ")
-    let result := if native then (Standing.run (runEditor cmds)).run {}
+    let init : State ListGraph := {mode := if counts then .performance else .history}
+    let result :=
+      if native then (Standing.run (runEditor spans cmds)).run init
       else runWith ListGraph 10000000 (setupRoots (compileSteps [] cmds))
     match result with
     | .error msg => throw (IO.userError msg)
     | .ok (v,s) =>
-      IO.FS.writeFile (file ++ (if native then ".nativelean" else ".lean")) (String.intercalate " " (showReads v) ++ "\n" ++ s.history.json)
+      let suffix := if native then ".nativelean" else ".lean"
+      let counters := String.intercalate " " (s.direct.snapshot.map toString)
+      IO.FS.writeFile (file ++ suffix)
+        (String.intercalate " " (showReads v) ++ "\n" ++ counters ++ "\n" ++ s.history.json)

@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Adapton/adapton-lean
-          ref: 8888f1a168e23e3cb1d7d9762dc7be822e1611fc
+          ref: 05725a6d9f5c55877e6b19e8199dcd2d4cab227e
           path: lean
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -51,9 +51,9 @@ jobs:
           opam exec -- dune build --root ml replay/observer.exe
           python3 experiments/standing/observer.py
           git diff --exit-code experiments/standing/observer.json
-          python3 experiments/standing/check.py
+          python3 experiments/standing/audit.py
       - uses: actions/upload-artifact@v4
         with:
           name: observer-commands
-          path: observer-out/observer-commands.json
+          path: observer-out/observer-*.json
           if-no-files-found: error

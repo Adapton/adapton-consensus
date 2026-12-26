@@ -11,7 +11,11 @@ fn trap(args: &(Cell<bool>, Symbol)) -> u64 {
 }
 
 fn main() {
-    set_mode(Mode::History);
+    let spans = std::env::args().any(|s| s == "--spans");
+    set_mode(if std::env::args().any(|s| s == "--counts") {
+        Mode::Performance
+    } else { Mode::History });
+    reset_stats();
     let branch = cell(Symbol::text("branch"), true);
     let x = cell(Symbol::text("left-input"), 2u64);
     let y = cell(Symbol::text("right-input"), 2u64);
@@ -45,7 +49,12 @@ fn main() {
                 let handle = groups[i].observe(root(r)).unwrap();
                 handles.insert(id.to_string(), (i, handle));
             }
-            ["stabilize",group] if native => groups[index(group)].stabilize().unwrap(),
+            ["checkpoint",r] => checkpoint(root(r)),
+            ["stabilize",group] if native => {
+                if spans { time_begin(group); }
+                groups[index(group)].stabilize().unwrap();
+                if spans { time_end(group); }
+            }
             ["release",id] if native => {
                 let (i,h) = &handles[*id];
                 groups[*i].release(h).unwrap();
@@ -76,5 +85,6 @@ fn main() {
         }
     }
     println!();
+    println!("{}", count_vector_v8().map(|v| v.to_string()).join(" "));
     println!("{}", history::into_json(&history()));
 }
