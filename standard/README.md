@@ -6,6 +6,10 @@ The version in [VERSION](VERSION) and the JSON histories in this directory are t
 
 The [direct counter specification](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint specification](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The [agreement checks](../tools/check_settled.py) compare QuickHull, mergeSort and an alternating-root control. The v7 execution histories remain unchanged. See the [v8 release notes](release-v8.md).
 
+## Standing Demand and hybrid programs
+
+[Standing Demand](standing-demand.md) describes how ordinary demand and a continuing commitment to a root can coexist in one DCG. The terminology is informative. The scheduling experiments add no v8 conformance requirements.
+
 ## General chunking
 
 A full Core run includes [155 binary histories](general-chunking.md) in addition to the eight experiments in the manifest. [The grid checker](../tools/check_grid.py) compares every demand with an independent fresh traversal and each normalized history with [its counts and fingerprint](grid.json). See the [rollout plan](../V6-ROLLOUT.md).
