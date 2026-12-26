@@ -21,6 +21,10 @@ def compileSteps (live : Live) : List (List String) → Exp
   | [] => .nil
   | cmd :: rest =>
     match cmd with
+    | ["traps"] =>
+      let trap := fun (n : String) => Exp.thunk (.ite (.get (.var "branch")) (.nat 1) (.force (.var n)))
+      bindNode "trap-left" (trap "left-input") <|
+        bindNode "trap-right" (trap "right-input") (compileSteps live rest)
     | ["put", n, v] =>
       let e : Exp := if n == "branch" then .bool (v == "true") else .nat v.toNat!
       .lett "_" (.put (.var n) e) (compileSteps live rest)

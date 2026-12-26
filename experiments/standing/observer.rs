@@ -6,6 +6,10 @@ fn pick(p: &Inputs) -> u64 { if get(&p.0) { get(&p.1) } else { get(&p.2) } }
 fn left(t: &Thunk<u64>) -> u64 { force(t) + 1 }
 fn right(t: &Thunk<u64>) -> u64 { force(t) * 2 }
 
+fn trap(args: &(Cell<bool>, Symbol)) -> u64 {
+    if get(&args.0) { 1 } else { force(&thunk_at(args.1.clone())) }
+}
+
 fn main() {
     set_mode(Mode::History);
     let branch = cell(Symbol::text("branch"), true);
@@ -14,14 +18,21 @@ fn main() {
     let p = thunk(Symbol::text("pick-input"), pick, (branch.clone(), x.clone(), y.clone()));
     let a = thunk(Symbol::text("left-root"), left, p.clone());
     let b = thunk(Symbol::text("right-root"), right, p);
+    let l = thunk_at::<u64>(Symbol::text("trap-left"));
+    let r = thunk_at::<u64>(Symbol::text("trap-right"));
     let root = |s: &str| match s {
-        "left-root" => &a, "right-root" => &b, _ => panic!("unknown root")
+        "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
     };
     let mut live: Vec<(String, String, &Thunk<u64>)> = Vec::new();
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         let words: Vec<_> = line.split_whitespace().collect();
         match words.as_slice() {
+            ["traps"] => {
+                for (n, bad) in [("trap-left","left-input"),("trap-right","right-input")] {
+                    let _ = thunk(Symbol::text(n), trap, (branch.clone(), Symbol::text(bad)));
+                }
+            }
             ["put","branch",v] => put(&branch,v.parse().unwrap()),
             ["put","left-input",v] => put(&x,v.parse().unwrap()),
             ["put","right-input",v] => put(&y,v.parse().unwrap()),

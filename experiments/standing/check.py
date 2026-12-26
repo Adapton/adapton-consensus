@@ -68,3 +68,35 @@ for path,(reads,expected) in cases.items():
         print(path.name, 'reads',reads, {k:len(v) for k,v in ref.items()})
 assert len(cases)==72
 print('All 72 prefixes agree with explicit demands and expected reads.')
+
+# A force aimed at a cell is rejected by all three engines. Trigger it
+# only after registration for the two ordered batch failures.
+def expect_failure(label,commands,cell):
+    path=out/label
+    path.write_text(commands)
+    for port,argv in [('ml',[ml]),('rs',[rust]),
+                      ('lean',['lake','env','lean','--run',here/'Observer.lean',path])]:
+        p=sp.run(argv,cwd=root/'lean',text=True,input=commands,capture_output=True)
+        msg=p.stdout+p.stderr
+        if p.returncode==0 or 'force of' not in msg or cell not in msg or 'a cell' not in msg:
+            raise AssertionError((label,port,p.returncode,msg))
+    print(label,'all three rejected force of',cell)
+
+expect_failure('register','traps\nput branch false\nobserve g bad trap-left\n','left-input')
+for first,second in [('left','right'),('right','left')]:
+    commands=('traps\nobserve g ok left-root\n'
+              f'observe g bad trap-{first}\nobserve g later trap-{second}\n'
+              'put branch false\nstabilize g\n')
+    expect_failure('batch-'+first,commands,first+'-input')
+
+# Recovery uses a new process. No partial history or retained state is
+# claimed to survive a failed engine operation.
+clean=out/'restart'
+clean.write_text('observe g ok left-root\nvalue ok\n')
+for port,exe in [('ml',ml),('rs',rust)]:
+    run(exe,clean.with_suffix('.'+port),clean.read_text())
+sp.run(['lake','env','lean','--run',here/'Observer.lean',clean],cwd=root/'lean',check=True)
+answer,history=read(clean.with_suffix('.ml'))
+assert answer==['3']
+assert all(read(clean.with_suffix('.'+p))==(answer,history) for p in ['rs','lean'])
+print('Fresh-session replay agrees after failures.')
