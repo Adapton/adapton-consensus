@@ -1,7 +1,7 @@
-name: Experimental observer agreement
+name: Standing v9 agreement
 on:
   pull_request:
-    paths: ['experiments/standing/**', '.github/workflows/observer.yml']
+    paths: ['versions.json', 'standard/VERSION', 'experiments/standing/**', 'tools/compare.py', 'drivers/**', '.github/workflows/observer.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,22 +12,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Read the same Core commits as the inherited consensus suite
+        id: core
+        run: |
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import json
+          pins = json.load(open("versions.json"))
+          for lang in ("rs", "lean", "ml"):
+              print(lang + "=" + pins["adapton-"+lang]["commit"])
+          PYTHON
       - uses: actions/checkout@v4
         with:
           repository: Adapton/adapton-rs
-          ref: 260621e85aa331d416686b14f9c53739fa1b2dbd
+          ref: ${{ steps.core.outputs.rs }}
           path: rs
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Adapton/adapton-lean
-          ref: 05725a6d9f5c55877e6b19e8199dcd2d4cab227e
+          ref: ${{ steps.core.outputs.lean }}
           path: lean
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Adapton/adapton-ml
-          ref: 1a23508c055354cf62cdde11f024ee4b806e8a9d
+          ref: ${{ steps.core.outputs.ml }}
           path: ml
           persist-credentials: false
       - run: |

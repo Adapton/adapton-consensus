@@ -2,9 +2,17 @@
 
 The version in [VERSION](VERSION) and the JSON histories in this directory are the conformance fixtures. See [the experiments](../README.md#the-experiments) and [the agreement process](../WORKFLOW.md).
 
+## Version 9
+
+[Standing Demand on ordinary roots](standing-v9.md) specifies group operations by their equivalent ordinary forces. The [command fixture](../experiments/standing/observer.json) and [Core replay](../.github/workflows/observer.yml) accompany the unchanged v8 fixtures. See the [v9 release notes](release-v9.md).
+
 ## Version 8
 
 The [direct counter specification](counts-v8.md) specifies three modes and a six-window test. The [settled checkpoint specification](settled-v8.md) explains how to distinguish a new version with an equal result from a changed value. The [agreement checks](../tools/check_settled.py) compare QuickHull, mergeSort and an alternating-root control. The v7 execution histories remain unchanged. See the [v8 release notes](release-v8.md).
+
+## Standing Demand and hybrid programs
+
+[Standing Demand](standing-demand.md) describes how ordinary demand and a continuing commitment to a root can coexist in one DCG. The vocabulary is informative. The portable observer operations are specified in v9. Fixed-region scheduling is experimental.
 
 ## General chunking
 

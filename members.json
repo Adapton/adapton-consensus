@@ -6,19 +6,19 @@
         "name": "adapton-ml",
         "repository": "Adapton/adapton-ml",
         "language": "OCaml",
-        "standard": 8
+        "standard": 9
       },
       {
         "name": "adapton-rs",
         "repository": "Adapton/adapton-rs",
         "language": "Rust",
-        "standard": 8
+        "standard": 9
       },
       {
         "name": "adapton-lean",
         "repository": "Adapton/adapton-lean",
         "language": "Lean 4",
-        "standard": 8
+        "standard": 9
       }
     ]
   },

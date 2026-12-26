@@ -1,0 +1,24 @@
+name: Tag the v9 standard
+on:
+  push:
+    branches: [main]
+    paths: [standard/VERSION]
+permissions:
+  contents: write
+jobs:
+  tag:
+    if: github.repository == 'Adapton/adapton-consensus'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create v9 only for the transition from 8 to 9
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          set -eu
+          version() {
+            gh api "repos/$GITHUB_REPOSITORY/contents/standard/VERSION?ref=$1" --jq .content | base64 --decode
+          }
+          if [ "$(version "$PREVIOUS")" = 8 ] && [ "$(version "$GITHUB_SHA")" = 9 ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v9 -f sha="$GITHUB_SHA"
+          fi

@@ -213,7 +213,7 @@ if a.standard and not a.only and int(open(os.path.join(a.standard, "VERSION")).r
 versions = json.load(open(os.path.join(ROOT, "versions.json")))
 version = open(os.path.join(a.standard, "VERSION")).read().strip() if a.standard and os.path.exists(os.path.join(a.standard, "VERSION")) else "?"
 sec_lines = "".join(
-    f"- secondary, {MEMBER.get(m, m)}: " + (f"agrees with version {version}" if not bad else "**lagging** (" + ", ".join(f"{n}: {why}" for n, why in bad) + ")") + "\n"
+    f"- secondary, {MEMBER.get(m, m)}: " + (f"agrees on the manifest cases tested here" if not bad else "**lagging** (" + ", ".join(f"{n}: {why}" for n, why in bad) + ")") + "\n"
     for m, bad in sorted(lagging.items()))
 head = "# Consensus" + (" (core members)" if a.standard else "") + ": " + ("**AGREE**" if all_ok else "**DISAGREE**") + "\n\n" + sec_lines + "\n".join(
     f"- {k}: [`{v['commit'][:10]}`](https://github.com/{v['repository']}/commit/{v['commit']}) ({v.get('note', '')})" for k, v in versions.items()) + "\n"

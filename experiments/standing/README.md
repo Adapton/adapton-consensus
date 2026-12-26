@@ -1,18 +1,18 @@
-# Experimental ordinary observer agreement
+# Standing v9 agreement
 
-This is a candidate for the smallest portable part of [Standing](https://adapton.github.io/adapton-reports/036/#readiness). It changes no registered experiment, version or history schema.
+See the [v9 specification](../../standard/standing-v9.md) for the portable semantics.
 
-## Proposed contract
+## Portable contract
 
 A group owns a list of registrations in insertion order. Observing first forces the root and registers it on success. Different handles may refer to the same root, even within a single group. Stabilization forces the live list in order, including duplicates. Reading a live handle forces the root immediately. Release removes only that registration and is idempotent. An ordinary force still works. Reading a released handle rejects without graph work and the session remains usable.
 
-For a root evaluation failure, stop at the first error. Abandon the session and start with a fresh engine. No rollback, partial history, retry on the same engine or continued delivery to later roots is promised. This is a proposed client rule. The harness contains failures in separate processes. It does not install a new library exception handler. Restrict this experiment to editor operations on an unchanging list during delivery.
+For a root evaluation failure, stop at the first error. Abandon the session and start with a fresh engine. No rollback, partial history, retry on the same engine or continued delivery to later roots is promised. The harness contains failures in separate processes. It does not install a new library exception handler. Restrict this experiment to editor operations on an unchanging list during delivery.
 
 ## Evidence
 
 The two scripts in [observer.json](observer.json) use the same graph and reverse the root order. [observer.py](observer.py) generates expected demands and answers directly from the three current input values. The drivers implement the fixed graph and receive only commands. Changes to the graph require matching changes in all drivers.
 
-- OCaml uses the experimental group from [adapton-ml #85](https://github.com/Adapton/adapton-ml/pull/85).
+- OCaml uses the group from [adapton-ml #85](https://github.com/Adapton/adapton-ml/pull/85).
 - Rust uses [standing::Group](https://github.com/Adapton/adapton-rs/pull/26) and retains the vector driver as a control.
 - Lean uses the [Standing editor](https://github.com/Adapton/adapton-lean/pull/15) over ListGraph. The earlier elaboration to an expression with explicit forces is the control. Successful reads are the list result. A unit value denotes a released handle.
 
@@ -38,4 +38,4 @@ The workflow retains observer-audit.json with per-command counters, checkpoints,
 
 See the [workflow](../../.github/workflows/observer.yml) for the exact temporary checkout layout and build commands. Run from the consensus repository root with the three pinned checkouts. Use Python 3 without optimization. The checker writes the raw prefix inputs, output values and histories under observer-out.
 
-Keep this separate from the standard until the failure and lifetime rules are agreed, the experimental APIs cover the agreed fixtures, and the consensus workflow passes. The region builder, scheduling policy, imports and ordered loops are outside this experiment.
+Run [mixed.py](mixed.py) to exercise a checker shared by an editor and ordinary panel. The workflow builds the OCaml and Rust programs with [build_mixed.py](build_mixed.py) and imports the Lean checker. The region builder, scheduling policy, imports and ordered loops are outside v9.
