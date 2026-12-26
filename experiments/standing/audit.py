@@ -38,7 +38,7 @@ for path in cases:
     performance.append(file)
 process(performance,['--counts'])
 initial=counts(out/'initial')
-assert initial==[3,0,0,0,0,0,0,0,0,0] or initial==[6,0,0,0,0,0,0,0,0,0],initial
+assert initial==[6]+[0]*9,initial
 last=[initial,initial]
 for path,file in zip(cases,performance):
     order,i=map(int,path.name.split('-'))
@@ -143,5 +143,32 @@ reject('no-demand','checkpoint left-root\n',dict(ml=ml_error,nativers='checkpoin
 reject('wrong-root',base+'checkpoint right-root\n',dict(ml=ml_error,nativers='checkpoint root differs',nativelean='wrong checkpoint root'))
 reject('duplicate',base+'checkpoint left-root\ncheckpoint left-root\n',dict(ml=ml_error,nativers='duplicate checkpoint',nativelean='duplicate checkpoint'))
 expect_failure('read-failure','traps\nobserve g bad trap-left\nput branch false\nvalue bad\n','left-input')
-(out/'observer-audit.json').write_text(json.dumps(dict(setup=dict(zip(fields,initial)),scripts=alignment),indent=2)+'\n')
+# Separate fresh sessions in the SAME process. There are no successful
+# visible reads in the first (failing) session. The second one must
+# reproduce a full clean run, including history, counts and answers.
+failures=[]
+for n,label in enumerate(['register','batch-left','batch-right','read-failure',
+                          'no-demand','wrong-root','duplicate']):
+    failed=out/label
+    clean=spans[n%2]
+    again=out/('again-'+label)
+    again.write_text(clean.read_text())
+    reference=clean.with_suffix('.ml')
+    for k,argv in native.items():
+        args=[*argv,'--recover']
+        if k=='nativelean':
+            args.append(failed)
+        args.append(again)
+        p=sp.run(args,input=failed.read_text(),text=True,capture_output=True,cwd=root/'lean')
+        assert p.returncode==0 and p.stderr,(label,k,p.stderr)
+        expected='checkpoint' if n>=4 else ('right-input' if n==2 else 'left-input')
+        assert expected in p.stderr,(label,k,p.stderr)
+        result=again.with_suffix('.'+k)
+        if k!='nativelean':
+            result.write_text(p.stdout)
+        assert read(result)==read(reference),(k,label,'post-reset history')
+        assert counts(result)==counts(reference),(k,label,'post-reset counts')
+    failures.append(dict(probe=label,cleanOrder=n%2,matched=list(native)))
+    print('In-process restart matched',label,flush=True)
+(out/'observer-audit.json').write_text(json.dumps(dict(setup=dict(zip(fields,initial)),scripts=alignment,restarts=failures),indent=2)+'\n')
 print('Three native observer APIs agree on counters, spans, checkpoints and errors.')

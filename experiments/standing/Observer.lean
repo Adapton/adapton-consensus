@@ -91,6 +91,7 @@ def main (args : List String) : IO Unit := do
   let native := args.head? == some "--native"
   let spans := args.contains "--spans"
   let counts := args.contains "--counts"
+  let mut failing := args.contains "--recover"
   for file in args.filter (fun x => !(x.startsWith "--")) do
     let lines := (← IO.FS.readFile file).splitOn "\n"
     let cmds := (lines.filter (fun l => l != "")).map (fun l => l.splitOn " ")
@@ -99,8 +100,12 @@ def main (args : List String) : IO Unit := do
       if native then (Standing.run (runEditor spans cmds)).run init
       else runWith ListGraph 10000000 (setupRoots (compileSteps [] cmds))
     match result with
-    | .error msg => throw (IO.userError msg)
+    | .error msg =>
+      unless failing do throw (IO.userError msg)
+      IO.eprintln msg
+      failing := false
     | .ok (v,s) =>
+      if failing then throw (IO.userError "expected failed session")
       let suffix := if native then ".nativelean" else ".lean"
       let counters := String.intercalate " " (s.direct.snapshot.map toString)
       IO.FS.writeFile (file ++ suffix)

@@ -1,7 +1,7 @@
 open Adapton
 module S = Standing
 
-let () =
+let replay input =
   let flags = Array.to_list Sys.argv in
   let spans = Stdlib.List.mem "--spans" flags in
   set_mode (if Stdlib.List.mem "--counts" flags then Performance else History);
@@ -43,8 +43,18 @@ let () =
              print_string "released ")
     | ["force";r] -> Printf.printf "%d " (force (root r))
     | _ -> failwith "bad command" in
-  (try while true do run (String.split_on_char ' ' (read_line ())) done
+  (try while true do run (String.split_on_char ' ' (input_line input)) done
    with End_of_file -> ());
   print_newline ();
   print_endline (String.concat " " (Array.to_list (Array.map string_of_int (count_vector_v8 ()))));
   print_endline (History.to_json (history ()))
+
+let () =
+  match Array.to_list Sys.argv with
+  | [_; "--recover"; path] ->
+      (match replay stdin with
+       | () -> failwith "expected failed session"
+       | exception (Failure msg | Invalid_argument msg) -> prerr_endline msg);
+      let ic = open_in path in
+      Fun.protect ~finally:(fun () -> close_in ic) (fun () -> replay ic)
+  | _ -> replay stdin

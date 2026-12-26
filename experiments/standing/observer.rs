@@ -10,7 +10,7 @@ fn trap(args: &(Cell<bool>, Symbol)) -> u64 {
     if get(&args.0) { 1 } else { force(&thunk_at(args.1.clone())) }
 }
 
-fn main() {
+fn replay(input: impl BufRead) {
     let spans = std::env::args().any(|s| s == "--spans");
     set_mode(if std::env::args().any(|s| s == "--counts") {
         Mode::Performance
@@ -32,7 +32,7 @@ fn main() {
     let mut handles = std::collections::HashMap::new();
     let index = |g: &str| match g { "g" => 0usize, "h" => 1, _ => panic!("unknown group") };
     let mut live: Vec<(String, String, &Thunk<u64>)> = Vec::new();
-    for line in io::stdin().lock().lines() {
+    for line in input.lines() {
         let line = line.unwrap();
         let words: Vec<_> = line.split_whitespace().collect();
         match words.as_slice() {
@@ -87,4 +87,15 @@ fn main() {
     println!();
     println!("{}", count_vector_v8().map(|v| v.to_string()).join(" "));
     println!("{}", history::into_json(&history()));
+}
+
+fn main() {
+    if let Some(path) = std::env::args().skip_while(|s| s != "--recover").nth(1) {
+        // Catch only at the outer session boundary. replay resets the
+        // engine and counters before constructing a fresh graph.
+        assert!(std::panic::catch_unwind(|| replay(io::stdin().lock())).is_err());
+        replay(io::BufReader::new(std::fs::File::open(path).unwrap()));
+    } else {
+        replay(io::stdin().lock());
+    }
 }
