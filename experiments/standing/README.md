@@ -18,6 +18,8 @@ The two scripts in [observer.json](observer.json) use the same graph and reverse
 
 For each of 72 prefixes, [check.py](check.py) starts from the initial graph, compares returned values and released-handle errors, and compares each history with an independent OCaml run of ordinary puts and explicit forces. The control checks every demanded value against fresh evaluation. We use the consensus normalizer and also compare edge statuses and checkpoint arrays. The scripts contain no explicit checkpoint or timed span. The experiment does not establish agreement on counts, failed histories or runtime scheduling.
 
+The experiment also produces observer-out/observer-commands.json. Each script entry retains the fixture command, expected demands and error and adds the verified half-open range [eventBegin, eventEnd) in the ordinary event list. Initial graph construction precedes the first range. For empty ranges we also require unchanged nodes, edges, status and checkpoints. This auxiliary file belongs to the harness. It is not a new History format or an instrumented engine log.
+
 A negative test observes an invalid root. Two more stabilize a valid root followed by two failing roots in either order. Each failing root attempts to force a different cell after a guard switches. We require the error for the first invalid target and then check a new clean session. No claim is made about the state left behind by the error.
 
 ## Replay

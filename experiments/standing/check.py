@@ -57,6 +57,13 @@ for order,script in enumerate(fixture['scripts']):
         cases[path]=(reads.copy(),expected.copy())
 for argv in lean_ports.values():
     sp.run([*argv,*cases],cwd=root/'lean',check=True)
+# Store graph event boundaries separately. The ordinary history alone does
+# not distinguish a released handle, a rejected read or an empty batch.
+initial=out/'initial'
+run(ml,initial,'')
+_,base=read(initial)
+previous=[base,base]
+alignment=[[],[]]
 for path,(reads,expected) in cases.items():
     answers,ref=read(path.with_suffix('.control'))
     assert answers==expected,(path,answers,expected)
@@ -68,9 +75,26 @@ for path,(reads,expected) in cases.items():
             if xs!=ys:
                 j=next((j for j,(a,b) in enumerate(zip(xs,ys)) if a!=b),min(len(xs),len(ys)))
                 raise AssertionError((path,port,k,j,xs[j:j+1],ys[j:j+1]))
+    order,i=map(int,path.name.split('-'))
+    step=fixture['scripts'][order]['steps'][i-1]
+    before=previous[order]
+    begin=len(before['events'])
+    end=len(ref['events'])
+    assert before['events']==ref['events'][:begin],path
+    silent=step['command'][0]!='put' and not step['demands']
+    if silent:
+        assert before==ref,(path,'unexpected graph activity')
+    else:
+        assert end>begin,(path,'missing graph events')
+    alignment[order].append({**step,'eventBegin':begin,'eventEnd':end})
+    previous[order]=ref
     if path.name.endswith('-36'):
         print(path.name, 'reads',reads, {k:len(v) for k,v in ref.items()})
 assert len(cases)==72
+for script in alignment:
+    assert sum(a['eventBegin']==a['eventEnd'] for a in script)==10
+    print('Boundaries',[(a['eventBegin'],a['eventEnd']) for a in script])
+(out/'observer-commands.json').write_text(json.dumps(alignment,indent=2)+'\n')
 print('All 72 prefixes agree with explicit demands and expected reads.')
 
 # A force aimed at a cell is rejected by all three engines. Trigger it
