@@ -1,0 +1,73 @@
+name: Standing v9 agreement
+on:
+  pull_request:
+    paths: ['versions.json', 'standard/VERSION', 'experiments/standing/**', 'tools/compare.py', 'drivers/**', '.github/workflows/observer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the same Core commits as the inherited consensus suite
+        id: core
+        run: |
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import json
+          pins = json.load(open("versions.json"))
+          for lang in ("rs", "lean", "ml"):
+              print(lang + "=" + pins["adapton-"+lang]["commit"])
+          PYTHON
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-rs
+          ref: ${{ steps.core.outputs.rs }}
+          path: rs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-lean
+          ref: ${{ steps.core.outputs.lean }}
+          path: lean
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-ml
+          ref: ${{ steps.core.outputs.ml }}
+          path: ml
+          persist-credentials: false
+      - run: |
+          mkdir -p rs/examples ml/replay
+          python3 experiments/standing/build_mixed.py
+          cp experiments/standing/observer.rs rs/examples/
+          cp experiments/standing/observer.ml ml/replay/
+          echo '(executables (names observer mixed) (libraries adapton))' > ml/replay/dune
+          cargo build --manifest-path rs/Cargo.toml --example observer --example mixed
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y elan
+          cd lean
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build AdaptonLean.Lib.Standing AdaptonLean.Experiments.Typecheck
+          lake env lean ../experiments/standing/Mixed.lean
+          lake env lean ../experiments/standing/Observer.lean
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+      - run: |
+          opam install -y dune
+          opam exec -- dune build --root ml replay/observer.exe replay/mixed.exe
+          python3 experiments/standing/mixed.py
+          python3 experiments/standing/observer.py
+          git diff --exit-code experiments/standing/observer.json
+          python3 experiments/standing/audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observer-commands
+          path: |
+            observer-out/observer-*.json
+            mixed-out/mixed.json
+          if-no-files-found: error

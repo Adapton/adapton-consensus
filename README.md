@@ -1,6 +1,6 @@
 # adapton-consensus
 
-**Standard v8** adds direct repair counters and optional settled checkpoints. [Release notes](standard/release-v8.md) · [Agreement tests](standard/settled-v8.md#core-agreement)
+**Standard v9** adds Standing Demand over ordinary roots. [Release notes](standard/release-v9.md) · [Observer contract and agreement tests](standard/standing-v9.md)
 
 [Standing Demand and hybrid programs](standard/standing-demand.md) describes how an editor can keep a root current while other clients demand the same computation on occasion.
 

@@ -1,8 +1,8 @@
 # Standing Demand and hybrid Adapton programs
 
 This section defines vocabulary for graph construction and repair (GCAR).
-It is informative. [Version 8](README.md#version-8) remains the conformance
-baseline. A port can implement v8 without exposing a Standing API.
+It is informative. [Version 9](standing-v9.md) specifies the portable
+operations over ordinary roots. Fixed-region scheduling remains experimental.
 
 ## Demand is a choice for each root
 
@@ -77,8 +77,4 @@ exercises both demand orders and release. The
 study a separate OCaml implementation choice.
 
 This vocabulary introduces no new history events, checkpoint fields,
-counts, API signatures or performance requirements. A future conformance
-proposal needs to specify registration and read timing, ordering and
-duplicate handles, failure and reset behavior, and how to compare
-commands with histories and checkpoints through the
-[Core agreement process](../WORKFLOW.md).
+counts, API signatures or performance requirements. See the [v9 observer contract](standing-v9.md) for the rules that apply to ordinary roots.

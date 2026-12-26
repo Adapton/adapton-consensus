@@ -2,6 +2,12 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 26. 2026-12-26 · [Standard v9](standard/release-v9.md) adds Standing Demand
+
+[Consensus #54](https://github.com/Adapton/adapton-consensus/pull/54) pins the Core sources from [OCaml #85](https://github.com/Adapton/adapton-ml/pull/85), [Rust #26](https://github.com/Adapton/adapton-rs/pull/26) and [Lean #15](https://github.com/Adapton/adapton-lean/pull/15). An observer operation expands to ordinary forces in registration order. The command script retains operations with no graph events. No v8 history, time span, checkpoint format or counter changes.
+
+The [initial agreement run](https://github.com/Adapton/adapton-consensus/actions/runs/52004196949) compared 72 command boundaries, 36 settled checkpoints, 18 spans, failure handling and two checker inputs under five schedules. The proposal repeats both the Standing replay and the inherited consensus checks with the [release pins](versions.json). Secondary members keep their previous versions. The fixed-region performance experiments remain outside v9.
+
 ## 25. 2026-12-21 · OCaml repair optimizations
 
 [adapton-ml #24](https://github.com/Adapton/adapton-ml/pull/24) merged as [3478627001](https://github.com/Adapton/adapton-ml/commit/3478627001c165b2e32435f6dfe843520942afdf). Only the OCaml pin changes. The signaling rules and v8 fixtures stay the same.

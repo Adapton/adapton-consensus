@@ -6,17 +6,17 @@
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
-    "commit": "d27e7329a4070b7d927a92b90754d6b7b807b608",
-    "note": "Merged v8 direct counters and per-root settled checkpoints"
+    "commit": "260621e85aa331d416686b14f9c53739fa1b2dbd",
+    "note": "v9 Standing Demand on ordinary roots, including the mixed checker"
   },
   "adapton-ml": {
     "repository": "Adapton/adapton-ml",
-    "commit": "3478627001c165b2e32435f6dfe843520942afdf",
-    "note": "Adapton/adapton-ml#24 optimizes repair allocation with unchanged v8 signaling rules"
+    "commit": "f92386f7ece2e3932b69ebc5e368b82ec754d363",
+    "note": "v9 Standing Demand on ordinary roots, including the mixed checker"
   },
   "adapton-lean": {
     "repository": "Adapton/adapton-lean",
-    "commit": "79c1d6cecf91a7043aed19ba9a01d32ea15de7ca",
-    "note": "Merged v8 direct counters and per-root settled checkpoints"
+    "commit": "05725a6d9f5c55877e6b19e8199dcd2d4cab227e",
+    "note": "v9 Standing Demand on ordinary roots, including the mixed checker"
   }
 }
