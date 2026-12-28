@@ -39,7 +39,7 @@
         "language": "Haskell",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8). Reproduced v9 in Adapton/adapton-hs#9 (bfc5e392b2e55a92b7266ba31fbaee913219c92a)."
+        "note": "Joined at Adapton/adapton-hs#2 (07e595352e6d30feef9562c5b75a34f6e5a91be8). Reproduced v9 in Adapton/adapton-hs#9 (1726106c970c8371f70c978f812626107638a1d7)."
       },
       {
         "name": "adapton-rkt",
@@ -63,7 +63,7 @@
         "language": "TypeScript",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf). Reproduced v9 in Adapton/adapton-ts#10 (e0d6864bb2f94b698893de706c125aa40b984e07)."
+        "note": "Joined at Adapton/adapton-ts#1 (445193c6bc7bc05a2c45a09f616c5d09ac9678bf). Reproduced v9 in Adapton/adapton-ts#10 (e582da887720de230d13da2145beee49b2401627)."
       },
       {
         "name": "adapton-py",
@@ -71,7 +71,7 @@
         "language": "Python",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38). Reproduced v9 in Adapton/adapton-py#12 (37a015414b8de07666f46038f51e1b87882a98c5)."
+        "note": "Joined at Adapton/adapton-py#1 (d537ae310500f05e7300d8697abce7a8005aac38). Reproduced v9 in Adapton/adapton-py#12 (fe2a96903f5ded381d96c50ea1cbf0ad2a75cfd2)."
       },
       {
         "name": "adapton-scala",
@@ -79,7 +79,7 @@
         "language": "Scala",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29). Reproduced v9 in Adapton/adapton-scala#8 (4f4d9dc81987bc78dde015471e5c3fd90e0e5dc7)."
+        "note": "Joined at Adapton/adapton-scala#1 (407af1c91c2d4e64089f073ef3af4c0add8f1f29). Reproduced v9 in Adapton/adapton-scala#8 (ddcebc9194138c3b3f829251b313248ac533cad6)."
       },
       {
         "name": "adapton-swift",
@@ -87,7 +87,7 @@
         "language": "Swift",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23). Reproduced v9 in Adapton/adapton-swift#8 (a7c88310fb4b79022ecdcfe2396b0beadd221e3f)."
+        "note": "Joined at Adapton/adapton-swift#1 (5f6ec2c01444c7bf5f34524682718fb9ef804a23). Reproduced v9 in Adapton/adapton-swift#8 (c5dda0cabc6af0cd1d6e2d5129703668268376d1)."
       },
       {
         "name": "adapton-jl",
@@ -95,7 +95,7 @@
         "language": "Julia",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3). Reproduced v9 in Adapton/adapton-jl#10 (b56d7b445abc0fa85b4ecca14b5bddc18a6f32b1)."
+        "note": "Joined at Adapton/adapton-jl#1 (d2345c0a10c2eafc0f95b75d242700dc82ed29d3). Reproduced v9 in Adapton/adapton-jl#10 (442f58e3eada01fde01297ba498b46bc3e3273cd)."
       },
       {
         "name": "adapton-ex",
@@ -103,7 +103,7 @@
         "language": "Elixir",
         "standard": 9,
         "status": "lagging",
-        "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1). Reproduced v9 in Adapton/adapton-ex#9 (cf051a83b50eeb32d6e50c6daf5ab5fed305ca14)."
+        "note": "Joined at Adapton/adapton-ex#1 (9e23ec8eb45b1a887cf826ad339b78dfa716aea1). Reproduced v9 in Adapton/adapton-ex#9 (71416268a7155aef6bf137a0611a8bee52c4280a)."
       }
     ]
   }
