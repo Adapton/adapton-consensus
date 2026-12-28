@@ -29,9 +29,9 @@
         "name": "Fumola",
         "repository": "Adapton/fumola",
         "language": "Fumola (interpreter in Rust)",
-        "standard": 8,
+        "standard": 9,
         "status": "member",
-        "note": "Reproduced v8 in Adapton/fumola#173 (2a59872d38884a33809851ee805001f3815cbeaa). Secondary because of check time."
+        "note": "Reproduced v9 in Adapton/fumola#176 (8285c5ebe5720f04e6e602afdfc06305a152f2a9). Secondary because of check time."
       },
       {
         "name": "adapton-hs",
@@ -45,17 +45,17 @@
         "name": "adapton-rkt",
         "repository": "Adapton/adapton-rkt",
         "language": "Racket",
-        "standard": 8,
+        "standard": 9,
         "status": "member",
-        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v8 in Adapton/adapton-rkt#8 (89a70dc02b27d83dc5bef68d403e1f3f9f7f0d83)."
+        "note": "Joined at Adapton/adapton-rkt#2 (2a4fd2320c7958b9b3166614ae04f60f7c8d0fbe). Reproduced v9 in Adapton/adapton-rkt#10 (add2ed440ef05e4dc038b1d69edd4db98a2deb91)."
       },
       {
         "name": "adapton-mo",
         "repository": "Adapton/adapton-mo",
         "language": "Motoko",
-        "standard": 8,
+        "standard": 9,
         "status": "member",
-        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v8 in Adapton/adapton-mo#9 (4b98872423b78044dab0a25fb921d0a00866a050)."
+        "note": "Joined at Adapton/adapton-mo#2 (8819efab01d0a271eb0c4938ac7b22907b9f3405). Reproduced v9 in Adapton/adapton-mo#11 (8c3f88cbf78c1bdbeb5f24b34c7eaa2c5d30ef2a)."
       },
       {
         "name": "adapton-ts",
