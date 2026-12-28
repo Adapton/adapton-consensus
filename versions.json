@@ -1,8 +1,8 @@
 {
   "fumola": {
     "repository": "Adapton/fumola",
-    "commit": "2a59872d38884a33809851ee805001f3815cbeaa",
-    "note": "Adapton/fumola#173 merged with direct counts, settled checkpoints and v8 conformance checks"
+    "commit": "e3d6b882ab415eff5910f5e55aaf0b78291c0355",
+    "note": "Adapton/fumola#176 tested head for v9 Standing Demand and the mixed checker"
   },
   "adapton-rs": {
     "repository": "Adapton/adapton-rs",
