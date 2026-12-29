@@ -2,7 +2,7 @@
 
 Start here before reusing a driver. This is a research guide for [Report 022](https://adapton.github.io/adapton-reports/022/), separate from the versioned agreement tests. The [README](README.md#what-makes-a-polished-example) defines polish. Keep these decisions in the repository so a collaborator can pick up an experiment without reconstructing a conversation.
 
-See [Where does a binding edit stop?](experiments/binding-views/) for a candidate one-name scope experiment with an OCaml driver, a Rust driver and a shared oracle.
+See [Where does a binding edit stop?](experiments/binding-views/) for a candidate three-name type-checking experiment with an OCaml driver, a Rust driver and a shared oracle.
 
 ## Classify the client first
 

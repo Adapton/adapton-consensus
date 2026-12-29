@@ -41,7 +41,7 @@ def chart(title, subtitle):
 with open('results.md', 'w') as table:
     print('# All sizes\n\nTimes in µs. First lead is the first integer edit with a strictly lower modeled total. Sustained lead uses the median observed cumulative curves through edit 512. A dash means no lead within the trace.\n', file=table)
     for port in ('OCaml', 'Rust'):
-        print(f'## {port}\n\n| Slots | Fresh start | DCG start | Fresh edit | Repair | Median ratio | Sum ratio | First lead | Sustained lead |\n|---:|---:|---:|---:|---:|---:|---:|---:|---:|', file=table)
+        print(f'## {port}\n\n| Slots | Fresh start | DCG start | Fresh edit | Repair | Median ratio | Edits sum ratio | Cumulative 512 | First lead | Sustained lead |\n|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|', file=table)
         ratios, ranges = [], []
         x = np.arange(513)
         for n in sizes:
@@ -54,7 +54,7 @@ with open('results.md', 'w') as table:
             last = max(np.flatnonzero(inc >= fresh), default=-1)
             sustained = last+1 if last < 512 else '–'
             total = f[:, 1:].sum()/i[:, 1:].sum()
-            print(f'| {n:,} | {1000*b:.3f} | {1000*d:.3f} | {1000*a:.3f} | {1000*c:.3f} | {a/c:.3f} | {total:.3f} | {lead} | {sustained} |', file=table)
+            print(f'| {n:,} | {1000*b:.3f} | {1000*d:.3f} | {1000*a:.3f} | {1000*c:.3f} | {a/c:.3f} | {total:.3f} | {fresh[-1]/inc[-1]:.3f} | {lead} | {sustained} |', file=table)
         if port == 'OCaml': print(file=table)
 
         fig, ax = chart(f'{port}   /   When does the graph pay for itself?',
@@ -62,11 +62,11 @@ with open('results.md', 'w') as table:
         for label, color, start, slope, measured in [
                 ('Fresh', orange, b, a, fresh), ('Adapton', green, d, c, inc)]:
             ax.plot(x, start+slope*x, color=color, lw=2.5, label=f'{label}   {start:.2f} ms + {1000*slope:.2f} µs/edit')
-            ax.scatter(x[::4], measured[::4], s=24, facecolors='white', edgecolors=color, zorder=4)
-        cross = (d-b)/(a-c)
-        ax.axvline(cross, ymax=.73, color=ink, ls=':', lw=1.3)
-        ax.text(cross+1, .07, f'Edit {lead}', transform=ax.get_xaxis_transform(), weight='bold')
-        ax.set(xlim=(0, 64), ylim=(0, 15), xticks=range(0, 65, 8), xlabel='Edits', ylabel='Cumulative time (ms)')
+            ax.scatter(x[:17], measured[:17], s=24, facecolors='white', edgecolors=color, zorder=4)
+        assert isinstance(lead, np.integer)
+        ax.axvline(lead, ymax=.73, color=ink, ls=':', lw=1.3)
+        ax.text(lead+.35, .07, f'Edit {lead}', transform=ax.get_xaxis_transform(), weight='bold')
+        ax.set(xlim=(0, 16), ylim=(0, max(fresh[16], inc[16], b+16*a)*1.1), xticks=range(0, 17, 2), xlabel='Edits', ylabel='Cumulative time (ms)')
         ax.legend(loc='upper left', frameon=False, fontsize=10)
         fig.savefig(f'{port.lower()}-crossover.png', dpi=180)
         plt.close(fig)
@@ -78,12 +78,12 @@ with open('results.md', 'w') as table:
         ax.fill_between(sizes, *np.array(ranges).T, color=green, alpha=.22)
         ax.axhline(1, color=ink, lw=1.3, ls='--')
         ax.plot(sizes, ratios, color=green, marker='o', lw=2.5, ms=6)
-        ax.set(xlim=(26, 165000), ylim=(.0625, 128), xlabel='Definitions in the input program', ylabel='Repair speedup')
+        ax.set(xlim=(26, 165000), ylim=(.0625, 2048), xlabel='Definitions in the input program', ylabel='Repair speedup')
         ax.set_xticks(sizes[::2], [f'{v:,}' for v in sizes[::2]])
-        ax.set_yticks([.125, .5, 1, 2, 8, 32, 128])
+        ax.set_yticks([.125, .5, 1, 2, 8, 32, 128, 512, 2048])
         ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f'{y:g}×'))
-        ax.text(34, 1.24, 'Parity', fontsize=10)
-        for j, offset in [(0, (8, -13)), (3, (-10, 14)), (-1, (-54, 4))]:
+        ax.text(18000, 1.24, 'Parity', fontsize=10)
+        for j, offset in [(0, (8, 14 if ratios[0] > 1 else -13)), (3, (-10, 14)), (-1, (-65, 4))]:
             ax.annotate(f'{ratios[j]:.2f}×', (sizes[j], ratios[j]), xytext=offset,
                         textcoords='offset points', color=green, weight='bold')
         fig.savefig(f'{port.lower()}-speedup.png', dpi=180)

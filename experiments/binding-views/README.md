@@ -13,7 +13,7 @@
 
 Both uses in slot 3 still have type Int. They now refer to slot 1. A checker that cached just the type could pass every type test while sending “go to definition” to the wrong line. Slot 4 reads the older x too, then publishes its own Int binding. Beyond slot 4 the visible binding agrees again. A diagnostic or the watched answer can still change at the root.
 
-This experiment adapts [Report 37](https://adapton.github.io/adapton-reports/037/) to a small fixed sequence with one queried name. It extends the examples in [SCOPE.md](../../SCOPE.md) with a point query and a program aggregate. It is a candidate for benchmarking. The versioned agreement suite stays unchanged.
+This experiment adapts [Report 37](https://adapton.github.io/adapton-reports/037/) to a small fixed sequence with three names and a point query on x. It extends the examples in [SCOPE.md](../../SCOPE.md) with a point query and a program aggregate. It is a candidate for benchmarking. The versioned agreement suite stays unchanged.
 
 ## Choose what to maintain
 
@@ -22,8 +22,8 @@ This experiment adapts [Report 37](https://adapton.github.io/adapton-reports/037
 **A place in the sun.** A tree spends wood to reach more light. The checker spends initial time and space to make parts of the program independently reusable. A smaller chunk saves scanning on a local edit but creates more boundaries. Measure both costs.
 
 1. Give each source slot a stable identity independent of its spelling. Build a direct handle from slot to chunk at startup. For insertion or movement, use durable syntax IDs and test order changes separately.
-2. Store the exact facts a reader can observe. Here the projected environment is the nearest preceding x and its type. Missing x is an observable answer. A general checker also needs the namespace, lookup kind and relevant scope version. Track failed lookups so a new definition wakes an old reader.
-3. Separate what flows forward from what flows up. Send the visible binding to the next chunk. Send errors and the watched answer up a balanced tree. Compare the outgoing binding by value. Equality permits reuse downstream even if a local diagnostic changed.
+2. Store the exact facts a reader can observe. Here the projected environment is the nearest binder and type for each of x, y and z. Missing x is an observable answer. A general checker also needs the namespace, lookup kind and relevant scope version. Track failed lookups so a new definition wakes an old reader.
+3. Separate what flows forward from what flows up. Send the visible environment to the next chunk. Send errors and the watched answer up a balanced tree. Compare the outgoing environment by value. Equality permits reuse downstream even if a local diagnostic changed.
 4. Keep the edit transaction small. These single-threaded drivers write one tag and put a fresh revision in its chunk cell before forcing the root. Every leaf reads its revision before touching the mutable array. Bypassing that write protocol can silently reuse stale data. Old answers are values, never pointers into the mutable source.
 
 ## Demand once
@@ -50,7 +50,7 @@ From this directory, on 64-bit Linux with a C compiler, Python 3.10+, dune, ocam
 
     out=$(mktemp -d)
     bash build.sh /path/to/adapton-ml /path/to/adapton-rs "$out"
-    python3 check.py "$out/ml" "$out/target/release/views"
+    python3 check.py "$out/oracle" "$out/ml" "$out/target/release/views"
     "$out/ml" inc < shadow.in
     "$out/target/release/views" fresh < shadow.in
 
@@ -63,48 +63,78 @@ The trusted whitespace input starts with N, watched slot, K and edit count. N pa
 | 11 | y = 1 |
 | 12 | z = x + x |
 | 13 | x = x + 1 |
+| 14 | y = if x > 0 then x + 1 else 0 |
+| 15 | z = if y > 0 then y + x else y |
+| 16 | x = z + 1 |
+| 17 | y = x > 0 |
+| 18 | z = if y then x else 0 |
 
-Addition returns Int and counts one error per missing or Float operand. Each driver accepts fresh or inc. Print one line initially and after each edit. The eight fields are total errors, final x slot and type, watched tag, incoming x slot and type at the watch, watched RHS type and local error count. Missing uses slot 0 and type 3. Int is 0 and Float is 1. Append elapsed nanoseconds as a ninth field. Compare the first eight fields to [shadow.out](shadow.out) for [shadow.in](shadow.in). The Python oracle calls the existing type checker on every definition. Both drivers print retained answers after all edits.
+[The standalone OCaml oracle](oracle.ml) rebuilds a string-keyed map on every demand. Missing names produce Unknown and one diagnostic. Addition and comparison expect Int operands and flag each Float or Bool. They return Int and Bool respectively. A conditional checks both branches, flags a known non-Bool condition and reports mismatched known branch types. It uses the first branch type unless unknown, then the second. Bool has code 2.
+
+ Each driver accepts fresh or inc. Print one line initially and after each edit. The eight fields are total errors, final x slot and type, watched tag, incoming x slot and type at the watch, watched RHS type and local error count. Missing uses slot 0 and type 3. Int is 0 and Float is 1. Append elapsed nanoseconds as a ninth field. Compare the first eight fields to [shadow.out](shadow.out) for [shadow.in](shadow.in). The small suite also cross-checks the OCaml specification against the independent Python checker. Both drivers print retained answers after all edits.
 
 ## When does repair pay?
 
-This pilot repeats the four-slot example above. At a seeded sequence of 256 blocks, change the second x from Int to Float and undo it. The two uses in slot 3 and the use in slot 4 each gain an error. Slot 4 exports Int again, so the next block sees the same binding. The first change targets the watched block. Every edit changes the global error count. This deliberately tests local type changes with nearby shadowing. Long propagation chains could behave differently.
+Repeat this four-definition program. At 256 seeded sites, change the first x from 2 to 1.5 and undo it. The first edit targets the watched block. Each edit changes the program error count.
 
-**Two thresholds matter.** The speedup plot asks when a typical edit becomes cheaper. The crossover plot asks how many edits recover the cost of building the graph. [All 11 sizes and both thresholds](results.md) include the cost of edit zero.
+```
+x = 2
+y = if x > 0 then x + 1 else 0
+z = if y > 0 then y + x else y
+x = z + 1
+```
+
+The Float creates two errors in y and one in z. Addition returns Int even after an error. The final x therefore restores the original visible environment. The watched result reports the incoming x and the inferred type and errors of y. This is a favorable workload for reuse. Distant readers, longer propagation and growing namespaces need separate experiments.
+
+Fresh traverses all 20 expression occurrences per block, resolves variables and checks both branches of each conditional. Adapton runs the identical recursive checker on the chunks it re-evaluates. The tag selects a shared immutable syntax tree. Neither timed driver caches the tree's inferred type. The inputs reuse just a few trees, so this experiment says little about cache locality on diverse syntax.
+
+[All sizes and both thresholds](results.md) show why two plots matter. Speedup asks when a typical repair becomes cheaper. Crossover asks when that saving pays for the graph.
 
 ### OCaml
 
-![OCaml repair speedup rises from 0.15× at 32 definitions to 63.22× at 131,072.](ocaml-speedup.png)
+![OCaml median repair speedup reaches 330.46× at 131,072 definitions.](ocaml-speedup.png)
 
-At 512 definitions the ratio is 0.895×. At 1,024 it reaches 1.46×, with all six pairs above parity. At 131,072 the direct scan takes 216.69 µs per edit and repair takes 3.43 µs.
+At 32 slots the median ratio is 1.40× but the full trace including startup gives only 0.91×. At 128 the median falls to 0.87×. From 512 onward every sampled size favors repair on both measures. At 131,072 the direct scan takes 2,148.81 µs per edit and repair takes 6.50 µs.
 
-![OCaml cumulative cost at 131,072 definitions. Adapton starts at 7.66 ms and leads in the model from edit 35.](ocaml-crossover.png)
+![OCaml cumulative costs at 131,072 definitions. Adapton leads from edit 6.](ocaml-crossover.png)
 
-The measured median cumulative lead holds from edit 37 through 512. Startup matters even here. At 8,192 slots the measured lead starts earlier despite a smaller speedup.
+At zero edits Adapton costs 13.18 ms against 2.07 ms. The model and the observed median cumulative curve both favor Adapton from edit 6. Including startup the speedup at edit 512 is 63.88×.
 
 ### Rust
 
-![Rust speedup rises from 0.12× at 32 definitions through parity near 1,024 to 57.08× at 131,072.](rust-speedup.png)
+![Rust median speedup grows from 0.51× at 32 definitions to 345.79× at 131,072.](rust-speedup.png)
 
-At 1,024 the six pairs span 0.993–1.033×. Summing all edit times gives 0.988×. At 2,048 all pairs favor repair and the median ratio is 1.73×. At 131,072 Fresh takes 174.84 µs per edit and repair takes 3.06 µs.
+At 128 definitions Rust still favors Fresh. At 512 the median ratio reaches 2.72×. At 131,072 Fresh takes 1,724.18 µs per edit and repair takes 4.99 µs.
 
-![Rust cumulative cost at 131,072 definitions. Adapton starts at 3.18 ms and takes the lead at edit 18.](rust-crossover.png)
+![Rust cumulative costs at 131,072 definitions. The first modeled lead is edit 3.](rust-crossover.png)
 
-Both curves put the first sustained lead at edit 18. Rust recovers its startup cost sooner than OCaml here despite a smaller repair speedup. The gap at zero is 3.00 ms in Rust and 7.45 ms in OCaml.
+The model nearly ties at edit 2 and first favors Adapton at edit 3. The actual cumulative medians favor Adapton from edit 2 through 512. Including startup the final speedup is 112.60×.
+
+### Two useful chunk sizes
+
+[The separate sweep](tuning.md) varies K from 5 to 12. At 131,072 definitions, K = 10 gives a modeled lead by edit 2 in OCaml and edit 1 in Rust. K = 7 takes 4 and 2 edits respectively, yet has the smallest observed 512-edit total in each port. OCaml drops from 26.66 to 13.28 ms and Rust from 18.20 to 6.84 ms. At 8,192 slots the lowest total shifts to K = 5 in both. These are minima among tested settings on one machine.
+
+K controls the loop only. K = 7 creates 1,011 chunks at the largest size against 120 at K = 10. More chunks cost more up front but shorten the typical rescan. Three interned names fit in a fixed array. No hash trie is involved. Compare trie representations separately with a growing set of live names.
+
+The old shortcut treated whole expressions as tags with precomputed rules. At K = 6 the new checker does more work per definition, so skipping unchanged definitions saves more. The program and context changed too. This is a plausible explanation for the earlier crossover. A controlled attribution would require identical inputs. Hazel also measures different editor work.
+
 
 ### Measurement and replay
 
 Fresh writes one tag and directly scans all slots without a DCG. Adapton writes the tag, signals one chunk and forces one root. Both use the same scan within each port. Initial timing begins after input parsing and engine mode selection and includes the first result and all incremental graph setup. Each subsequent timer covers submission through answer production. Monotonic clocks run per operation, with no timer subtraction or warmup. Treat very short intervals cautiously. Printing and answer checks occur outside the timers. The runner verifies all eight fields against the known outcomes of this workload.
 
-Six trials per size use separate processes, alternating mode and port order with shuffled sizes. K stays at 6. For each mode, B is median initial time and A is the median of six within-run median edit times. Crossover lines show B + A × edits for the largest size, zoomed to 64 edits. Dots show the median of six actual cumulative sums every fourth edit. Speedup divides Fresh A by Adapton A. The band shows the range of paired median ratios. Sum ratios include every edit and exclude startup.
+Six trials per size use separate processes, alternating mode and port order with shuffled sizes. K stays at 6. For each mode, B is median initial time and A is the median of six within-run median edit times. Crossover lines show B + A × edits for the largest size, zoomed to 16 edits. Dots show the median of six actual cumulative sums at every integer edit. Speedup divides Fresh A by Adapton A. The band shows the range of paired median ratios. Sum ratios include every edit and exclude startup. Cumulative 512 divides median total Fresh time by median total Adapton time including startup.
 
-Recorded on AC, balanced profile, i7-1165G7, CPU 2, 64-bit Linux. OCaml 5.4.1 with ocamlopt and dune release, rustc 1.91.1 with Cargo release. Library pins are in versions.json at consensus f7d8dcc. Use the build above, then run from this directory. Python 3.12 with NumPy 2.6.0 and Matplotlib 3.11.2 can redraw the checked-in data with the last command alone.
+Recorded on AC, balanced profile, i7-1165G7, CPU 2, 64-bit Linux. OCaml 5.4.1 with ocamlopt and dune release, rustc 1.91.1 with Cargo release. Library pins are in versions.json at consensus f7d8dcc. Use the build above, then run from this directory. Python 3.12 with NumPy 2.6.0 and Matplotlib 3.11.2 can redraw the checked-in data with plots.py and tuning.py alone.
 
-    taskset -c 2 python3 measure.py "$out/ml" "$out/target/release/views" > new.jsonl
+    taskset -c 2 python3 measure.py "$out/oracle" "$out/ml" "$out/target/release/views" > new.jsonl
     gzip -nc new.jsonl > runs.jsonl.gz
     python3 plots.py
+    taskset -c 2 python3 sweep.py "$out/oracle" "$out/ml" "$out/target/release/views" > sweep.jsonl
+    gzip -nc sweep.jsonl > sweep.jsonl.gz
+    python3 tuning.py > tuning.md
 
-[Raw timings](runs.jsonl.gz) record nanoseconds, chunk count and maximum chunk length per process. Keep the original archive when comparing machines.
+[Raw timings](runs.jsonl.gz) record nanoseconds, chunk count and maximum chunk length per process. [Sweep timings](sweep.jsonl.gz) list size, K, trial, port, mode and nanoseconds. The recorded runs checked the known outcomes directly. The OCaml oracle then independently verified all 513 outcomes at each size. Replay verifies those outcomes before measuring. Keep the original archive when comparing machines.
 
 ## What would qualify as polished?
 
@@ -112,8 +142,8 @@ Recorded on AC, balanced profile, i7-1165G7, CPU 2, 64-bit Linux. OCaml 5.4.1 wi
 
 **Let the mouse sleep.** When does the rest of the tree actually stay quiet? Compare a literal edit, a rename exposing the same type, a type change with a nearby shadow and a change with readers all the way to the end. Include undo and a moving edit site. Record tiny dependency histories and count reevaluations and signals separately from timing.
 
-The general correctness checks cover K of 0, 3 and 6. Before grading, sweep K, inspect the actual graph, check timer sensitivity with batches and record chunk distributions. Check whether earliest crossover and lowest long-run total favor different K values. Apply the [polish criteria](../../README.md#what-makes-a-polished-example) separately per port and workload.
+The general correctness checks cover K of 0, 3 and 6. Before grading, inspect the actual graph, check timer sensitivity with batches and record chunk distributions. Check whether earliest crossover and lowest long-run total favor different K values. Apply the [polish criteria](../../README.md#what-makes-a-polished-example) separately per port and workload.
 
-A full diagnostics export, arbitrary cursor queries, persistent program versions and multiple names need their own checks and baselines. A memo for deep scope searches should key on immutable context and name, preserve negative reads, and release dead contexts. Verify that cached hits still register dependencies. This one-name experiment passes the binding directly.
+A full diagnostics export, arbitrary cursor queries, persistent program versions and growing namespaces need their own checks and baselines. A memo for deep scope searches should key on immutable context and name, preserve negative reads, and release dead contexts. Verify that cached hits still register dependencies. This experiment passes the three bindings directly.
 
 All four AI-generated prints are unchanged copies from [Report 37, Artwork](https://github.com/Adapton/adapton-reports/tree/bd7ba05509a4e54c56a51670fa569e031536974a/reports/037) under Apache-2.0. They illustrate the design. The recorded graph linked above comes from a separate Hazel run.

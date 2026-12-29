@@ -2,40 +2,99 @@ use adapton_rs::*;
 use std::{cell::RefCell, io::Read, time::Instant};
 thread_local! {static TAGS:RefCell<Vec<usize>>=RefCell::new(Vec::new());}
 type Answer = [usize; 8];
-type Binding = (usize, usize);
-type Leaf = (usize, usize, Cell<usize>, Cell<Binding>, Cell<Binding>);
-fn scan(lo: usize, hi: usize, (id, ty): Binding) -> Answer {
-    TAGS.with(|s| {
-        let tags = s.borrow();
-        let mut a = [0, id, ty, 0, 0, 0, 0, 0];
-        for i in lo..=hi {
-            let t = tags[i];
-            let e = if a[2] == 0 {
-                0
-            } else {
-                match t {
-                    12 => 2,
-                    13 => 1,
-                    _ => 0,
-                }
-            };
-            let rhs = usize::from(t == 10);
-            if i == tags[0] {
-                a = [a[0], a[1], a[2], t, a[1], a[2], rhs, e];
-            }
-            a[0] += e;
-            if t != 11 && t != 12 {
-                a[1] = i;
-                a[2] = rhs;
-            }
+type Env = [(usize, usize); 3];
+const EMPTY: Env = [(0, 3); 3];
+type Leaf = (usize, usize, Cell<usize>, Cell<Env>, Cell<Env>);
+const X: usize = 0;
+const Y: usize = 1;
+const Z: usize = 2;
+enum Expr {
+    Int(i64),
+    Float(f64),
+    Var(usize),
+    Add(Box<Expr>, Box<Expr>),
+    Gt(Box<Expr>, Box<Expr>),
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
+}
+fn decode(t: usize) -> (usize, Expr) {
+    use Expr::*;
+    let add = |a, b| Add(Box::new(a), Box::new(b));
+    let gt = |a, b| Gt(Box::new(a), Box::new(b));
+    let cond = |a, b, c| If(Box::new(a), Box::new(b), Box::new(c));
+    match t {
+        1..=9 => (X, Int(t as i64)),
+        10 => (X, Float(1.5)),
+        11 => (Y, Int(1)),
+        12 => (Z, add(Var(X), Var(X))),
+        13 => (X, add(Var(X), Int(1))),
+        14 => (Y, cond(gt(Var(X), Int(0)), add(Var(X), Int(1)), Int(0))),
+        15 => (Z, cond(gt(Var(Y), Int(0)), add(Var(Y), Var(X)), Var(Y))),
+        16 => (X, add(Var(Z), Int(1))),
+        17 => (Y, gt(Var(X), Int(0))),
+        18 => (Z, cond(Var(Y), Var(X), Int(0))),
+        _ => panic!("definition"),
+    }
+}
+thread_local! {static DEFS:Vec<(usize,Expr)>=(0..=18).map(|i|decode(i.max(1))).collect();}
+fn check(env: &Env, expr: &Expr) -> (usize, usize) {
+    use Expr::*;
+    match expr {
+        Int(n) => {
+            let _ = n;
+            (0, 0)
         }
-        a
+        Float(n) => {
+            let _ = n;
+            (1, 0)
+        }
+        Var(v) => {
+            let (id, t) = env[*v];
+            (t, usize::from(id == 0))
+        }
+        Add(l, r) | Gt(l, r) => {
+            let (a, e) = check(env, l);
+            let (b, f) = check(env, r);
+            (
+                if matches!(expr, Gt(..)) { 2 } else { 0 },
+                e + f + usize::from(matches!(a, 1 | 2)) + usize::from(matches!(b, 1 | 2)),
+            )
+        }
+        If(c, l, r) => {
+            let (t, g) = check(env, c);
+            let (a, e) = check(env, l);
+            let (b, f) = check(env, r);
+            (
+                if a == 3 { b } else { a },
+                g + e + f + usize::from(t < 2) + usize::from(a != b && a != 3 && b != 3),
+            )
+        }
+    }
+}
+fn scan(lo: usize, hi: usize, mut env: Env) -> (Answer, Env) {
+    DEFS.with(|defs| {
+        TAGS.with(|s| {
+            let tags = s.borrow();
+            let mut a = [0; 8];
+            for i in lo..=hi {
+                let tag = tags[i];
+                let (name, rhs) = &defs[tag];
+                let (ty, e) = check(&env, rhs);
+                if i == tags[0] {
+                    a = [a[0], 0, 0, tag, env[X].0, env[X].1, ty, e];
+                }
+                a[0] += e;
+                env[*name] = (i, ty);
+            }
+            a[1] = env[X].0;
+            a[2] = env[X].1;
+            (a, env)
+        })
     })
 }
 fn leaf((lo, hi, rev, before, after): &Leaf) -> Answer {
     get(rev);
-    let a = scan(*lo, *hi, get(before));
-    put(after, (a[1], a[2]));
+    let (a, env) = scan(*lo, *hi, get(before));
+    put(after, env);
     a
 }
 fn join((l, r): &(Thunk<Answer>, Thunk<Answer>)) -> Answer {
@@ -62,7 +121,7 @@ fn tree(nodes: &[Thunk<Answer>], l: usize, r: usize) -> Thunk<Answer> {
     )
 }
 fn build(levels: &[usize], k: usize) -> (Vec<Cell<usize>>, Thunk<Answer>) {
-    let mut before = cell(name(0), (0, 3));
+    let mut before = cell(name(0), EMPTY);
     let mut handles = Vec::new();
     let mut nodes = Vec::new();
     let mut lo = 1;
@@ -74,7 +133,7 @@ fn build(levels: &[usize], k: usize) -> (Vec<Cell<usize>>, Thunk<Answer>) {
         for _ in lo..=hi {
             handles.push(rev.clone());
         }
-        let after = cell(name(4 * hi + 1), (0, 3));
+        let after = cell(name(4 * hi + 1), EMPTY);
         nodes.push(thunk(
             name(4 * hi + 2),
             leaf,
@@ -102,6 +161,7 @@ fn main() {
     }
     TAGS.with(|s| *s.borrow_mut() = tags);
     let edits: Vec<_> = (0..m).map(|_| (read(), read())).collect();
+    DEFS.with(|_| ());
     set_mode(Mode::Timing);
     let mut rows = Vec::with_capacity(m + 1);
     let mut graph = None;
@@ -119,7 +179,7 @@ fn main() {
         }
         let a = match &graph {
             Some((_, root)) => force(root),
-            None => scan(1, n, (0, 3)),
+            None => scan(1, n, EMPTY).0,
         };
         rows.push((a, now.elapsed().as_nanos()));
     }

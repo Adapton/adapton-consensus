@@ -1,6 +1,7 @@
 open Adapton
 
 external now : unit -> int = "monotonic_ns" [@@noalloc]
+
 let read () = Scanf.scanf " %d" Fun.id
 let n = read ()
 let watch = read ()
@@ -20,31 +21,76 @@ let trace =
       let i = read () in
       (i, read ()))
 
-let scan lo hi (id, ty) =
-  let a = [| 0; id; ty; 0; 0; 0; 0; 0 |] in
+type expr =
+  | Int of int
+  | Float of float
+  | Var of int
+  | Add of expr * expr
+  | Gt of expr * expr
+  | If of expr * expr * expr
+
+let x, y, z = (0, 1, 2)
+
+let decode = function
+  | 10 -> (x, Float 1.5)
+  | 11 -> (y, Int 1)
+  | 12 -> (z, Add (Var x, Var x))
+  | 13 -> (x, Add (Var x, Int 1))
+  | 14 -> (y, If (Gt (Var x, Int 0), Add (Var x, Int 1), Int 0))
+  | 15 -> (z, If (Gt (Var y, Int 0), Add (Var y, Var x), Var y))
+  | 16 -> (x, Add (Var z, Int 1))
+  | 17 -> (y, Gt (Var x, Int 0))
+  | 18 -> (z, If (Var y, Var x, Int 0))
+  | t when t >= 1 && t <= 9 -> (x, Int t)
+  | _ -> invalid_arg "definition"
+
+let defs = Array.init 19 (fun t -> decode (max 1 t))
+let empty = Array.make 3 (0, 3)
+let arithmetic = function 1 | 2 -> 1 | _ -> 0
+
+let rec check env = function
+  | Int _ -> (0, 0)
+  | Float _ -> (1, 0)
+  | Var v ->
+      let id, t = env.(v) in
+      (t, Bool.to_int (id = 0))
+  | (Add (l, r) | Gt (l, r)) as op ->
+      let a, e = check env l in
+      let b, f = check env r in
+      ((match op with Gt _ -> 2 | _ -> 0), e + f + arithmetic a + arithmetic b)
+  | If (c, l, r) ->
+      let t, g = check env c in
+      let a, e = check env l in
+      let b, f = check env r in
+      ( (if a = 3 then b else a),
+        g + e + f
+        + Bool.to_int (t = 0 || t = 1)
+        + Bool.to_int (a <> b && a <> 3 && b <> 3) )
+
+let scan lo hi before =
+  let env = Array.copy before in
+  let a = Array.make 8 0 in
   for i = lo to hi do
-    let t = tags.(i) in
-    let e =
-      if a.(2) = 0 then 0 else if t = 12 then 2 else if t = 13 then 1 else 0
-    in
-    let rhs = if t = 10 then 1 else 0 in
+    let tag = tags.(i) in
+    let name, rhs = defs.(tag) in
+    let ty, e = check env rhs in
     if i = watch then (
-      a.(3) <- t;
-      a.(4) <- a.(1);
-      a.(5) <- a.(2);
-      a.(6) <- rhs;
+      a.(3) <- tag;
+      a.(4) <- fst env.(x);
+      a.(5) <- snd env.(x);
+      a.(6) <- ty;
       a.(7) <- e);
     a.(0) <- a.(0) + e;
-    if t <> 11 && t <> 12 then (
-      a.(1) <- i;
-      a.(2) <- rhs)
+    env.(name) <- (i, ty)
   done;
-  a
+  a.(1) <- fst env.(x);
+  a.(2) <- snd env.(x);
+  (a, env)
 
 let leaf (lo, hi, rev, before, after) =
   ignore (get rev);
-  let a = scan lo hi (get before) in
-  put after (a.(1), a.(2));
+  let a, env = scan lo hi (get before) in
+  put after env;
   a
 
 let join (l, r) =
@@ -59,7 +105,7 @@ let build () =
   for i = 1 to n do
     if levels.(i) >= k || i = n then cuts := i :: !cuts
   done;
-  let origin = cell (Symbol.nat 0) (0, 3) in
+  let origin = cell (Symbol.nat 0) empty in
   let handles = Array.make (n + 1) None in
   let prev = ref origin and start = ref 1 in
   let nodes =
@@ -70,7 +116,7 @@ let build () =
         for i = lo to hi do
           handles.(i) <- Some rev
         done;
-        let after = cell (Symbol.nat ((4 * hi) + 1)) (0, 3) in
+        let after = cell (Symbol.nat ((4 * hi) + 1)) empty in
         let t =
           thunk (Symbol.nat ((4 * hi) + 2)) leaf (lo, hi, rev, !prev, after)
         in
@@ -96,7 +142,7 @@ let () =
   set_mode Timing;
   if Sys.int_size < 63 || now () < 0 then failwith "need 64-bit monotonic clock";
   let inc = Sys.argv.(1) = "inc" in
-  let f = ref (fun _ _ -> scan 1 n (0, 3)) in
+  let f = ref (fun _ _ -> fst (scan 1 n empty)) in
   let rows =
     Array.init (edits + 1) (fun j ->
         let i, t = if j = 0 then (0, 0) else trace.(j - 1) in
