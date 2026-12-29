@@ -1,5 +1,7 @@
 # adapton-consensus
 
+**Standard v10** adds five [binding-view histories](standard/release-v10.md) for a toy type checker. [Illustrated experiment and measurements](experiments/binding-views/)
+
 **Standard v9** adds Standing Demand over ordinary roots. [Release notes](standard/release-v9.md) · [Observer contract and agreement tests](standard/standing-v9.md)
 
 [Standing Demand and hybrid programs](standard/standing-demand.md) describes how an editor can keep a root current while other clients demand the same computation on occasion.

@@ -149,6 +149,13 @@ jobs:
           diff -w standard/counts-v8.txt "$RUNNER_TEMP/ocaml-counts"
       - name: Compare v8 QuickHull and mergeSort checkpoints across Core
         run: python3 tools/check_settled.py
+      - name: Verify v10 binding views on all three Core pins
+        run: |
+          views=experiments/binding-views
+          bin="$RUNNER_TEMP/binding-views"
+          RUSTUP_TOOLCHAIN=stable opam exec -- bash "$views/build.sh" drivers/ocaml/vendor/adapton-ml impl/adapton-rs "$bin"
+          python3 "$views/agreement.py" --oracle "$bin/oracle" --ocaml "$bin/ml" --rust "$bin/target/release/views" --lean impl/adapton-lean
+          python3 "$views/check.py" "$bin/oracle" "$bin/ml" "$bin/target/release/views"
       - name: Run and compare
         # (the core members decide the result: adapton-rs, adapton-ml, adapton-lean; Fumola, secondary, is compared
         # with the standard on its own and reported as agreeing or lagging: members.json, WORKFLOW.md)

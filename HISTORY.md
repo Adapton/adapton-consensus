@@ -2,6 +2,10 @@
 
 Each time the experiment is redone: the versions pinned, what was compared, and what happened. Newest first.
 
+## 27. 2026-12-29 · [Standard v10](standard/release-v10.md) adds binding views
+
+[Consensus #60](https://github.com/Adapton/adapton-consensus/pull/60) keeps the v9 [pins](versions.json) for OCaml f92386f7, Rust 260621e8 and Lean 05725a6d. Local replay matched the independent OCaml specification on 37 answers. All three produced the same 3,551 normalized events, 669 node versions and 1,364 edges. The five new traces exercise scope propagation and reuse after shadowing. No engine semantics, inherited fixtures or secondary versions change.
+
 ## 26. 2026-12-26 · [Standard v9](standard/release-v9.md) adds Standing Demand
 
 [Consensus #54](https://github.com/Adapton/adapton-consensus/pull/54) pins the Core sources from [OCaml #85](https://github.com/Adapton/adapton-ml/pull/85), [Rust #26](https://github.com/Adapton/adapton-rs/pull/26) and [Lean #15](https://github.com/Adapton/adapton-lean/pull/15). An observer operation expands to ordinary forces in registration order. The command script retains operations with no graph events. No v8 history, time span, checkpoint format or counter changes.

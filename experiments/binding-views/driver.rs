@@ -162,6 +162,29 @@ fn main() {
     TAGS.with(|s| *s.borrow_mut() = tags);
     let edits: Vec<_> = (0..m).map(|_| (read(), read())).collect();
     DEFS.with(|_| ());
+    if std::env::args().nth(1).unwrap() == "history" {
+        set_mode(Mode::History);
+        let (handles, root, answer) = timed("initial", || {
+            let (handles, root) = build(&levels, k);
+            let answer = force(&root);
+            (handles, root, answer)
+        });
+        println!("OUT {:?}", answer);
+        for (j, (i, t)) in edits.into_iter().enumerate() {
+            let a = timed("repair", || {
+                TAGS.with(|s| s.borrow_mut()[i] = t);
+                put(&handles[i - 1], j + 1);
+                force(&root)
+            });
+            println!("OUT {:?}", a);
+        }
+        std::fs::write(
+            std::env::args().nth(2).unwrap(),
+            history::into_json(&history()),
+        )
+        .unwrap();
+        return;
+    }
     set_mode(Mode::Timing);
     let mut rows = Vec::with_capacity(m + 1);
     let mut graph = None;

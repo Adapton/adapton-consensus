@@ -13,7 +13,7 @@
 
 Both uses in slot 3 still have type Int. They now refer to slot 1. A checker that cached just the type could pass every type test while sending “go to definition” to the wrong line. Slot 4 reads the older x too, then publishes its own Int binding. Beyond slot 4 the visible binding agrees again. A diagnostic or the watched answer can still change at the root.
 
-This experiment adapts [Report 37](https://adapton.github.io/adapton-reports/037/) to a small fixed sequence with three names and a point query on x. It extends the examples in [SCOPE.md](../../SCOPE.md) with a point query and a program aggregate. It is a candidate for benchmarking. The versioned agreement suite stays unchanged.
+This experiment adapts [Report 37](https://adapton.github.io/adapton-reports/037/) to a small fixed sequence with three names and a point query on x. It extends the examples in [SCOPE.md](../../SCOPE.md) with a point query and a program aggregate. The [v10 agreement replay](../../standard/release-v10.md) checks small cases separately from performance.
 
 ## Choose what to maintain
 
@@ -46,7 +46,7 @@ The client forces one stable root. Each join demands left before right so a read
 
 ## Replay in another language
 
-From this directory, on 64-bit Linux with a C compiler, Python 3.10+, dune, ocamlopt and Cargo installed, use the two library checkouts pinned in [versions.json](../../versions.json). Give the build a dedicated output directory. The script resolves paths relative to this directory.
+From this directory, on 64-bit Linux with a C compiler, Python 3.10+, dune, ocamlopt and Cargo installed, use the two library checkouts pinned in [versions.json](../../versions.json). Give the build a dedicated output directory. Paths are relative to the calling directory.
 
     out=$(mktemp -d)
     bash build.sh /path/to/adapton-ml /path/to/adapton-rs "$out"

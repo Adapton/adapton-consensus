@@ -138,7 +138,33 @@ let build () =
     if i <> 0 then put (Option.get handles.(i)) j;
     force root
 
+let replay path =
+  set_mode History;
+  let report a =
+    Printf.printf "OUT [%s]\n"
+      (String.concat "," (Array.to_list (Array.map string_of_int a)))
+  in
+  let f, answer =
+    timed "initial" (fun () ->
+        let f = build () in
+        (f, f 0 0))
+  in
+  report answer;
+  Array.iteri
+    (fun j (i, tag) ->
+      report
+        (timed "repair" (fun () ->
+             tags.(i) <- tag;
+             f i (j + 1))))
+    trace;
+  let out = open_out path in
+  output_string out (History.to_json (history ()));
+  close_out out
+
 let () =
+  if Sys.argv.(1) = "history" then (
+    replay Sys.argv.(2);
+    exit 0);
   set_mode Timing;
   if Sys.int_size < 63 || now () < 0 then failwith "need 64-bit monotonic clock";
   let inc = Sys.argv.(1) = "inc" in
