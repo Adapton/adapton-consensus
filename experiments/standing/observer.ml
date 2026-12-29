@@ -10,11 +10,22 @@ let replay input =
   let branch = cell (name "branch") true in
   let x = cell (name "left-input") 2 in
   let y = cell (name "right-input") 2 in
-  let pick = thunk (name "pick-input") (fun () -> get (if get branch then x else y)) () in
+  let diamond = Stdlib.List.mem "--diamond" flags in
+  let select =
+    if diamond then (
+      let a = thunk (name "x-arm") (fun () -> get x + 1) () in
+      let b = thunk (name "y-arm") (fun () -> get y * 2) () in
+      fun () -> force (if get branch then a else b))
+    else fun () -> get (if get branch then x else y) in
+  let pick = thunk (name "pick-input") select () in
   let left = thunk (name "left-root") (fun () -> force pick + 1) () in
   let right = thunk (name "right-root") (fun () -> 2 * force pick) () in
   let traps = Hashtbl.create 2 in
-  let root = function "left-root" -> left | "right-root" -> right | r -> Hashtbl.find traps r in
+  if diamond then (
+    let join = thunk (name "join") (fun () ->
+      let a = force left in a + force right) () in
+    Hashtbl.add traps "join" join);
+  let root = function "pick-input" -> pick | "left-root" -> left | "right-root" -> right | r -> Hashtbl.find traps r in
   let g = S.group () and h = S.group () in
   let group = function "g" -> g | "h" -> h | _ -> assert false in
   let observers = Hashtbl.create 4 in

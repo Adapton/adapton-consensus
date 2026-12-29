@@ -3,6 +3,9 @@ use std::io::{self, BufRead};
 
 type Inputs = (Cell<bool>, Cell<u64>, Cell<u64>);
 fn pick(p: &Inputs) -> u64 { if get(&p.0) { get(&p.1) } else { get(&p.2) } }
+type Arms = (Cell<bool>, Thunk<u64>, Thunk<u64>);
+fn select(p: &Arms) -> u64 { force(if get(&p.0) { &p.1 } else { &p.2 }) }
+fn join(p: &(Thunk<u64>, Thunk<u64>)) -> u64 { force(&p.0) + force(&p.1) }
 fn left(t: &Thunk<u64>) -> u64 { force(t) + 1 }
 fn right(t: &Thunk<u64>) -> u64 { force(t) * 2 }
 
@@ -19,13 +22,22 @@ fn replay(input: impl BufRead) {
     let branch = cell(Symbol::text("branch"), true);
     let x = cell(Symbol::text("left-input"), 2u64);
     let y = cell(Symbol::text("right-input"), 2u64);
-    let p = thunk(Symbol::text("pick-input"), pick, (branch.clone(), x.clone(), y.clone()));
+    let diamond = std::env::args().any(|s| s == "--diamond");
+    let p = if diamond {
+        let u = thunk(Symbol::text("x-arm"), |c: &Cell<u64>| get(c) + 1, x.clone());
+        let v = thunk(Symbol::text("y-arm"), |c: &Cell<u64>| get(c) * 2, y.clone());
+        thunk(Symbol::text("pick-input"), select, (branch.clone(), u, v))
+    } else {
+        thunk(Symbol::text("pick-input"), pick, (branch.clone(), x.clone(), y.clone()))
+    };
     let a = thunk(Symbol::text("left-root"), left, p.clone());
-    let b = thunk(Symbol::text("right-root"), right, p);
+    let b = thunk(Symbol::text("right-root"), right, p.clone());
+    let joined = diamond.then(|| thunk(Symbol::text("join"), join, (a.clone(), b.clone())));
     let l = thunk_at::<u64>(Symbol::text("trap-left"));
     let r = thunk_at::<u64>(Symbol::text("trap-right"));
     let root = |s: &str| match s {
-        "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
+        "join" => joined.as_ref().unwrap(),
+        "pick-input" => &p, "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
     };
     let native = std::env::args().any(|s| s == "--native");
     let mut groups = [standing::Group::new().unwrap(), standing::Group::new().unwrap()];

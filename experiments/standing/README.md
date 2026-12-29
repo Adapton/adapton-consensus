@@ -39,3 +39,71 @@ The workflow retains observer-audit.json with per-command counters, checkpoints,
 See the [workflow](../../.github/workflows/observer.yml) for the exact temporary checkout layout and build commands. Run from the consensus repository root with the three pinned checkouts. Use Python 3 without optimization. The checker writes the raw prefix inputs, output values and histories under observer-out.
 
 Run [mixed.py](mixed.py) to exercise a checker shared by an editor and ordinary panel. The workflow builds the OCaml and Rust programs with [build_mixed.py](build_mixed.py) and imports the Lean checker. The region builder, scheduling policy, imports and ordered loops are outside v9.
+
+## Experimental interleavings for [#58](https://github.com/Adapton/adapton-consensus/issues/58)
+
+The 72 v9 prefixes include ordinary root forces, branch changes and releases.
+Of the five mixed schedules, early opens the panel before a batch and pause
+releases before an edit. Neither directly forces the shared selector after
+an edit and release. The audit appends two 19-command scripts in memory,
+leaving the v9 fixture and standard unchanged. These are sequential editor
+commands. No callback interrupts a stabilization.
+
+Both roots read the same selector. One adds one and the other doubles it.
+Register both, change the right input to 5, switch from left to right,
+release one handle and force the selector directly. Repeat with the other
+root kept live. The table gives the run keeping the addition root.
+
+| Command | Result | Reevaluations | Repair checks |
+|---|---|---:|---:|
+| 6. Force selector | 5 | 1 | 1 |
+| 8. Stabilize after rejecting a released read | live root computes 6 | 1 | 1 |
+| 11. Stabilize after writing 9 to the inactive left input | still 6 | 0 | 0 |
+| 13. Force selector after writing 7 on the right | 7 | 1 | 1 |
+| 15. Stabilize after another write on the right, now 8 | live root computes 9 | 2 | 2 |
+| 17. Force the released root directly | 16 | 1 | 1 |
+
+The second right-hand write invalidates the selector again before delivery.
+Releasing a handle stops delivery while leaving ordinary demand available.
+The final stabilization has no live handles. Each order has 15 forces,
+6 reevaluations and 6 repair checks including setup. The existing workflow
+runs these cases through the same fresh oracle, explicit forces, history,
+counter, checkpoint and span checks. See scripts 2 and 3 (zero-based) in
+observer-out/observer-audit.json. This probes a changing cell dependency
+shared by two roots. A dynamically replaced subtree or a reconverging
+diamond would exercise additional graph shapes.
+
+## Diamond and branch replacement
+
+[diamond.py](diamond.py) runs automatically at the end of the audit. The
+experimental `--diamond` flag selects this graph in the three replay drivers.
+
+```text
+left input  → x-arm (x+1) ─┐                 ┌→ left-root (+1) ─┐
+                            ├→ pick-input ───┤                  ├→ join (+)
+right input → y-arm (2y) ──┘       ↑         └→ right-root (×2) ┘
+                                 branch
+```
+
+Arrows point from a dependency to its consumer. The selector forces only
+the chosen arm. The graph switches between preallocated thunks, so this
+test does not measure reclamation or allocation of new names.
+
+1. Observe the join and the right root, change x from 2 to 4 and release
+   the right observer. The join still needs that path. Stabilization
+   changes the sum from 10 to 16. The event log must show one reevaluation
+   each for x-arm, the selector, both roots and the join.
+2. Switch to y and stabilize. The sum becomes 13. Changing x to 8 sends
+   one signal to the abandoned x-arm. It stops there. The next batch
+   reuses the join with zero repair checks and zero reevaluations.
+3. Switch back, force the selector, then stabilize. The sum becomes 28.
+   Reading the released handle rejects. Release the join and run an empty batch.
+
+All 18 fixed prefixes run separately. Seeds 58, 89 and 178 each generate
+256 editor operations across two groups, followed by two stabilizations
+and a final ordinary join force. Each seeded trace runs as one session.
+The workflow saves the exact command files. The fresh scalar oracle checks
+the ordinary force expansion. Each native implementation must match the
+visible reads and normalized history, plus all ten counter totals in
+history and performance modes. For seeded runs these totals are checked
+at the end of each session. These are correctness tests without timings.
