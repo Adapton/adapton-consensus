@@ -86,6 +86,8 @@ An experiment enters the standard only when all three core members produce the s
 right. Agreement covers only what the experiments run, so behavior the existing experiments never exercise can still
 drift unnoticed: more experiments mean more of the semantics held in common.
 
+The v10 [binding-view replay](standard/release-v10.md) follows the separate v9 replay pattern. Run it alongside the inherited manifest and Standing checks. It exercises the same drivers as the timing study without grading wall-clock times.
+
 ## Versions of this repository
 
 [`versions.json`](versions.json) pins each implementation to a commit, and each version of this repository bumps one or
@@ -98,7 +100,7 @@ was compared, and what happened.
 |---|---|
 | the experiments, the four drivers, the comparison, CI on changes to executable inputs, fixtures and pins | in place |
 | `versions.json` and `HISTORY.md` | in place |
-| the versioned standard in [`standard/`](standard), currently v9 | in place |
+| the versioned standard in [`standard/`](standard), currently v10 | in place |
 | the `consensus` check in each implementation repository, and its `consensus-ref` file | in place for all thirteen registered members, including [Lean](https://github.com/Adapton/adapton-lean/blob/main/.github/workflows/ci.yml) |
 | core and secondary members ([`members.json`](members.json)); this repository's CI decides by the core members and reports Fumola separately | in place ([HISTORY](HISTORY.md) entry 12) |
 | a tag for each version of the standard (`v3`, `v4`, ...), for a lagging member's `consensus-ref` | in place from `v3` |

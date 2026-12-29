@@ -2,6 +2,8 @@
 
 Start here before reusing a driver. This is a research guide for [Report 022](https://adapton.github.io/adapton-reports/022/), separate from the versioned agreement tests. The [README](README.md#what-makes-a-polished-example) defines polish. Keep these decisions in the repository so a collaborator can pick up an experiment without reconstructing a conversation.
 
+See [Where does a binding edit stop?](experiments/binding-views/) for a candidate three-name type-checking experiment with an OCaml driver, a Rust driver and a shared oracle.
+
 ## Classify the client first
 
 Record role separately from evidence and crossover. A whole benchmark exposes one named edit location and one stable root for the complete requested answer. Verify O(1) submission and demand separately. Look through a wrapper for searches, multiple puts, output drains or delta discovery. The outer driver may loop freely over edits and check answers in a separate run.
