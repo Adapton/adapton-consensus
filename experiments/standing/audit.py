@@ -182,3 +182,6 @@ for n,label in enumerate(['register','batch-left','batch-right','read-failure',
     print('In-process restart matched',label,flush=True)
 (out/'observer-audit.json').write_text(json.dumps(dict(setup=dict(zip(fields,initial)),scripts=alignment,restarts=failures),indent=2)+'\n')
 print('Three native observer APIs agree on counters, spans, checkpoints and errors.')
+
+import diamond
+diamond.audit()

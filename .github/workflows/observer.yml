@@ -69,5 +69,6 @@ jobs:
           name: observer-commands
           path: |
             observer-out/observer-*.json
+            observer-out/diamond-seed-[0-9]*[0-9]
             mixed-out/mixed.json
           if-no-files-found: error

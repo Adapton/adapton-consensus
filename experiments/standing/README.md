@@ -72,3 +72,38 @@ counter, checkpoint and span checks. See scripts 2 and 3 (zero-based) in
 observer-out/observer-audit.json. This probes a changing cell dependency
 shared by two roots. A dynamically replaced subtree or a reconverging
 diamond would exercise additional graph shapes.
+
+## Diamond and branch replacement
+
+[diamond.py](diamond.py) runs automatically at the end of the audit. The
+experimental `--diamond` flag selects this graph in the three replay drivers.
+
+```text
+left input  → x-arm (x+1) ─┐                 ┌→ left-root (+1) ─┐
+                            ├→ pick-input ───┤                  ├→ join (+)
+right input → y-arm (2y) ──┘       ↑         └→ right-root (×2) ┘
+                                 branch
+```
+
+Arrows point from a dependency to its consumer. The selector forces only
+the chosen arm. The graph switches between preallocated thunks, so this
+test does not measure reclamation or allocation of new names.
+
+1. Observe the join and the right root, change x from 2 to 4 and release
+   the right observer. The join still needs that path. Stabilization
+   changes the sum from 10 to 16. The event log must show one reevaluation
+   each for x-arm, the selector, both roots and the join.
+2. Switch to y and stabilize. The sum becomes 13. Changing x to 8 sends
+   one signal to the abandoned x-arm. It stops there. The next batch
+   reuses the join with zero repair checks and zero reevaluations.
+3. Switch back, force the selector, then stabilize. The sum becomes 28.
+   Reading the released handle rejects. Release the join and run an empty batch.
+
+All 18 fixed prefixes run separately. Seeds 58, 89 and 178 each generate
+256 editor operations across two groups, followed by two stabilizations
+and a final ordinary join force. Each seeded trace runs as one session.
+The workflow saves the exact command files. The fresh scalar oracle checks
+the ordinary force expansion. Each native implementation must match the
+visible reads and normalized history, plus all ten counter totals in
+history and performance modes. For seeded runs these totals are checked
+at the end of each session. These are correctness tests without timings.

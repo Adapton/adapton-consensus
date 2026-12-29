@@ -13,6 +13,18 @@ def setupRoots (rest : Exp) : Exp :=
   bindNode "left-root" (.thunk (.prim .add (.force (.var "pick-input")) (.nat 1))) <|
   bindNode "right-root" (.thunk (.prim .mul (.force (.var "pick-input")) (.nat 2))) rest
 
+def setupDiamond (rest : Exp) : Exp :=
+  bindNode "branch" (.bool true) <|
+  bindNode "left-input" (.nat 2) <|
+  bindNode "right-input" (.nat 2) <|
+  bindNode "x-arm" (.thunk (.prim .add (.get (.var "left-input")) (.nat 1))) <|
+  bindNode "y-arm" (.thunk (.prim .mul (.get (.var "right-input")) (.nat 2))) <|
+  bindNode "pick-input" (.thunk (.ite (.get (.var "branch"))
+    (.force (.var "x-arm")) (.force (.var "y-arm")))) <|
+  bindNode "left-root" (.thunk (.prim .add (.force (.var "pick-input")) (.nat 1))) <|
+  bindNode "right-root" (.thunk (.prim .mul (.force (.var "pick-input")) (.nat 2))) <|
+  bindNode "join" (.thunk (.prim .add (.force (.var "left-root")) (.force (.var "right-root")))) rest
+
 abbrev Live := List (String × String × String)
 
 def demand (r : String) (rest : Exp) : Exp := .lett "_" (.force (.var r)) rest
@@ -46,12 +58,12 @@ def showReads : Value → List String
   | .cons .unit t => "released" :: showReads t
   | _ => panic! "bad result"
 
-def runEditor (spans : Bool) (cmds : List (List String)) (tag : Type) : Standing.Editor ListGraph tag Value := do
+def runEditor (setup : Exp → Exp) (spans : Bool) (cmds : List (List String)) (tag : Type) : Standing.Editor ListGraph tag Value := do
   let g ← Standing.group
   let h ← Standing.group
   let groupFor := fun (n : String) => if n == "g" then g else h
   let execute := fun (e : Exp) => eval (σ := ListGraph) 10000000 [] e
-  let _ ← liftM (execute (setupRoots .unit))
+  let _ ← liftM (execute (setup .unit))
   let mut handles : List (String × Standing.Observer tag) := []
   let mut answers : List Value := []
   for cmd in cmds do
@@ -88,6 +100,7 @@ def runEditor (spans : Bool) (cmds : List (List String)) (tag : Type) : Standing
   return answers.foldl (fun acc v => .cons v acc) .nil
 
 def main (args : List String) : IO Unit := do
+  let setup := if args.contains "--diamond" then setupDiamond else setupRoots
   let native := args.head? == some "--native"
   let spans := args.contains "--spans"
   let counts := args.contains "--counts"
@@ -97,8 +110,8 @@ def main (args : List String) : IO Unit := do
     let cmds := (lines.filter (fun l => l != "")).map (fun l => l.splitOn " ")
     let init : State ListGraph := {mode := if counts then .performance else .history}
     let result :=
-      if native then (Standing.run (runEditor spans cmds)).run init
-      else runWith ListGraph 10000000 (setupRoots (compileSteps [] cmds))
+      if native then (Standing.run (runEditor setup spans cmds)).run init
+      else runWith ListGraph 10000000 (setup (compileSteps [] cmds))
     match result with
     | .error msg =>
       unless failing do throw (IO.userError msg)
