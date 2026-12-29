@@ -1,5 +1,6 @@
 open Adapton
 
+external now : unit -> int = "monotonic_ns" [@@noalloc]
 let read () = Scanf.scanf " %d" Fun.id
 let n = read ()
 let watch = read ()
@@ -93,19 +94,20 @@ let build () =
 
 let () =
   set_mode Timing;
+  if Sys.int_size < 63 || now () < 0 then failwith "need 64-bit monotonic clock";
   let inc = Sys.argv.(1) = "inc" in
   let f = ref (fun _ _ -> scan 1 n (0, 3)) in
   let rows =
     Array.init (edits + 1) (fun j ->
         let i, t = if j = 0 then (0, 0) else trace.(j - 1) in
-        let t0 = Unix.gettimeofday () in
+        let t0 = now () in
         if j = 0 && inc then f := build ();
         tags.(i) <- t;
         let a = !f i j in
-        (a, Unix.gettimeofday () -. t0))
+        (a, now () - t0))
   in
   Array.iter
     (fun (a, t) ->
       Array.iter (Printf.printf "%d ") a;
-      Printf.printf "%.0f\n" (t *. 1e9))
+      Printf.printf "%d\n" t)
     rows

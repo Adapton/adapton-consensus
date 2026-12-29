@@ -46,7 +46,7 @@ The client forces one stable root. Each join demands left before right so a read
 
 ## Replay in another language
 
-From this directory, with Python 3.10+, dune, ocamlopt and Cargo installed, use the two library checkouts pinned in [versions.json](../../versions.json). Give the build a dedicated output directory. The script resolves paths relative to this directory.
+From this directory, on 64-bit Linux with a C compiler, Python 3.10+, dune, ocamlopt and Cargo installed, use the two library checkouts pinned in [versions.json](../../versions.json). Give the build a dedicated output directory. The script resolves paths relative to this directory.
 
     out=$(mktemp -d)
     bash build.sh /path/to/adapton-ml /path/to/adapton-rs "$out"
@@ -66,13 +66,53 @@ The trusted whitespace input starts with N, watched slot, K and edit count. N pa
 
 Addition returns Int and counts one error per missing or Float operand. Each driver accepts fresh or inc. Print one line initially and after each edit. The eight fields are total errors, final x slot and type, watched tag, incoming x slot and type at the watch, watched RHS type and local error count. Missing uses slot 0 and type 3. Int is 0 and Float is 1. Append elapsed nanoseconds as a ninth field. Compare the first eight fields to [shadow.out](shadow.out) for [shadow.in](shadow.in). The Python oracle calls the existing type checker on every definition. Both drivers print retained answers after all edits.
 
+## When does repair pay?
+
+This pilot repeats the four-slot example above. At a seeded sequence of 256 blocks, change the second x from Int to Float and undo it. The two uses in slot 3 and the use in slot 4 each gain an error. Slot 4 exports Int again, so the next block sees the same binding. The first change targets the watched block. Every edit changes the global error count. This deliberately tests local type changes with nearby shadowing. Long propagation chains could behave differently.
+
+**Two thresholds matter.** The speedup plot asks when a typical edit becomes cheaper. The crossover plot asks how many edits recover the cost of building the graph. [All 11 sizes and both thresholds](results.md) include the cost of edit zero.
+
+### OCaml
+
+![OCaml repair speedup rises from 0.15× at 32 definitions to 63.22× at 131,072.](ocaml-speedup.png)
+
+At 512 definitions the ratio is 0.895×. At 1,024 it reaches 1.46×, with all six pairs above parity. At 131,072 the direct scan takes 216.69 µs per edit and repair takes 3.43 µs.
+
+![OCaml cumulative cost at 131,072 definitions. Adapton starts at 7.66 ms and leads in the model from edit 35.](ocaml-crossover.png)
+
+The measured median cumulative lead holds from edit 37 through 512. Startup matters even here. At 8,192 slots the measured lead starts earlier despite a smaller speedup.
+
+### Rust
+
+![Rust speedup rises from 0.12× at 32 definitions through parity near 1,024 to 57.08× at 131,072.](rust-speedup.png)
+
+At 1,024 the six pairs span 0.993–1.033×. Summing all edit times gives 0.988×. At 2,048 all pairs favor repair and the median ratio is 1.73×. At 131,072 Fresh takes 174.84 µs per edit and repair takes 3.06 µs.
+
+![Rust cumulative cost at 131,072 definitions. Adapton starts at 3.18 ms and takes the lead at edit 18.](rust-crossover.png)
+
+Both curves put the first sustained lead at edit 18. Rust recovers its startup cost sooner than OCaml here despite a smaller repair speedup. The gap at zero is 3.00 ms in Rust and 7.45 ms in OCaml.
+
+### Measurement and replay
+
+Fresh writes one tag and directly scans all slots without a DCG. Adapton writes the tag, signals one chunk and forces one root. Both use the same scan within each port. Initial timing begins after input parsing and engine mode selection and includes the first result and all incremental graph setup. Each subsequent timer covers submission through answer production. Monotonic clocks run per operation, with no timer subtraction or warmup. Treat very short intervals cautiously. Printing and answer checks occur outside the timers. The runner verifies all eight fields against the known outcomes of this workload.
+
+Six trials per size use separate processes, alternating mode and port order with shuffled sizes. K stays at 6. For each mode, B is median initial time and A is the median of six within-run median edit times. Crossover lines show B + A × edits for the largest size, zoomed to 64 edits. Dots show the median of six actual cumulative sums every fourth edit. Speedup divides Fresh A by Adapton A. The band shows the range of paired median ratios. Sum ratios include every edit and exclude startup.
+
+Recorded on AC, balanced profile, i7-1165G7, CPU 2, 64-bit Linux. OCaml 5.4.1 with ocamlopt and dune release, rustc 1.91.1 with Cargo release. Library pins are in versions.json at consensus f7d8dcc. Use the build above, then run from this directory. Python 3.12 with NumPy 2.6.0 and Matplotlib 3.11.2 can redraw the checked-in data with the last command alone.
+
+    taskset -c 2 python3 measure.py "$out/ml" "$out/target/release/views" > new.jsonl
+    gzip -nc new.jsonl > runs.jsonl.gz
+    python3 plots.py
+
+[Raw timings](runs.jsonl.gz) record nanoseconds, chunk count and maximum chunk length per process. Keep the original archive when comparing machines.
+
 ## What would qualify as polished?
 
 [![A red strand runs through the branching roots above a sleeping mouse.](art-roots.webp)](art-roots.webp)
 
 **Let the mouse sleep.** When does the rest of the tree actually stay quiet? Compare a literal edit, a rename exposing the same type, a type change with a nearby shadow and a change with readers all the way to the end. Include undo and a moving edit site. Record tiny dependency histories and count reevaluations and signals separately from timing.
 
-The current checks cover K of 0, 3 and 6 and up to 10,000 slots. Times are diagnostic only. OCaml uses a coarse wall clock and Rust uses Instant. Before grading, use comparable monotonic batch timers, separate validation and timing, sweep sizes and record realized chunk distributions, machine conditions and repeated paired runs. Report initial cost, median and summed repair speedups, measured cumulative crossover and sustained lead against each port’s direct scan. Check whether earliest crossover and lowest long-run total favor different K values. Apply the [polish criteria](../../README.md#what-makes-a-polished-example) separately per port and workload.
+The general correctness checks cover K of 0, 3 and 6. Before grading, sweep K, inspect the actual graph, check timer sensitivity with batches and record chunk distributions. Check whether earliest crossover and lowest long-run total favor different K values. Apply the [polish criteria](../../README.md#what-makes-a-polished-example) separately per port and workload.
 
 A full diagnostics export, arbitrary cursor queries, persistent program versions and multiple names need their own checks and baselines. A memo for deep scope searches should key on immutable context and name, preserve negative reads, and release dead contexts. Verify that cached hits still register dependencies. This one-name experiment passes the binding directly.
 
