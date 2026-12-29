@@ -14,7 +14,7 @@ let replay input =
   let left = thunk (name "left-root") (fun () -> force pick + 1) () in
   let right = thunk (name "right-root") (fun () -> 2 * force pick) () in
   let traps = Hashtbl.create 2 in
-  let root = function "left-root" -> left | "right-root" -> right | r -> Hashtbl.find traps r in
+  let root = function "pick-input" -> pick | "left-root" -> left | "right-root" -> right | r -> Hashtbl.find traps r in
   let g = S.group () and h = S.group () in
   let group = function "g" -> g | "h" -> h | _ -> assert false in
   let observers = Hashtbl.create 4 in

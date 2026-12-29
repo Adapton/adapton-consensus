@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 
-def replay(a,b):
+def replay(a,b,*,race=False):
     inputs={'branch':True,'left-input':2,'right-input':2}
     handles={}
     steps=[]
@@ -32,10 +32,34 @@ def replay(a,b):
         else:
             raise ValueError(op)
         v=inputs['left-input' if inputs['branch'] else 'right-input']
-        fresh={'left-root':v+1,'right-root':2*v}
+        fresh={'pick-input':v,'left-root':v+1,'right-root':2*v}
         steps.append(dict(command=[op,*args],demands=[[root,fresh[root]] for root in forces],error=error))
 
     initial=inputs.copy()
+    if race:
+        step('observe','g','keep',a)
+        step('observe','g','drop',b)
+        step('put','right-input',5)
+        step('put','branch',False)
+        step('release','drop')
+        step('force','pick-input')
+        step('value','drop')
+        step('stabilize','g')
+        step('value','keep')
+        # An inactive write should be invisible. Then dirty the new path
+        # again between the interior force and the next stabilization.
+        step('put','left-input',9)
+        step('stabilize','g')
+        step('put','right-input',7)
+        step('force','pick-input')
+        step('put','right-input',8)
+        step('stabilize','g')
+        step('value','keep')
+        step('force',b)
+        step('release','keep')
+        step('stabilize','g')
+        return dict(initial=initial,steps=steps)
+
     step('stabilize','g')
     step('observe','g','first',a)
     step('observe','g','second',b)
@@ -81,4 +105,5 @@ fixture=dict(status='experimental',definitions=[
     ['left-root','add','pick-input',1],
     ['right-root','multiply','pick-input',2]],
     scripts=[replay('left-root','right-root'),replay('right-root','left-root')])
-Path(__file__).with_suffix('.json').write_text(json.dumps(fixture,indent=2)+'\n')
+if __name__ == '__main__':
+    Path(__file__).with_suffix('.json').write_text(json.dumps(fixture,indent=2)+'\n')

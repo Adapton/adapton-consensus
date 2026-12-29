@@ -39,7 +39,7 @@ for path in cases:
 process(performance,['--counts'])
 initial=counts(out/'initial')
 assert initial==[6]+[0]*9,initial
-last=[initial,initial]
+last=[initial for _ in alignment]
 for path,file in zip(cases,performance):
     order,i=map(int,path.name.split('-'))
     step=alignment[order][i-1]
@@ -56,6 +56,16 @@ for path,file in zip(cases,performance):
         assert not any(d)
     step['operations']=dict(zip(fields,d))
     last[order]=target
+
+# Both orders must exercise partial cleaning, even if all ports regress together.
+for script in alignment[2:]:
+    for number, expected in [(6,1), (8,1), (11,0), (13,1), (15,2), (17,1)]:
+        step = script[number-1]
+        ops = step['operations']
+        assert ops['reevaluations'] == ops['repairChecks'] == expected, (step,expected)
+    assert script[9]['operations']['edgeSignals'] == 0  # obsolete input
+    assert script[6]['error'] == 'released'
+    assert script[-1]['demands'] == []
 print('Ten counters matched in both modes. Setup',initial,'including setup',last,flush=True)
 
 # The API exposes no per-root hook inside stabilize. Check only its final
@@ -71,7 +81,7 @@ for order,script in enumerate(alignment):
             lines.append('checkpoint '+step['demands'][-1][0])
     p.write_text('\n'.join(lines)+'\n')
     settled.append(p)
-    spans.append(out/f'{order}-36')
+    spans.append(out/f'{order}-{len(script):02}')
 process(settled,[])
 for order,p in enumerate(settled):
     ref=None

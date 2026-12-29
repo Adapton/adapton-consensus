@@ -21,11 +21,11 @@ fn replay(input: impl BufRead) {
     let y = cell(Symbol::text("right-input"), 2u64);
     let p = thunk(Symbol::text("pick-input"), pick, (branch.clone(), x.clone(), y.clone()));
     let a = thunk(Symbol::text("left-root"), left, p.clone());
-    let b = thunk(Symbol::text("right-root"), right, p);
+    let b = thunk(Symbol::text("right-root"), right, p.clone());
     let l = thunk_at::<u64>(Symbol::text("trap-left"));
     let r = thunk_at::<u64>(Symbol::text("trap-right"));
     let root = |s: &str| match s {
-        "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
+        "pick-input" => &p, "left-root" => &a, "right-root" => &b, "trap-left" => &l, "trap-right" => &r, _ => panic!("unknown root")
     };
     let native = std::env::args().any(|s| s == "--native");
     let mut groups = [standing::Group::new().unwrap(), standing::Group::new().unwrap()];

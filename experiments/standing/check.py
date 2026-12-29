@@ -12,6 +12,11 @@ here = root/'experiments/standing'
 out = root/'observer-out'
 out.mkdir(exist_ok=True)
 fixture = json.loads((here/'observer.json').read_text())
+# Keep the two normative v9 scripts byte-for-byte unchanged.
+from observer import replay
+assert len(fixture['scripts']) == 2
+for a,b in [('left-root','right-root'),('right-root','left-root')]:
+    fixture['scripts'].append(replay(a,b,race=True))
 ml = root/'ml/_build/default/replay/observer.exe'
 rust = root/'rs/target/debug/examples/observer'
 
@@ -62,8 +67,8 @@ for argv in lean_ports.values():
 initial=out/'initial'
 run(ml,initial,'')
 _,base=read(initial)
-previous=[base,base]
-alignment=[[],[]]
+previous=[base for _ in fixture["scripts"]]
+alignment=[[] for _ in previous]
 for path,(reads,expected) in cases.items():
     answers,ref=read(path.with_suffix('.control'))
     assert answers==expected,(path,answers,expected)
@@ -88,14 +93,14 @@ for path,(reads,expected) in cases.items():
         assert end>begin,(path,'missing graph events')
     alignment[order].append({**step,'eventBegin':begin,'eventEnd':end})
     previous[order]=ref
-    if path.name.endswith('-36'):
+    if i == len(fixture['scripts'][order]['steps']):
         print(path.name, 'reads',reads, {k:len(v) for k,v in ref.items()})
-assert len(cases)==72
-for script in alignment:
+assert list(map(len,alignment)) == [36,36,19,19]
+for script in alignment[:2]:
     assert sum(a['eventBegin']==a['eventEnd'] for a in script)==10
     print('Boundaries',[(a['eventBegin'],a['eventEnd']) for a in script])
 (out/'observer-commands.json').write_text(json.dumps(alignment,indent=2)+'\n')
-print('All 72 prefixes agree with explicit demands and expected reads.')
+print('All 72 v9 and 38 experimental prefixes agree with explicit demands and expected reads.')
 
 # A force aimed at a cell is rejected by all three engines. Trigger it
 # only after registration for the two ordered batch failures.
